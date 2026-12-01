@@ -551,3 +551,66 @@ body.pp--lite { background: var(--plaster); color: var(--umber); }
 .pp--lite .pp-top .lsw__item.is-on { opacity: 1; color: inherit; background: color-mix(in srgb, currentColor 14%, transparent); }
 .pp--lite .pp-top .bn__theme { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: none; }
 .rv-theme { position: absolute; top: 24px; inset-inline-end: 24px; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--walnut); }
+
+/* ===== Type on the guideline (v1.5, 04 Typography) =====
+   One place that puts every page's text on the brand scale. Each rule ends in :not(#_) so it
+   beats the page stylesheets whatever order they load in. Sizes apply to the Latin pages only:
+   Kurdish and Arabic keep their own sizes in rtl-type.css. */
+:root {
+  --t-display: clamp(56px, 7.8vw, 112px);
+  --t-h1: clamp(40px, 5vw, 72px);
+  --t-h2: clamp(32px, 3.2vw, 46px);
+  --t-h3: clamp(24px, 2vw, 28px);
+}
+
+/* Headlines: Bebas Neue 400, always capitals, 0 to +1% tracking */
+:is(.hr-hero__title, .px-title, .nf-title, .lm-title, .sheet-hero__title, .jr-hero__title, .cr-hero__title, .pt-hero__title, .ph-title, .sv-title,
+    .es-title, .jr-post__title, .rm-gate__title,
+    .ar-sec__title, .clients__title, .contact__title, .cr-apply__title, .cr-faq__title, .cr-oa__title, .est-band__title, .hr-end__title, .hr-mat__title, .ja-h, .lm-h2, .pp-cta__title, .pt-join__title, .sheet-places__title, .sheet-room__title,
+    .clients-modal__title, .jr-card__title, .jr-pin__title, .px-yours__title, .ar-cta__name, .sheet-next__v, .form-stamp__word, .hr-group__name,
+    .bh__title, .b-h2, .b-h3, .heritage__title, .proj-map__title, .svc-ch__name, .process__card-title, .pgc__name, .cr-who__title, .hr-mat__name, .ja-plate__name, .lm-tl__title, .sheet-place__city, .ar-row__role, .hg-door__name,
+    .bs__tab, .pj-title__h, .pj-nav__name, .pp-card__name, .jg-term__name, .hr-risk__name, .px-row__name):not(#_) {
+  font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .01em;
+}
+:is(.b-h2 em, .pj-title__h bdi, .pj-nav__name bdi, .pp-card__name bdi, .jg-term__name a, .hr-risk__name a, .px-row__name bdi):not(#_) { text-transform: inherit; font-weight: inherit; }
+:root:not([dir="rtl"]) :is(.hr-hero__title, .px-title, .nf-title, .lm-title, .sheet-hero__title, .jr-hero__title, .cr-hero__title, .pt-hero__title, .ph-title, .sv-title):not(#_) { font-size: var(--t-display); line-height: .9; }
+:root:not([dir="rtl"]) :is(.es-title, .jr-post__title, .rm-gate__title):not(#_) { font-size: var(--t-h1); line-height: .92; }
+:root:not([dir="rtl"]) :is(.ar-sec__title, .clients__title, .contact__title, .cr-apply__title, .cr-faq__title, .cr-oa__title, .est-band__title, .hr-end__title, .hr-mat__title, .ja-h, .lm-h2, .pp-cta__title, .pt-join__title, .sheet-places__title, .sheet-room__title):not(#_) { font-size: var(--t-h2); line-height: .95; }
+:root:not([dir="rtl"]) :is(.clients-modal__title, .jr-card__title, .jr-pin__title, .px-yours__title, .ar-cta__name, .sheet-next__v, .form-stamp__word, .hr-group__name, .ar-row__role):not(#_) { font-size: var(--t-h3); line-height: 1; }
+
+/* Facts: big Bebas numbers */
+:is(.lm-hero__big, .lm-statement__big, .lm-stat__value, .nf-code__n, .process__count-now, .process__ghost, .svc-ch__num, .px-year__label, .px-tb__cell--num b, .px-yours__num b, .ar-strip dt, .ja-count dd):not(#_) {
+  font-family: var(--display); font-weight: 400; letter-spacing: .01em; text-transform: uppercase;
+}
+.px-tb__cell--num b:not(#_) { font-size: 18px; }
+
+/* Labels: Montserrat 600, 11px, +18% tracking, capitals */
+:is(.hr-time__title, .hr-collection__title, .pp-label, .sheet-ways__title, .section-label, .sheet-hero__label, .pshow__label, .process__kicker, .px-legend__title, .pj-toc__head, .form-about__label, .cmethod__label, .form-stamp__top, .sheet-next__k, .hr-filters__label, .hr-group__years, .map-stat__lbl, .sheet-next__code):not(#_) {
+  font-family: var(--font); font-size: 11px; font-weight: 600; line-height: 1.2; letter-spacing: .18em; text-transform: uppercase;
+}
+:is(h2.hr-time__title, h2.hr-collection__title, .pp-label, h2.sheet-ways__title):not(#_) { color: var(--gold-text); }
+
+/* Nothing in Montserrat below 11px; captions 12px */
+:is(.b-status, .px-st, .lsw__item, .clients__hint, .contact__map-note, .cmethod__hint, .map-card__cta, .sheet-ref__code, .sheet-ref__text, .sheet-place__count, .sheet-chip__num, .sheet-room__n, .svc-toc__n, .pp-card__num, .pj-toc__n, .hr-chip__n, .lm-rel__meta, .client-logo__name, .client-logo__sub, .od-share__btn, .od-fullres__view, .dlp__btn, .px-cols,
+    [class*="px-st--"], .px-tb small, .px-yours__num small, .px-sheet__frame b, .px-legend sup, .map-grow__line span, .map-card__spec dt, .heritage__figure dt,
+    .contact__map-open, .contact__map-open span, .od-spec dt, .ja-count dt, .ja-facts dt, .sheet-hero__cell dt, .svc-toc__head span, .hr-time__dot, .pj-cell dt, .pj-nav__no small, .hr-time__axis span):not(#_) { font-size: 11px; }
+:is(main figcaption, .hr-card__where, .contact__map-addr):not(#_) { font-size: 12px; line-height: 1.5; }
+
+/* Body: Montserrat, never below 16px on the web */
+:root:not([dir="rtl"]) :is(.ar-hero__role, .ar-row__what, .cr-oa__send, .cr-who__text, .es-send__title, .heritage__desc, .hr-mat__note, .ja-note, .jg-word__def, .lm-fact__text, .lm-tl__text, .pp-cta__text, .process__card-desc, .pt-apply__intro, .rm-gate__text, .hr-card__summary, .jr-card__note, .jr-pin__text, .lm-fig__text, .lm-state__note, .sheet-way__text):not(#_) { font-size: 16px; line-height: 1.65; }
+
+/* Kurdish and Arabic: Noto Kufi Arabic, never letter-spaced */
+[dir="rtl"] :is(h1, h2, h3, .hr-group__name, .hr-group__years, .hr-card__n, .hr-mat__name, .jg-term__name, .pp-btn):not(#_) { font-family: var(--font-ku); letter-spacing: 0; }
+[dir="rtl"] :is(.hr-time__title, .hr-collection__title, .pp-label, .section-label, .sheet-ways__title):not(#_) { font-family: var(--font-ku); }
+[dir="rtl"] body *:not(#_), .jg-word__ku:not(#_), .jg-word__ku a:not(#_) { letter-spacing: 0; }
+
+/* Kurdish headlines: Noto Kufi Black, sub-heads Bold (guideline) */
+[dir="rtl"] :is(.hr-hero__title, .px-title, .nf-title, .lm-title, .sheet-hero__title, .jr-hero__title, .cr-hero__title, .pt-hero__title, .ph-title, .sv-title,
+    .es-title, .jr-post__title, .rm-gate__title,
+    .ar-sec__title, .clients__title, .contact__title, .cr-apply__title, .cr-faq__title, .cr-oa__title, .est-band__title, .hr-end__title, .hr-mat__title, .ja-h, .lm-h2, .pp-cta__title, .pt-join__title, .sheet-places__title, .sheet-room__title,
+    .clients-modal__title, .jr-card__title, .jr-pin__title, .px-yours__title, .ar-cta__name, .sheet-next__v, .form-stamp__word, .hr-group__name,
+    .bh__title, .b-h2, .b-h3, .heritage__title, .proj-map__title, .svc-ch__name, .process__card-title, .pgc__name, .cr-who__title, .hr-mat__name, .ja-plate__name, .lm-tl__title, .sheet-place__city, .ar-row__role, .hg-door__name,
+    .bs__tab, .pj-title__h, .pj-nav__name, .pp-card__name, .jg-term__name, .hr-risk__name, .px-row__name):not(#_) { font-weight: 700; }
+[dir="rtl"] :is(.hr-hero__title, .px-title, .nf-title, .lm-title, .sheet-hero__title, .jr-hero__title, .cr-hero__title, .pt-hero__title, .ph-title, .sv-title, .es-title, .jr-post__title, .rm-gate__title, .ar-sec__title, .clients__title, .contact__title, .cr-apply__title, .cr-faq__title, .cr-oa__title, .est-band__title, .hr-end__title, .hr-mat__title, .ja-h, .lm-h2, .pp-cta__title, .pt-join__title, .sheet-places__title, .sheet-room__title):not(#_) { font-weight: 900; }
+
+.leaflet-container:not(#_) { font-family: var(--font); }
