@@ -80,10 +80,11 @@ class ExploringTest extends TestCase
             ->assertSee('<a class="sx__link" href="'.url('/estimate').'" data-sheet="estimate">', false)
             ->getContent();
 
-        // every page a numbered sheet, Home to Contact
+        // every page a numbered sheet, Home to Contact (Journal and Careers show their latest essay and open positions in between)
         foreach (['A-00' => 'Home', 'A-06' => 'Cost estimate', 'A-07' => 'Journal', 'A-08' => 'Careers', 'A-09' => 'Contact'] as $code => $label) {
-            $this->assertMatchesRegularExpression('#<span class="sx__code" dir="ltr">'.$code.'</span>\s*<span class="sx__label">'.$label.'</span>#', $html);
+            $this->assertMatchesRegularExpression('#<span class="sx__code" dir="ltr">'.$code.'</span>(?:(?!sx__code).)*?<span class="sx__label">'.$label.'</span>#s', $html);
         }
+        $this->assertStringContainsString('No open positions right now', $html);
 
         $this->get('/ku/estimate')->assertOk()
             ->assertSee('<a class="sx__link" href="'.url('/ku/estimate').'" data-sheet="estimate" aria-current="page">', false)
@@ -97,7 +98,7 @@ class ExploringTest extends TestCase
             ->assertSee('<a class="sx__link" href="'.url('/careers').'" data-sheet="careers" aria-current="page">', false)
             ->assertDontSee('href="'.url('/estimate').'"', false)
             ->getContent();
-        $this->assertMatchesRegularExpression('#<span class="sx__code" dir="ltr">A-07</span>\s*<span class="sx__label">Careers</span>#', $html);
+        $this->assertMatchesRegularExpression('#<span class="sx__code" dir="ltr">A-07</span>(?:(?!sx__code).)*?<span class="sx__label">Careers</span>#s', $html);
     }
 
     public function test_the_index_gives_kurdistans_heritage_a_sheet_of_its_own(): void

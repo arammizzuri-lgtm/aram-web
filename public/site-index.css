@@ -66,7 +66,7 @@ a.lsw__item:focus-visible { outline: 2px solid #F5C518; outline-offset: 1px; }
    browser cannot blur, or the visitor asks for less transparency, the
    glass turns solid, so the words always read. */
 .sx {
-    --sx-glass: rgba(242,238,230,.62); --sx-glass-strong: rgba(242,238,230,.82);
+    --sx-glass: rgba(242,238,230,.42); --sx-glass-strong: rgba(242,238,230,.7);
     --sx-edge: rgba(255,255,255,.6); --sx-ink: #221E1A; --sx-sub: #4A443D;
     --sx-gold: #E8B834; --sx-gold-text: #6E4E0C;
     --sx-shadow: 0 18px 50px rgba(29,26,23,.22);
@@ -79,7 +79,7 @@ a.lsw__item:focus-visible { outline: 2px solid #F5C518; outline-offset: 1px; }
     overflow-y: auto; overscroll-behavior: contain;
 }
 html[data-theme="dark"] .sx {
-    --sx-glass: rgba(22,20,18,.58); --sx-glass-strong: rgba(22,20,18,.8);
+    --sx-glass: rgba(22,20,18,.4); --sx-glass-strong: rgba(22,20,18,.68);
     --sx-edge: rgba(255,255,255,.14); --sx-ink: #F2EFE8; --sx-sub: #D9D5CC;
     --sx-gold-text: #E8B834; --sx-shadow: 0 18px 50px rgba(0,0,0,.45);
 }
@@ -160,7 +160,9 @@ html[data-theme="dark"] .sx__link::after, html[data-theme="dark"] .sx__h-head::a
 .sx__link[data-sheet="projects"] .sx__label, .sx__link[data-sheet="about"] .sx__label { font-size: clamp(34px, 3.4vw, 52px); }
 .sx__pic, .sx__today-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.16,1,.3,1); }
 .sx__link:hover .sx__pic, .sx__today:hover .sx__today-img { transform: scale(1.05); }
-.sx__link:has(.sx__pic), .sx__today { color: #F2EEE6; border-color: rgba(255,255,255,.3); }
+/* `.sx .sx__today`: plain `.sx__today` lost to `.sx a { color: inherit }` and the landmark's name came out dark on the photo */
+.sx__link:has(.sx__pic), .sx .sx__today { color: #F2EEE6; border-color: rgba(255,255,255,.3); }
+.sx__today-tag, .sx__today-name, .sx__today-place { text-shadow: 0 1px 8px rgba(0,0,0,.55); }
 .sx__link:has(.sx__pic)::before, .sx__today::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(29,26,23,.82), rgba(29,26,23,0) 62%); }
 .sx__link:has(.sx__pic) .sx__code { color: rgba(242,238,230,.85); }
 .sx__link:has(.sx__pic) .sx__arrow { color: var(--sx-gold); }
@@ -169,6 +171,99 @@ html[data-theme="dark"] .sx__link::after, html[data-theme="dark"] .sx__h-head::a
 .sx__today-name { font-size: 16px; font-weight: 500; line-height: 1.3; }
 .sx__today-place { font-size: 12px; color: rgba(242,238,230,.78); }
 [dir="rtl"] .sx__today-tag { letter-spacing: 0; font-size: 12px; }
+
+/* Projects: several covers at once, the first the largest */
+.sx__covers { position: absolute; inset: 0; z-index: -2; display: grid; gap: 3px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; }
+.sx__covers .sx__pic { position: static; z-index: auto; min-height: 0; }
+.sx__covers .sx__pic:first-child { grid-column: span 2; grid-row: span 2; }
+.sx__link:hover .sx__covers .sx__pic { transform: none; }
+.sx__covers .sx__pic { transition: filter .5s; }
+.sx__link:hover .sx__covers .sx__pic { filter: brightness(1.08); }
+
+/* Map: Erbil and the projects' pins, the glass fading in where the name sits */
+.sx__map { position: absolute; left: 50%; top: 46%; z-index: -2; width: 0; height: 0; }
+.sx__map img { position: absolute; width: 256px; height: 256px; max-width: none; }
+.sx__map i { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--sx-gold); box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.35); }
+.sx__link[data-sheet="map"]::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--sx-glass-strong) 18%, transparent 70%); }
+html[data-theme="dark"] .sx__map img { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+.sx__credit { position: absolute; bottom: 4px; inset-inline-end: 10px; font-size: 8px; color: var(--sx-sub); opacity: .8; }
+
+/* Careers: the open positions above its name */
+.sx__jobs { display: grid; gap: 5px; margin: 24px 0 auto; padding-bottom: 8px; }
+.sx__job { display: grid; gap: 1px; padding: 5px 9px; border-radius: 10px; background: var(--sx-glass-strong); border: 1px solid var(--sx-edge); }
+.sx__job b { font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.sx__job small { font-size: 10.5px; color: var(--sx-sub); }
+.sx__job--none { font-size: 12px; color: var(--sx-sub); }
+.sx__job:nth-child(n+3) { display: none; }
+@media (max-height: 820px) { .sx__job:nth-child(n+2) { display: none; } }
+
+/* Journal: its latest essay, over that essay's photograph */
+.sx__essay { display: grid; gap: 3px; margin: 30px 0 auto; }
+/* on the glass (an essay with no photograph) the tag takes the darker gold, and no shadow */
+.sx__link:not(:has(.sx__pic)) .sx__essay .sx__today-tag { color: var(--sx-gold-text); text-shadow: none; }
+.sx__essay-title { font-size: 14px; font-weight: 500; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sx__link[data-sheet="journal"]:has(.sx__pic)::before { background: linear-gradient(rgba(29,26,23,.7), rgba(29,26,23,.15) 55%, rgba(29,26,23,.8)); }
+
+/* A cell holding a tile and controls of its own (the estimate's slider,
+   Contact's buttons): they can't sit inside the tile's link, so they sit over it */
+.sx__cell { position: relative; display: grid; min-width: 0; }
+.sx .sx__cell > .sx__link { grid-column: 1; grid-row: 1; }
+.sx__cell--contact { grid-column: span var(--cs, 1); }
+
+/* Home: Erbil's time, and whether the studio is open */
+.sx__clock { display: grid; gap: 4px; margin: 28px 0 auto; }
+.sx__clock b { font: 400 clamp(36px, 3.2vw, 50px)/1 var(--sx-bebas); letter-spacing: .02em; font-variant-numeric: tabular-nums; justify-self: start; }
+.sx__clock small { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--sx-sub); }
+.sx__clock i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #9E968A; }
+.sx__clock i.is-open { background: #2E9B57; animation: sxPing 2.2s infinite; }
+@keyframes sxPing { 0% { box-shadow: 0 0 0 0 rgba(46,155,87,.5); } 70%, 100% { box-shadow: 0 0 0 7px rgba(46,155,87,0); } }
+.sx__link:has(.sx__clock) .sx__here { margin-top: 0; position: absolute; top: 12px; inset-inline-end: 40px; }
+
+/* About: three figures over the portrait */
+.sx__figs { display: flex; gap: 18px; margin-bottom: 4px; }
+.sx__figs > span { display: grid; }
+.sx__figs b { font: 400 30px/1 var(--sx-bebas); color: var(--sx-gold); font-variant-numeric: tabular-nums; }
+.sx__figs small { font-size: 10.5px; color: rgba(242,238,230,.85); }
+.sx__about-line { font-size: 13px; color: rgba(242,238,230,.9); margin-bottom: 2px; }
+.sx__figs, .sx__about-line { text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+
+/* Services: one name at a time, rolling up */
+.sx__roll { position: relative; display: block; height: 22px; overflow: hidden; margin: 30px 0 auto; }
+.sx__roll span { position: absolute; inset: 0; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: translateY(100%); opacity: 0; transition: transform .6s cubic-bezier(.16,1,.3,1), opacity .4s; }
+.sx__roll span.is-on { transform: none; opacity: 1; }
+.sx__roll span.is-out { transform: translateY(-100%); opacity: 0; }
+.sx__count { font-size: 11px; color: var(--sx-sub); }
+
+/* Process: the four steps on a line, lit in turn */
+.sx__steps { display: flex; align-items: center; margin: 34px 0 auto; }
+.sx__steps i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--sx-sub); font: normal 600 11px/1 var(--sx-mont); color: var(--sx-sub); transition: background .4s, border-color .4s, color .4s, transform .4s; }
+.sx__steps i.is-on { background: var(--sx-gold); border-color: var(--sx-gold); color: #1D1A17; transform: scale(1.12); }
+.sx__steps em { flex: 1; height: 1.5px; background: var(--sx-sub); opacity: .4; }
+.sx__step-name { font-size: 13px; font-weight: 500; min-height: 20px; }
+
+/* Cost estimate: drag the area, a rough range */
+.sx__est { position: absolute; z-index: 2; top: 36px; inset-inline: 16px; display: grid; gap: 4px; }
+.sx__est small { font-size: 11px; color: var(--sx-sub); }
+.sx__est input { width: 100%; margin: 2px 0; accent-color: #C99A00; cursor: pointer; }
+.sx__est b { font: 400 clamp(22px, 1.9vw, 28px)/1 var(--sx-bebas); font-variant-numeric: tabular-nums; justify-self: start; }
+
+/* H-01: three landmarks laid out like prints, spread on hover */
+.sx__fan { position: relative; display: block; height: 64px; margin: 24px 0 auto; }
+.sx__fan img { position: absolute; top: 0; width: 64px; height: 64px; object-fit: cover; border-radius: 9px; border: 2.5px solid #fff; box-shadow: 0 8px 18px rgba(0,0,0,.25); transition: transform .5s cubic-bezier(.16,1,.3,1); }
+.sx__fan img:nth-child(1) { inset-inline-start: 0; transform: rotate(-7deg); }
+.sx__fan img:nth-child(2) { inset-inline-start: 46px; transform: rotate(2deg); z-index: 1; }
+.sx__fan img:nth-child(3) { inset-inline-start: 92px; transform: rotate(8deg); }
+.sx__h-head:hover .sx__fan img:nth-child(1) { transform: rotate(-12deg) translateX(-6px); }
+.sx__h-head:hover .sx__fan img:nth-child(3) { transform: rotate(13deg) translateX(6px); }
+.sx__h-head:has(.sx__fan) .sx__figures { display: none; }
+
+/* Contact: the ways in, as buttons over the gold tile */
+.sx__ways { position: absolute; z-index: 2; top: 36px; inset-inline: 16px 60px; display: flex; flex-wrap: wrap; gap: 8px; }
+.sx__way { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 15px; border-radius: 100px; background: rgba(255,255,255,.55); color: #1D1A17; font-size: 12px; font-weight: 600; transition: background .2s, transform .2s; }
+.sx__way:hover { background: #fff; transform: translateY(-1px); }
+.sx__way--wa { background: #1D1A17; color: #F2EEE6; }
+.sx__way--wa:hover { background: #000; }
+.sx__way svg { width: 15px; height: 15px; }
 
 /* H-01 and its figures */
 .sx__h-label { font: 400 clamp(22px, 1.9vw, 28px)/1 var(--sx-bebas); }
@@ -228,7 +323,17 @@ html.has-index { overflow: hidden; }
     .sx { padding: 10px; }
     .sx__wrap { gap: 10px; }
     .sx__grid { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(96px, auto); }
-    .sx__link[data-sheet="contact"] { grid-column: span var(--cs-p, 2); }
+    .sx__link[data-sheet="contact"], .sx__cell--contact { grid-column: span var(--cs-p, 2); }
+    /* Contact's buttons take the room above its name; the slider stays */
+    .sx__cell--contact .sx__link { min-height: 150px; }
+    .sx__ways { top: 32px; inset-inline-end: 16px; }
+    .sx__est { top: 30px; inset-inline: 14px; }
+    /* no room beside the clock for "You are here": the gold outline says it */
+    .sx__link:has(.sx__clock) .sx__here { display: none; }
+    .sx__fan { height: 52px; margin-top: 12px; }
+    .sx__fan img { width: 52px; height: 52px; }
+    .sx__fan img:nth-child(2) { inset-inline-start: 36px; }
+    .sx__fan img:nth-child(3) { inset-inline-start: 72px; }
     .sx__head { gap: 8px; padding: 6px 6px 6px 14px; }
     [dir="rtl"] .sx__head { padding: 6px 14px 6px 6px; }
     .sx__logo { height: 18px; }

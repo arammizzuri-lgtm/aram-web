@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Essay;
+use App\Models\JobOpening;
 use App\Models\Landmark;
 use App\Models\Partner;
 use App\Models\Project;
@@ -68,6 +70,113 @@ class SiteMenu
     }
 
     /**
+     * What the Index's tiles show of their pages: a few project covers, the
+     * pinned projects on a map of Erbil, the open positions and the latest
+     * essay; and for the rest the studio's figures, its services and steps,
+     * a rough rate for the estimator, the hours and the ways to get in touch.
+     * Each part empty when there is none (or the database cannot be read:
+     * the menu never fails a page).
+     *
+     * @return array<string, mixed>
+     */
+    public static function tiles(): array
+    {
+        $lang = site_lang();
+        $projects = rescue(fn () => Project::publishedOrdered()->get(), collect(), false);
+
+        $jobs = rescue(fn () => JobOpening::listed()->limit(3)->get()
+            ->map(fn ($j) => ['title' => (string) $j->field('title', $lang), 'place' => $j->field('location', $lang)])->all(), [], false);
+
+        $essay = rescue(fn () => Essay::published()->orderByDesc('date')->orderByDesc('id')->first(), null, false);
+
+        // years of practice: from the earliest year any project names
+        $first = $projects->map(fn ($p) => preg_match('/\b(19|20)\d\d\b/', (string) $p->year, $m) ? (int) $m[0] : null)->filter()->min();
+        $phone = setting('contact_phone', '+964 (0) 782 445 4414');
+        $rate = rescue(fn () => CostEstimate::enabled() ? CostEstimate::levels()['premium'] : null, null, false);
+
+        return [
+            'covers' => $projects->map(fn ($p) => $p->coverThumbUrl())->filter()->take(5)->values()->all(),
+            'map' => self::map($projects->filter(fn ($p) => $p->lat !== null && $p->lng !== null)->map(fn ($p) => [$p->lat, $p->lng])->all()),
+            'jobs' => $jobs,
+            'essay' => $essay ? [
+                'title' => (string) $essay->tr('title'),
+                'summary' => $essay->tr('summary'),
+                'img' => $essay->imageUrl('md'),
+                'href' => $essay->url(),
+            ] : null,
+            'figures' => array_filter([
+                'years' => $first ? max(1, (int) date('Y') - $first) : null,
+                'projects' => $projects->count() ?: null,
+                'built' => $projects->filter(fn ($p) => str_starts_with(strtolower((string) $p->status), 'complet'))->count() ?: null,
+            ]),
+            'services' => array_map(fn ($s) => $s[$lang] ?? $s['en'], Services::all()),
+            'steps' => array_map(fn ($n) => bival('process_step'.$n.'_title'), [1, 2, 3, 4]),
+            // the middle finish's rate per m² built: a rough range, the estimator gives the real one
+            'rate' => $rate ? ['low' => $rate['low'], 'high' => $rate['high']] : null,
+            'hours' => self::HOURS,
+            'contact' => [
+                'wa' => whatsapp_url(bival('wa_text')),
+                'tel' => 'tel:'.preg_replace('/[^\d+]/', '', str_replace('(0)', '', $phone)),
+                'mail' => 'mailto:'.setting('contact_email_new', 'Info@arammizuri.com'),
+                'visit' => site_url('/visit'),
+            ],
+        ];
+    }
+
+    /**
+     * The studio's working hours in Erbil, for the Home tile's "open" or
+     * "closed": from, to (24-hour), and the days closed (0 = Sunday … 5 = Friday).
+     * shortcut: fixed here, not in the admin; move to a setting if the hours change often.
+     */
+    public const HOURS = ['from' => 9, 'to' => 18, 'closed' => [5]];
+
+    /**
+     * A map of Erbil for the Map tile, made of map tiles laid out round the
+     * city at zoom 12, with a pin for each project in view. Positions are in
+     * pixels from the centre of the laid-out tiles.
+     *
+     * @param  array<int, array{0: float, 1: float}>  $points  lat, lng
+     * @return array{tiles: array<int, array{src: string, x: int, y: int}>, pins: array<int, array{x: int, y: int}>}|null
+     */
+    public static function map(array $points, float $lat = 36.19, float $lng = 44.01, int $z = 12): ?array
+    {
+        $key = config('services.carto.basemaps_key');
+        if (blank($key)) {
+            return null;   // CARTO's tiles need the site's key: without it, no map
+        }
+        $px = function (float $lat, float $lng) use ($z) {
+            $n = 256 * 2 ** $z;
+            $s = sin(deg2rad($lat));
+
+            return [($lng + 180) / 360 * $n, (0.5 - log((1 + $s) / (1 - $s)) / (4 * M_PI)) * $n];
+        };
+        [$cx, $cy] = $px($lat, $lng);
+        $tx = (int) floor($cx / 256);
+        $ty = (int) floor($cy / 256);
+
+        // 5 × 3 tiles: wide enough for the largest Map tile, at any shape
+        $tiles = [];
+        foreach (range(-1, 1) as $dy) {
+            foreach (range(-2, 2) as $dx) {
+                $tiles[] = [
+                    'src' => 'https://a.basemaps.cartocdn.com/rastertiles/light_all/'.$z.'/'.($tx + $dx).'/'.($ty + $dy).'@2x.png?key='.urlencode($key),
+                    'x' => (int) round(($tx + $dx) * 256 - $cx), 'y' => (int) round(($ty + $dy) * 256 - $cy),
+                ];
+            }
+        }
+
+        $pins = [];
+        foreach ($points as [$pLat, $pLng]) {
+            [$x, $y] = $px((float) $pLat, (float) $pLng);
+            if (abs($x - $cx) < 600 && abs($y - $cy) < 360) {
+                $pins[] = ['x' => (int) round($x - $cx), 'y' => (int) round($y - $cy)];
+            }
+        }
+
+        return ['tiles' => $tiles, 'pins' => $pins];
+    }
+
+    /**
      * Sheet H-01, Kurdistan's architectural heritage: its figures and the
      * landmark of the day — one of those with a photograph, a different one
      * each day of the year. Null when no landmark is published (or the
@@ -92,7 +201,10 @@ class SiteMenu
         $years = $oldestBuilt !== null ? Landmark::digits(number_format(floor(((int) date('Y') - $oldestBuilt) / 1000) * 1000)).'+' : null;
 
         $pictured = $landmarks->filter(fn ($l) => filled($l->image))->values();
-        $today = $pictured->isNotEmpty() ? $pictured[(int) date('z') % $pictured->count()] : null;
+        $day = (int) date('z');
+        $today = $pictured->isNotEmpty() ? $pictured[$day % $pictured->count()] : null;
+        // three more for H-01's tile, laid out like prints: the ones after today's, so they change daily too
+        $fan = $pictured->count() > 3 ? collect(range(1, 3))->map(fn ($i) => $pictured[($day + $i) % $pictured->count()]->imageUrl('md'))->filter()->all() : [];
 
         return [
             'href' => site_url(Landmark::PATH),
@@ -100,6 +212,7 @@ class SiteMenu
             'count' => $landmarks->count(),
             'unesco' => $landmarks->where('unesco', true)->count(),
             'years' => $years,
+            'fan' => $fan,
             'today' => $today ? [
                 'name' => (string) $today->tr('name'),
                 'place' => $today->tr('place'),

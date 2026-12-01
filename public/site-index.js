@@ -58,6 +58,54 @@
         dlg.addEventListener('cancel', e => { e.preventDefault(); close(false); });
         if (!modal) document.addEventListener('keydown', e => { if (e.key === 'Escape') close(false); });
         dlg.addEventListener('close', () => { root.classList.remove('has-index'); expanded(false); });
+
+        // What some tiles do while the index is open: Erbil's clock, the
+        // services rolling past, the process's steps lit in turn, the estimate's slider
+        const local = root.lang === 'en' ? s => s : s => String(s).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+        const clock = dlg.querySelector('[data-clock]');
+        const tickClock = () => {
+            if (!clock) return;
+            const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Baghdad' }));
+            const from = +clock.dataset.from, to = +clock.dataset.to;
+            const isOpen = !clock.dataset.closed.split(',').includes(String(now.getDay())) && now.getHours() >= from && now.getHours() < to;
+            clock.querySelector('b').textContent = local(now.toTimeString().slice(0, 5));
+            clock.querySelector('i').classList.toggle('is-open', isOpen);
+            clock.querySelector('small span').textContent = isOpen ? clock.dataset.openText : clock.dataset.closedText.replace('{time}', local(from + ':00'));
+        };
+        const roll = [...dlg.querySelectorAll('[data-roll] > span')];
+        const steps = [...dlg.querySelectorAll('[data-steps] i')];
+        const stepName = dlg.querySelector('.sx__step-name');
+        let beat = 0;
+        setInterval(() => {
+            if (!dlg.open) return;
+            tickClock();
+            if (reduce) return;
+            beat++;
+            if (roll.length > 1) {
+                const was = roll[(beat - 1) % roll.length], now = roll[beat % roll.length];
+                was.className = 'is-out';
+                now.className = '';
+                requestAnimationFrame(() => requestAnimationFrame(() => { now.className = 'is-on'; }));
+                setTimeout(() => { if (was.className === 'is-out') was.className = ''; }, 700);
+            }
+            if (steps.length) {
+                const on = beat % steps.length;
+                steps.forEach((s, i) => s.classList.toggle('is-on', i === on));
+                if (stepName) stepName.textContent = steps[on].dataset.name;
+            }
+        }, 2200);
+        openers.forEach(b => b.addEventListener('click', tickClock));
+
+        const est = dlg.querySelector('[data-est]');
+        if (est) {
+            const input = est.querySelector('input');
+            const usd = n => '$' + (Math.round(n / 1000) * 1000).toLocaleString('en-US');
+            input.addEventListener('input', () => {
+                const a = +input.value;
+                est.querySelector('small').textContent = est.dataset.text.replace('{n}', local(a));
+                est.querySelector('b').textContent = usd(a * est.dataset.low) + ' – ' + usd(a * est.dataset.high);
+            });
+        }
         // a sheet followed
         dlg.addEventListener('click', e => {
             const a = e.target.closest('a[href]');
