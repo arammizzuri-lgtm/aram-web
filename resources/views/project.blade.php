@@ -107,9 +107,10 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     @if ($images)
-        <link rel="preload" as="image" href="{{ $images[0] }}" @if ($srcset(0)) imagesrcset="{{ $srcset(0) }}" imagesizes="(min-width: 1001px) 72vw, 100vw" @endif>
+        <link rel="preload" as="image" href="{{ $images[0] }}" @if ($srcset(0)) imagesrcset="{{ $srcset(0) }}" imagesizes="100vw" @endif>
     @endif
     <link rel="stylesheet" href="{{ asset('project.css') }}?v={{ filemtime(public_path('project.css')) }}">
+    @include('partials.brand-theme')
     <link rel="stylesheet" href="{{ asset('project-paper.css') }}?v={{ filemtime(public_path('project-paper.css')) }}">
     <link rel="stylesheet" href="{{ asset('engage.css') }}?v={{ filemtime(public_path('engage.css')) }}">
     <link rel="stylesheet" href="{{ asset('cards.css') }}?v={{ filemtime(public_path('cards.css')) }}">
@@ -137,58 +138,49 @@
 </head>
 <body class="pp pp--paper">
 
-    @include('partials.page-top', ['otherUrl' => $project->pageUrl($other)])
+    @include('partials.brand-top', ['bnHere' => 'projects', 'bnStart' => '#enquire'])
 
     <main>
-        {{-- The opening, laid out as a drawing sheet: a ruled frame with its
-             grid references and crop marks, the cover in the drawing's
-             place, and down its side the title strip — the sheet's number,
-             the project's name, its particulars ruled as on the title block
-             of a drawing, and the way into all its photographs. --}}
+        {{-- The opening (brand 2026): the cover across the whole window, the bar
+             clear over it, and on it the sheet's number and kind, the name in
+             Bebas, where and when, and the two ways on — every photograph, or
+             a project of one's own. --}}
         <header class="pj-open">
-            <div class="pj-frame">
-                <span class="pj-grid pj-grid--x" aria-hidden="true">@foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $g)<i>{{ $g }}</i>@endforeach</span>
-                <span class="pj-grid pj-grid--y" aria-hidden="true">@foreach ([1, 2, 3, 4] as $g)<i>{{ $g }}</i>@endforeach</span>
-                <i class="pj-crop pj-crop--ts" aria-hidden="true"></i><i class="pj-crop pj-crop--te" aria-hidden="true"></i>
-                <i class="pj-crop pj-crop--bs" aria-hidden="true"></i><i class="pj-crop pj-crop--be" aria-hidden="true"></i>
-
-                <div class="pj-cover">
-                    @if ($images)
-                        <button class="pj-cover__open" type="button" data-open="0" aria-label="{{ $name }} — 1 / {{ count($images) }}">
-                            <img class="pj-cover__img" src="{{ $images[0] }}" @if ($srcset(0)) srcset="{{ $srcset(0) }}" sizes="(min-width: 1001px) 72vw, 100vw" @endif
-                                 alt="{{ $name }}" fetchpriority="high" decoding="async"
-                                 style="object-position: {{ $project->coverPosition() }}">
-                        </button>
+            <div class="pj-cover">
+                @if ($images)
+                    <button class="pj-cover__open" type="button" data-open="0" aria-label="{{ $name }} — 1 / {{ count($images) }}">
+                        <img class="pj-cover__img" src="{{ $images[0] }}" @if ($srcset(0)) srcset="{{ $srcset(0) }}" sizes="100vw" @endif
+                             alt="{{ $name }}" fetchpriority="high" decoding="async"
+                             style="object-position: {{ $project->coverPosition() }}">
+                    </button>
+                @endif
+            </div>
+            <div class="pj-hero">
+                <p class="pj-hero__kicker">
+                    <span>{{ bival('pj_sheet') }} <b class="pp-num" dir="ltr">{{ $project->num }}</b></span>
+                    @if ($categories)<bdi>{{ implode(' · ', $categories) }}</bdi>@endif
+                </p>
+                <h1 class="pj-title__h"><bdi>{{ $name }}</bdi></h1>
+                @php $where = collect([$project->tr('location'), $project->endYear()])->filter(); @endphp
+                <p class="pj-hero__meta">
+                    <span class="pp-status pp-status--{{ $project->statusClass() }}"><span class="pp-status__dot" aria-hidden="true"></span>{{ $project->statusLabel($lang) }}</span>
+                    @foreach ($where as $part)<span class="pj-hero__sep" aria-hidden="true">·</span><bdi>{{ $part }}</bdi>@endforeach
+                </p>
+                <div class="pj-hero__acts">
+                    @if (count($images) > 1)
+                        <button class="b-btn b-btn--light" type="button" data-open="0">{{ str_replace('{n}', (string) count($images), bival('pp_photos_all')) }}</button>
                     @endif
+                    <a class="b-btn b-btn--gold" href="#enquire">{{ bival('nav_start') }}</a>
                 </div>
+            </div>
+        </header>
 
-                <div class="pj-title">
-                    <div class="pj-title__top">
-                        <p class="pj-title__no"><small>{{ bival('pj_sheet') }}</small><b class="pp-num">{{ $project->num }}</b></p>
-                        @if ($categories)
-                            <p class="pj-title__type"><small>{{ bival('pj_type') }}</small><bdi>{{ implode(' · ', $categories) }}</bdi></p>
-                        @endif
-                    </div>
-
-                    <div class="pj-title__name">
-                        <small>{{ bival('pj_project') }}</small>
-                        <h1 class="pj-title__h"><bdi>{{ $name }}</bdi></h1>
-                        {{-- the key: every photograph small, the cover first — the
-                             eighth tile counts the rest when there are more --}}
-                        @if (count($images) > 1)
-                            @php $smalls = $project->orderedVariantUrls('sm'); $shown = count($smalls) > 8 ? 7 : 8; @endphp
-                            <ol class="pj-key">
-                                @foreach (array_slice($smalls, 0, $shown, true) as $i => $src)
-                                    <li><button type="button" data-open="{{ $i }}" aria-label="{{ $name }} — {{ $i + 1 }} / {{ count($images) }}"><img src="{{ $src }}" alt="" loading="lazy" decoding="async"></button></li>
-                                @endforeach
-                                @if (count($smalls) > $shown)
-                                    <li><button class="pj-key__more" type="button" data-open="{{ $shown }}" aria-label="{{ $name }} — {{ $shown + 1 }} / {{ count($images) }}"><img src="{{ $smalls[$shown] }}" alt="" loading="lazy" decoding="async"><span dir="ltr">+{{ count($smalls) - $shown }}</span></button></li>
-                                @endif
-                            </ol>
-                        @endif
-                    </div>
-
-                    <dl class="pj-block">
+        {{-- The title block, as on a drawing: the particulars ruled in cells,
+             and the key — every photograph small, the cover first; the
+             eighth counts the rest when there are more. --}}
+        <section class="pj-title" aria-label="{{ bival('pj_project') }}">
+            <div class="pj-title__in">
+                <dl class="pj-block">
                         <div class="pj-cell">
                             <dt>{{ bival('pj_status') }}</dt>
                             <dd>
@@ -221,18 +213,21 @@
                                 </dd>
                             </div>
                         @endif
-                    </dl>
+                </dl>
 
-                    @if (count($images) > 1)
-                        <button class="pj-title__photos" type="button" data-open="0">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5"/><rect x="13.5" y="3" width="7.5" height="7.5"/><rect x="3" y="13.5" width="7.5" height="7.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5"/></svg>
-                            <span>{{ str_replace('{n}', (string) count($images), bival('pp_photos_all')) }}</span>
-                            <span class="pp-arrow" aria-hidden="true">→</span>
-                        </button>
-                    @endif
-                </div>
+                @if (count($images) > 1)
+                    @php $smalls = $project->orderedVariantUrls('sm'); $shown = count($smalls) > 8 ? 7 : 8; @endphp
+                    <ol class="pj-key">
+                        @foreach (array_slice($smalls, 0, $shown, true) as $i => $src)
+                            <li><button type="button" data-open="{{ $i }}" aria-label="{{ $name }} — {{ $i + 1 }} / {{ count($images) }}"><img src="{{ $src }}" alt="" loading="lazy" decoding="async"></button></li>
+                        @endforeach
+                        @if (count($smalls) > $shown)
+                            <li><button class="pj-key__more" type="button" data-open="{{ $shown }}" aria-label="{{ $name }} — {{ $shown + 1 }} / {{ count($images) }}"><img src="{{ $smalls[$shown] }}" alt="" loading="lazy" decoding="async"><span dir="ltr">+{{ count($smalls) - $shown }}</span></button></li>
+                        @endif
+                    </ol>
+                @endif
             </div>
-        </header>
+        </section>
 
         {{-- The story, set large; beside it the architect's own words, his
              voice, and what it is built of. --}}
@@ -646,8 +641,7 @@
             $pager = array_filter(['prev' => $prev && ! $prev->is($next) ? $prev : null, 'next' => $next]);
         @endphp
         {{-- The neighbouring sheets of the set: the one before and the one
-             after, each with its number, its name and its cover mounted as
-             on the opening — and between them the way back to every sheet. --}}
+             after, each with its number, its name and its cover — and between them the way back to every sheet. --}}
         @if ($pager)
             <nav class="pj-nav" aria-label="{{ bival('nav_projects') }}">
                 @foreach (['prev', 'all', 'next'] as $dir)
@@ -660,8 +654,6 @@
                         <a class="pj-nav__item pj-nav__item--{{ $dir }}" href="{{ $p->pageUrl($lang) }}" rel="{{ $dir }}">
                             <span class="pj-nav__pic">
                                 <img src="{{ $p->coverThumbUrl() }}" alt="" loading="lazy" decoding="async" style="object-position: {{ $p->coverPosition() }}">
-                                <i class="pj-crop pj-crop--ts" aria-hidden="true"></i><i class="pj-crop pj-crop--te" aria-hidden="true"></i>
-                                <i class="pj-crop pj-crop--bs" aria-hidden="true"></i><i class="pj-crop pj-crop--be" aria-hidden="true"></i>
                             </span>
                             <span class="pj-nav__text">
                                 <span class="pj-nav__dir">
@@ -746,6 +738,7 @@
         <script src="{{ asset('vendor/leaflet.js') }}?v={{ filemtime(public_path('vendor/leaflet.js')) }}"></script>
     @endif
     <script src="{{ asset('project.js') }}?v={{ filemtime(public_path('project.js')) }}" defer></script>
+    <script src="{{ asset('brand.js') }}?v={{ filemtime(public_path('brand.js')) }}" defer></script>
     <script src="{{ asset('engage.js') }}?v={{ filemtime(public_path('engage.js')) }}" defer></script>
     <script src="{{ asset('cards.js') }}?v={{ filemtime(public_path('cards.js')) }}" defer></script>
     @if ($hasNotes || $hasRooms)

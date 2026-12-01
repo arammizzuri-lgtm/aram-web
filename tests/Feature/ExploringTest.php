@@ -74,7 +74,9 @@ class ExploringTest extends TestCase
         $html = $this->get('/projects/stone-house')->assertOk()
             ->assertSee('site-index.js')
             ->assertSee('<a class="sx__link" href="'.url('/projects').'" data-sheet="projects" aria-current="page">', false)
-            ->assertSee('<a class="bar-contact" href="'.url('/contact').'">Contact</a>', false)
+            // the 2026 bar: its links lead to the pages, Projects marked
+            ->assertSee('<a href="'.url('/projects').'" dir="auto" data-en="Projects" data-ku="پرۆژەکان" aria-current="page">Projects</a>', false)
+            ->assertSee('<a href="'.url('/contact').'" dir="auto"', false)
             ->assertSee('<a class="sx__link" href="'.url('/estimate').'" data-sheet="estimate">', false)
             ->getContent();
 

@@ -42,10 +42,13 @@
         }).setView(at, 14);
         map.attributionControl.setPrefix(false);
         if (el.dataset.tiles) {
-            L.tileLayer(el.dataset.tiles, {
+            // the light tiles, or the dark ones when the visitor chose Dark; brand.js swaps them on a toggle
+            const dark = document.documentElement.dataset.theme === 'dark';
+            const layer = L.tileLayer(dark ? el.dataset.tiles.replace('/light_', '/dark_') : el.dataset.tiles, {
                 subdomains: 'abcd', maxZoom: 18,
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
             }).addTo(map);
+            (window.__cartoLayers = window.__cartoLayers || []).push(layer);
         }
         L.marker(at, {
             interactive: false,

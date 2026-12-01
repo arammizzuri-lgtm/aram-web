@@ -103,14 +103,14 @@ body.b-home { background: var(--plaster); color: var(--walnut); cursor: auto; }
 .bn a.lsw__item:hover { color: inherit; opacity: 1; }
 .bn .lsw__item.is-on { opacity: 1; color: inherit; background: color-mix(in srgb, currentColor 14%, transparent); }
 .bn__start { min-height: 40px; }
-.bn__index { display: none; color: inherit; }
-@media (max-width: 1199px) { .bn__links { display: none; } .bn__index { display: inline-flex; } }
+.bn .bn__index { display: none; color: inherit; }
+@media (max-width: 1199px) { .bn__links { display: none; } .bn .bn__index { display: inline-flex; } }
 /* no room for Start a project beside the languages and the Index: it stays in the hero and the Index */
 @media (max-width: 959px) { .bn__start { display: none; } }
 @media (max-width: 559px) {
     .bn { gap: 12px; height: 64px; }
     .bn__lockup { height: 28px; }
-    .bn__start, .bn__lang { display: none; }
+    .bn__start, .bn .bn__lang { display: none; }
 }
 
 /* ---- the hero ------------------------------------------------------------ */
