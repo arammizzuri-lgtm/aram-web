@@ -1018,7 +1018,7 @@ function imgVariant(proj, size, i) {
         dragging: false, scrollWheelZoom: false, doubleClickZoom: false,
         boxZoom: false, keyboard: false, touchZoom: false, tap: false,
     }).setView(OFFICE, 15);
-    const tiles = cartoTiles('dark_all');
+    const tiles = cartoTiles('dark_all', { brandTheme: true });   // light tiles on the Plaster contact band
     if (tiles) { tiles.addTo(map); mapSkeleton(el, tiles); }
     L.marker(OFFICE, {
         keyboard: false,   // decorative: no unnamed "button" for screen readers to land on

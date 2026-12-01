@@ -1,9 +1,10 @@
 /* =========================================================
    ARAM MIZURI ARCHITECTURE — brand.css
    The 2026 brand guideline (v1.5) on the homepage. Loaded after style.css:
-   the new sections (b-*, bn, bh, bp, bs, bw, ba) are drawn here, and the
-   sections kept from the old page (map, clients, quotes, partners,
-   heritage, contact) stand on Night bands so their light type still reads.
+   the new sections (b-*, bn, bh, bp, bs, bw, ba) are drawn here. Of the
+   sections kept from the old page, map and quotes stand on Night bands so
+   their light type still reads; clients, partners, heritage and contact are
+   re-coloured onto Plaster. About is the Night band among the new ones.
    Plaster is the default ground; html[data-theme=dark] is the visitor's
    Dark choice (brand.js keeps it).
    ========================================================= */
@@ -222,9 +223,77 @@ body.b-home { background: var(--plaster); color: var(--walnut); cursor: auto; }
 @media (max-width: 899px) { .ba__in { grid-template-columns: minmax(0, 1fr); gap: 40px; } .ba__portrait { max-width: 420px; } }
 
 /* ---- the sections kept from the old page: Night bands ------------------------------ */
-.b-home .proj-map, .b-home .clients, .b-home .quotes, .b-home .hp-partners, .b-home .heritage, .b-home .contact, .b-home .gc-band {
+.b-home .proj-map, .b-home .quotes, .b-home .gc-band {
     background-color: var(--night); color: #E5E2DC;
 }
+/* About is the one Night band among the brand's own sections: Dark's tokens, set on it alone */
+:root:not([data-theme="dark"]) .b-home .ba {
+    --limestone: #1D1A17; --mortar: #2A2622; --walnut: #F2EFE8; --umber: #D9D5CC; --smoke: #A9A49B;
+    --gold-text: #E8B834; --line: rgba(242,239,232,.14); color-scheme: dark;
+}
+
+/* Clients, partners, heritage and contact on Plaster and Limestone: their old
+   light type re-coloured with the brand tokens, which Dark turns back to light */
+.b-home .clients, .b-home .hp-partners, .b-home .contact { background: var(--plaster); color: var(--walnut); }
+.b-home .heritage { background: var(--limestone); color: var(--walnut); }
+.b-home .hp-partners { border-top-color: var(--line); }
+.b-home :is(.clients, .hp-partners, .heritage, .contact) .section-label { color: var(--gold-text); }
+.b-home :is(.clients__title, .hp-partners__title, .heritage__title, .contact__title) { color: var(--walnut); }
+.b-home .contact__title em { color: var(--gold-text); }
+.b-home :is(.hp-partners__text, .heritage__desc, .contact__map-addr) { color: var(--umber); }
+/* clients */
+.b-home .clients__track-wrap::before { background: linear-gradient(to right, var(--plaster), transparent); }
+.b-home .clients__track-wrap::after { background: linear-gradient(to left, var(--plaster), transparent); }
+.b-home .client-logo { color: var(--walnut); border-right-color: var(--line); }
+.b-home :is(.client-logo__mark--text, .client-logo__name) { color: var(--walnut); }
+.b-home .client-logo__sub { color: var(--smoke); }
+.b-home .client-logo:hover .client-logo__name, .b-home .clients__hint { color: var(--gold-text); }
+.b-home .clients__pause { border-color: var(--line); }
+:root:not([data-theme="dark"]) .b-home .client-logo__mark--img { filter: brightness(0); }   /* the white monochrome, in Walnut's place */
+.b-home svg.client-logo__mark [stroke="#fff"] { stroke: currentColor; }   /* the built-in line marks are drawn in white */
+.b-home svg.client-logo__mark [fill="#fff"] { fill: currentColor; }
+/* the "see the full sheet" mark under a section's title */
+.b-home :is(.clients, .hp-partners, .heritage, .contact) .sheet-ref { color: var(--gold-text); }
+.b-home :is(.clients, .hp-partners, .heritage, .contact) .sheet-ref__mark { background-color: var(--plaster); border-color: currentColor; }
+.b-home :is(.clients, .hp-partners, .heritage, .contact) .sheet-ref__mark::before { background: currentColor; }
+.b-home :is(.clients, .hp-partners, .heritage, .contact) .sheet-ref__text { color: var(--smoke); }
+.b-home :is(.clients, .hp-partners, .heritage, .contact) .sheet-ref:is(:hover, :focus-visible) .sheet-ref__text { color: var(--walnut); }
+/* partners */
+.b-home .hp-partners__wall li { border-color: var(--line); }
+.b-home .hp-partners__tile:hover { background: var(--limestone); }
+.b-home .hp-partners__logo { background-color: var(--umber); }
+.b-home .hp-partners__word { color: var(--umber); }
+.b-home .hp-partners__tile:hover .hp-partners__logo { background-color: var(--gold-text); }
+.b-home .hp-partners__tile:hover .hp-partners__word, .b-home .hp-partners__all { color: var(--gold-text); }
+/* heritage: the photographs keep their white words; the band round them goes light */
+.b-home .heritage__cta, .b-home .heritage__figure dd { color: var(--gold-text); }
+.b-home .heritage__figures { border-top-color: var(--line); }
+.b-home .heritage__figure dt { color: var(--smoke); }
+.b-home .hg-door__year { color: var(--smoke); border-top-color: var(--line); }
+.b-home .hg-door:is(:hover, :focus-within) .hg-door__year,
+.b-home .heritage__doors:not(:hover):not(:focus-within) .is-open .hg-door__year { color: var(--gold-text); border-color: var(--gold-text); }
+@media (max-width: 900px) { .b-home .hg-door .hg-door__year { color: var(--gold-text); } }
+/* contact */
+.b-home .contact__aurora { display: none; }
+.b-home .contact__grid { background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); opacity: .5; }
+.b-home .cmethod, .b-home .contact__form { background: var(--limestone); border-color: var(--line); box-shadow: none; }
+.b-home .cmethod__icon { color: var(--gold-text); }
+.b-home .cmethod__label, .b-home .form-note { color: var(--smoke); }
+.b-home .cmethod__value { color: var(--walnut); }
+.b-home .cmethod__hint { color: var(--smoke); border-color: var(--line); }
+.b-home .cmethod--copy:hover .cmethod__hint { color: var(--gold-text); }
+.b-home .contact__map { background: var(--limestone); border-color: var(--line); box-shadow: none; }
+.b-home .contact__map-canvas { background: var(--mortar); }
+.b-home .contact__map-foot { background: none; border-top-color: var(--line); }
+.b-home .contact__map-note, .b-home .form-more__toggle, .b-home .form-sketch-open, .b-home .form-about__label { color: var(--gold-text); }
+.b-home .contact__map-book, .b-home .form-about__name { color: var(--walnut); }
+.b-home .form-field :is(input, textarea, select) { color: var(--walnut); background-color: var(--plaster); border-color: var(--line); }
+.b-home .form-field select option { background: var(--plaster); color: var(--walnut); }
+.b-home .form-field label { color: var(--smoke); }
+.b-home .form-field :is(input:focus, input:not(:placeholder-shown), textarea:focus, textarea:not(:placeholder-shown), select:focus) + label { color: var(--gold-text); }
+.b-home .form-about__clear { color: var(--smoke); border-color: var(--line); }
+:root:not([data-theme="dark"]) .b-home .form-success { color: var(--ok); }
+:root:not([data-theme="dark"]) .b-home .form-success.is-error { color: #A8402E; }
 .b-home .gc-band { border-color: rgba(232,184,52,.2); }
 .b-home .loader { background: var(--plaster); }
 .b-home .loader__bar { background: var(--line); }
