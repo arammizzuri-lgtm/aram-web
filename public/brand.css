@@ -292,6 +292,27 @@ body.b-home { background: var(--plaster); color: var(--walnut); cursor: auto; }
 .b-home .form-field label { color: var(--smoke); }
 .b-home .form-field :is(input:focus, input:not(:placeholder-shown), textarea:focus, textarea:not(:placeholder-shown), select:focus) + label { color: var(--gold-text); }
 .b-home .form-about__clear { color: var(--smoke); border-color: var(--line); }
+/* process (its own page, /process): the timeline on Plaster, the cards Limestone */
+.b-home .process { background: var(--plaster); color: var(--umber); }
+.b-home .process__aurora { display: none; }
+.b-home .process__grid { background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); opacity: .5; }
+.b-home :is(.process__title, .process__card-title, .pshow__name) { color: var(--walnut); }
+.b-home .process__count-now { color: var(--gold-text); text-shadow: none; }
+.b-home .process__count-total, .b-home .process__card-desc { color: var(--smoke); }
+.b-home .process__bar, .b-home .process__rail { background: var(--line); }
+.b-home .process__orb { background: var(--plaster); border-color: color-mix(in srgb, var(--walnut) 30%, transparent); }
+.b-home .process__item:is(.is-done, .is-active) .process__orb { background: var(--gold); border-color: var(--gold); }
+.b-home .process__card, .b-home .process__showcase { background: var(--limestone); border-color: var(--line); box-shadow: none; }
+.b-home .process__item.is-active .process__card { background: var(--limestone); border-color: var(--gold); box-shadow: 0 18px 40px rgba(34,30,26,.08); }
+:root[data-theme="dark"] .b-home .process__item.is-active .process__card { box-shadow: none; }
+.b-home .process__ghost { color: color-mix(in srgb, var(--walnut) 6%, transparent); }
+.b-home .process__item.is-active .process__ghost { color: color-mix(in srgb, var(--gold-text) 16%, transparent); }
+.b-home .process__kicker, .b-home .pshow__label { color: var(--gold-text); background: none; border-color: color-mix(in srgb, var(--gold-text) 35%, transparent); }
+.b-home .pshow__num, .b-home .pshow__go { color: var(--gold-text); }
+/* the estimator's band under the process */
+.b-home .est-band { background: var(--limestone); border-top-color: var(--line); }
+.b-home .est-band__title { color: var(--walnut); }
+.b-home .est-band__sub { color: var(--umber); }
 :root:not([data-theme="dark"]) .b-home .form-success { color: var(--ok); }
 :root:not([data-theme="dark"]) .b-home .form-success.is-error { color: #A8402E; }
 .b-home .gc-band { border-color: rgba(232,184,52,.2); }
@@ -474,3 +495,38 @@ body.b-home { background: var(--plaster); color: var(--walnut); cursor: auto; }
     .b-btn, .b-home .pgc__img { transition: none; }
 }
 @media print { .bn, .bh__foot { display: none; } }
+
+/* ---- Careers, Journal, Estimate (body.pp--lite): the older .pp pages on Plaster,
+   their colour variables remapped as on a project's own page (project-paper.css);
+   html[data-theme=dark] turns the tokens back to Dark. */
+body.pp--lite { background: var(--plaster); color: var(--umber); }
+.pp--lite ::selection { background: var(--gold); color: #1D1A17; }
+.pp--lite main {
+    --text: var(--umber); --muted: var(--smoke); --faint: var(--smoke);
+    --panel: var(--limestone); --black: var(--plaster);
+    --gold: var(--gold-text); --done: var(--ok);
+    color: var(--text);
+}
+.pp--lite main :focus-visible { outline-color: var(--walnut); }
+/* journal.css is shared with the posts and essays (still dark), so its index is recoloured here */
+.pp--lite :is(.jr-hero__title, .jr-pin__title, .jr-card__title) { color: var(--walnut); }
+.pp--lite .jr-card:hover .jr-card__title { color: var(--gold-text); }
+.pp--lite .jr-pin a { background: var(--limestone); border-color: var(--line); }
+.pp--lite .jr-pin a:hover { border-color: color-mix(in srgb, var(--gold-text) 45%, transparent); }
+.pp--lite .jg-ill :is(.s-w, .s-g) { stroke: color-mix(in srgb, var(--walnut) 45%, transparent); }
+.pp--lite .jg-ill :is(.s-c, .s-a) { stroke: color-mix(in srgb, var(--walnut) 28%, transparent); }
+.pp--lite .jg-ill .s-hatch { stroke: color-mix(in srgb, var(--walnut) 16%, transparent); }
+.pp--lite .jg-ill .s-p { fill: color-mix(in srgb, var(--walnut) 5%, transparent); }
+.pp--lite .jg-ill .s-t { fill: var(--smoke); }
+.pp--lite .jg-ill .jg-hlf { fill: color-mix(in srgb, var(--gold-text) 16%, transparent); }
+.pp--lite .jg-ill .jg-lbl path { stroke: color-mix(in srgb, var(--gold-text) 60%, transparent); }
+.pp--lite .jr-card__img--plan { background: var(--limestone); }
+.pp--lite .jr-cover .c-grid { stroke: color-mix(in srgb, var(--walnut) 5%, transparent); }
+.pp--lite .jr-cover .c-frame { stroke: var(--line); }
+.pp--lite .jr-cover .c-glass { stroke: color-mix(in srgb, var(--walnut) 45%, transparent); }
+.pp--lite .jr-cover :is(.c-wall, .c-bar) { stroke: var(--gold-text); }
+.pp--lite .jr-cover :is(.c-fix, .c-stair, .c-open, .c-leaf) { stroke: color-mix(in srgb, var(--gold-text) 65%, transparent); }
+.pp--lite .jr-cover :is(.c-hatch, .c-ctx) { stroke: color-mix(in srgb, var(--gold-text) 25%, transparent); }
+.pp--lite .jr-cover .c-poche { fill: color-mix(in srgb, var(--gold-text) 14%, transparent); }
+.pp--lite .jr-cover .c-title { fill: var(--walnut); }
+.pp--lite .jr-cover .c-code { fill: var(--smoke); }

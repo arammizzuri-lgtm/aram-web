@@ -11,7 +11,7 @@
     /* the bar: clear over the hero, Plaster once the page moves */
     const nav = document.getElementById('nav');
     if (nav) {
-        const solid = () => nav.classList.toggle('is-solid', window.scrollY > 40);
+        const solid = () => nav.classList.toggle('is-solid', window.scrollY > 40 || nav.hasAttribute('data-solid'));
         solid();
         window.addEventListener('scroll', solid, { passive: true });
     }

@@ -18,10 +18,11 @@
 <html lang="{{ $lang }}" dir="{{ site_rtl() ? 'rtl' : 'ltr' }}">
 <head>
     @include('partials.page-head', ['path' => '/journal', 'css' => 'journal.css'])
+    @include('partials.brand-theme')
     <link rel="alternate" type="application/atom+xml" title="{{ $title }}" href="{{ site_url('/journal/feed') }}">
 </head>
-<body class="pp pp--journal">
-    @include('partials.page-top', ['otherUrl' => null])
+<body class="pp pp--lite pp--journal">
+    @include('partials.brand-top', ['bnSolid' => true])
 
     <main class="jr-main">
         <header class="jr-hero">

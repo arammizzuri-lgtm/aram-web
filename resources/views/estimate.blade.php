@@ -54,11 +54,12 @@
     <link rel="stylesheet" href="{{ asset('project.css') }}?v={{ filemtime(public_path('project.css')) }}">
     <link rel="stylesheet" href="{{ asset('engage.css') }}?v={{ filemtime(public_path('engage.css')) }}">
     <link rel="stylesheet" href="{{ asset('estimate.css') }}?v={{ filemtime(public_path('estimate.css')) }}">
+    @include('partials.brand-theme')
     @include('partials.kurdish-font')
 </head>
-<body class="pp pp--estimate">
+<body class="pp pp--lite pp--estimate">
 
-    @include('partials.page-top', ['otherUrl' => site_url('/estimate', $other).($query ? '?'.$query : ''), 'backHref' => site_url('/'), 'backLabel' => bival('careers_home')])
+    @include('partials.brand-top', ['bnSolid' => true])
 
     <main class="es">
         <header class="es-head">

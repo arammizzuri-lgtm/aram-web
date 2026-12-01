@@ -74,11 +74,12 @@
     <link rel="stylesheet" href="{{ asset('project.css') }}?v={{ filemtime(public_path('project.css')) }}">
     <link rel="stylesheet" href="{{ asset('careers.css') }}?v={{ filemtime(public_path('careers.css')) }}">
     <link rel="stylesheet" href="{{ asset('engage.css') }}?v={{ filemtime(public_path('engage.css')) }}">
+    @include('partials.brand-theme')
     @include('partials.kurdish-font')
 </head>
-<body class="pp pp--careers">
+<body class="pp pp--lite pp--careers">
 
-    @include('partials.page-top', ['otherUrl' => site_url('/careers', $other), 'backHref' => site_url('/'), 'backLabel' => bival('careers_home')])
+    @include('partials.brand-top', ['bnSolid' => true])
 
     <main>
         <section class="cr-hero">

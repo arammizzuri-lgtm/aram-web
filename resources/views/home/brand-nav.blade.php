@@ -17,7 +17,7 @@
         'contact' => [$bnPages ? site_url('/contact') : '#contact', 'nav_contact'],
     ];
 @endphp
-<nav class="bn" id="nav" aria-label="{{ bival('nav_menu') }}">
+<nav class="bn" id="nav"@if ($bnSolid ?? false) data-solid @endif aria-label="{{ bival('nav_menu') }}">
     <a href="{{ $bnPages ? site_url('/') : '#home' }}" class="bn__logo" aria-label="{{ bival('brand_name') }}">
         @include('partials.brand-logo', ['class' => 'bn__lockup bn__lockup--light', 'tone' => 'plaster'])
         @include('partials.brand-logo', ['class' => 'bn__lockup bn__lockup--ink', 'tone' => 'ink'])

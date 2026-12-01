@@ -53,19 +53,18 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="stylesheet" href="{{ $v('style.css') }}">
-    <link rel="stylesheet" href="{{ $v('site-index.css') }}">
-    @if (site_rtl())<link rel="stylesheet" href="{{ $v('rtl-type.css') }}">@endif
     <link rel="stylesheet" href="{{ $v('engage.css') }}">
     <link rel="stylesheet" href="{{ $v('sheet.css') }}">
+    @include('partials.brand-theme')
     @include('partials.kurdish-font')
 </head>
 {{-- is-loaded from the start: there is no loader here to wait for --}}
-<body class="is-loaded sheet sheet--{{ $sheet }}">
+{{-- b-home: the homepage's sections keep the homepage's Plaster colours here (brand.css) --}}
+<body class="is-loaded b-home sheet sheet--{{ $sheet }}">
     <div class="cursor" id="cursor"></div>
     <div class="cursor-follower" id="cursorFollower"></div>
 
-@include('home.nav')
-    @include('partials.site-index', ['sheets' => $menu])
+    @include('partials.brand-top', ['bnSolid' => true, 'bnHere' => in_array($sheet, ['services', 'contact'], true) ? $sheet : null])
 
     <main id="main">
         {{-- The title block: the sheet's number, its title and what it is for;
@@ -305,8 +304,6 @@
     ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!};</script>
     <script>window.__SITE__ = {!! json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) !!};</script>
     <script src="{{ $v('script.js') }}" defer></script>
-    <script src="{{ $v('site-index.js') }}" defer></script>
-    <script src="{{ $v('cad.js') }}" defer></script>
     <script src="{{ $v('sheet-plan.js') }}" defer></script>
     @if ($sheet === 'map')
         <script src="{{ $v('map-growth.js') }}" defer></script>
