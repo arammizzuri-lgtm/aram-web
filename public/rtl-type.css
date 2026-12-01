@@ -40,17 +40,12 @@
     html[dir="rtl"] .clients__hint,
     html[dir="rtl"] .contact__map-note,
     html[dir="rtl"] .client-logo__name,
-    html[dir="rtl"] .footer__copy,
     html[dir="rtl"] .pg__more,
     html[dir="rtl"] .section-label { font-size: 13px; }
-    html[dir="rtl"] .logo-sub { font-size: 12px; }
     html[dir="rtl"] .about__quote cite,
-    html[dir="rtl"] .footer__tagline,
     html[dir="rtl"] .portrait__caption,
     html[dir="rtl"] .nav__link,
     html[dir="rtl"] .cmethod__label,
-    html[dir="rtl"] .footer__link,
-    html[dir="rtl"] .footer__member,
     html[dir="rtl"] .form-more__toggle,
     html[dir="rtl"] .form-note,
     html[dir="rtl"] .form-sketch-open,
@@ -59,7 +54,6 @@
     html[dir="rtl"] .contact__map-addr,
     html[dir="rtl"] .service__go,
     html[dir="rtl"] .about__more,
-    html[dir="rtl"] .footer__kurdish,
     html[dir="rtl"] .heritage__cta,
     html[dir="rtl"] .pg__all,
     html[dir="rtl"] .statbar__sub { font-size: 14px; }
@@ -76,14 +70,10 @@
     html[dir="rtl"] .hero__sub { font-size: calc(clamp(14px, 1.5vw, 17px) + 1px); }
 
     /* project.css */
-    html[dir="rtl"] .pp-brand__sub { font-size: 12px; }
-    html[dir="rtl"] .pp-foot__member,
     html[dir="rtl"] .pp-card__meta,
     html[dir="rtl"] .pp-chips li,
     html[dir="rtl"] .pp-fact dt,
-    html[dir="rtl"] .pp-foot,
     html[dir="rtl"] .pp-act,
-    html[dir="rtl"] .pp-foot__brand a,
     html[dir="rtl"] .pp-hero__kicker,
     html[dir="rtl"] .pp-label,
     html[dir="rtl"] .pp-status { font-size: 14px; }
@@ -95,18 +85,14 @@
     /* site-index.css */
     html[dir="rtl"] .lsw__item[lang="en"] { font-size: 13px; }
     html[dir="rtl"] .sx__figures dt,
-    html[dir="rtl"] .sx__k,
     html[dir="rtl"] .sx__here,
     html[dir="rtl"] .sx__today-tag,
     html[dir="rtl"] .lsw__item,
     html[dir="rtl"] .sx__today-place,
     html[dir="rtl"] .bar-contact,
-    html[dir="rtl"] .sx__brand,
     html[dir="rtl"] .sx__close,
-    html[dir="rtl"] .sx__h-label,
     html[dir="rtl"] .sx__title,
     html[dir="rtl"] .sx-open { font-size: 14px; }
-    html[dir="rtl"] .sx__v { font-size: 14px; letter-spacing: 0; }
 
     /* projects.css */
     html[dir="rtl"] .px-cols,

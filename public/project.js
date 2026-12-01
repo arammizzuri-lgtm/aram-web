@@ -178,7 +178,7 @@
         const toc = document.querySelector('.pj-toc');
         if (!toc || !('IntersectionObserver' in window)) return;
         const links = toc.querySelectorAll('.pj-toc__link');
-        const open = document.querySelector('.pj-open'), foot = document.querySelector('.pp-foot');
+        const open = document.querySelector('.pj-open'), foot = document.querySelector('.sf');
         let past = false, atFoot = false;
         const show = () => toc.classList.toggle('is-shown', past && !atFoot);
         if (open) new IntersectionObserver(([e]) => { past = !e.isIntersecting && e.boundingClientRect.top < 0; show(); }).observe(open);

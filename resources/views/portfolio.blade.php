@@ -38,8 +38,6 @@
     <meta name="twitter:image:alt" content="{{ $seoTitle }}">
     @include('partials.studio-schema', ['image' => $ogImage, 'description' => $seoDescription])
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     {{-- Fonts load without blocking. A stylesheet in the head holds up every
          script on the page until it answers, so a slow fonts.googleapis.com
          used to stall script.js — and with it the loader that is supposed to
@@ -47,7 +45,7 @@
          path; the onload promotes it to `all` the moment it arrives. The
          faces already carry display=swap, so text is readable in the fallback
          either way, and <noscript> covers the no-JS case. --}}
-    @php $fontsHref = 'https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Vazirmatn:wght@200;300;400;500;600;700&display=swap'; @endphp
+    @php $fontsHref = asset('fonts/brand-fonts.css').'?v='.filemtime(public_path('fonts/brand-fonts.css')); @endphp
     <link href="{{ $fontsHref }}" rel="stylesheet" media="print" onload="this.media='all';this.onload=null">
     <noscript><link href="{{ $fontsHref }}" rel="stylesheet"></noscript>
     {{-- Kurdish sun — same mark as the loader --}}
@@ -74,6 +72,11 @@
         <link rel="stylesheet" href="{{ asset('voices.css') }}?v={{ filemtime(public_path('voices.css')) }}">
     @endif
     @include('partials.kurdish-font')
+    {{-- The 2026 brand (guideline v1.5): Plaster by default, Night when the
+         visitor has chosen Dark — set before the first paint, so the page
+         never flashes the wrong ground. --}}
+    <script>try { if (localStorage.getItem('am_theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}</script>
+    <link rel="stylesheet" href="{{ asset('brand.css') }}?v={{ filemtime(public_path('brand.css')) }}">
     {{-- Leaflet is served from our own origin, not unpkg.com.
 
          A stylesheet in the head blocks script execution until it resolves,
@@ -84,7 +87,7 @@
          not a hypothetical on the networks this practice's clients are on.
 
          Self-hosted, the worst case is a map that does not draw, on a page
-         that works. three.min.js was already kept here for the same reason.
+         that works.
          To update, re-download all four files (plus vendor/images/) from
          unpkg at the matching version.
 
@@ -92,13 +95,13 @@
          screen, so script.js fetches them as a map comes near (leafletReady),
          from the addresses in window.__LEAFLET__ at the foot of the page. --}}
 </head>
-<body>
+<body class="b-home">
 
     {{-- Page Loader — the bar is driven by real progress in initLoader, not a
          fixed animation, and the note + buttons only appear if the wait runs
          long enough that silence would start to read as a broken page. --}}
     <div class="loader" id="loader">
-        <div class="loader__sun" id="loaderSun"></div>
+        <div class="loader__sun" id="loaderSun"><img src="{{ asset('images/brand/mark.svg') }}" width="96" height="93" alt=""></div>
         <div class="loader__text">Aram Mizuri Architecture</div>
         <div class="loader__bar"><div class="loader__progress" id="loaderProgress"></div></div>
         <p class="loader__note" id="loaderNote" role="status" aria-live="polite"></p>
@@ -108,11 +111,8 @@
         </div>
     </div>
 
-    <!-- Custom Cursor -->
-    <div class="cursor" id="cursor"></div>
-    <div class="cursor-follower" id="cursorFollower"></div>
+@include('home.brand-nav')
 
-@include('home.nav')
     @php $menu = \App\Support\SiteMenu::items(); @endphp
     @include('partials.site-index', ['sheets' => $menu])
 
@@ -120,89 +120,9 @@
          landmark screen readers (and AI agents) jump to. --}}
     <main id="main">
 
-    <!-- ========== HERO ========== -->
-    <section class="hero" id="home">
-        <div class="hero__bg" aria-hidden="true">
-            <span class="hero__aurora"></span>
-            <span class="hero__grid"></span>
-            <canvas id="heroCanvas" class="hero__canvas"></canvas>
-            <span class="hero__grain"></span>
-        </div>
 
-        <div class="hero__center">
-            <div class="hero__eyebrow">
-                <span {!! bitext('hero_eyebrow') !!}>{{ bival('hero_eyebrow') }}</span>
-                <span class="hero__clock"><span class="hero__clock-dot"></span> <span {!! bitext('ui_clock_city') !!}>{{ bival('ui_clock_city') }}</span>&nbsp;<time id="heroClock">--:--:--</time></span>
-            </div>
-            @php
-                // Line 1's last word ("by" / "لەلایەن") renders as a tiny gold
-                // conjunction so the two big words sit close together. Split
-                // here so the CMS settings stay the single source of truth.
-                $splitBy = function ($s) {
-                    $w = preg_split('/\s+/u', trim((string) $s)) ?: [];
-                    $by = count($w) > 1 ? array_pop($w) : '';
-                    return [implode(' ', $w), $by];
-                };
-                [$l1MainEn, $l1ByEn] = $splitBy(\App\Support\SiteText::en('hero_title_line1'));
-                // the second slot: Kurdish, or Arabic on /ar (SiteText::second)
-                [$l1MainKu, $l1ByKu] = $splitBy(\App\Support\SiteText::second('hero_title_line1'));
-            @endphp
-            <h1 class="hero__title">
-                <span class="hero__line"><span class="hero__line-in"><span dir="auto" data-en="{{ $l1MainEn }}" data-ku="{{ $l1MainKu }}">{{ slot($l1MainEn, $l1MainKu) }}</span><span class="hero__by" dir="auto" data-en="{{ $l1ByEn }}" data-ku="{{ $l1ByKu }}">{{ site_lang() === 'en' ? $l1ByEn : $l1ByKu }}</span></span></span>
-                <span class="hero__line"><span class="hero__line-in hero__line-in--accent" {!! bitext('hero_title_line2') !!}>{{ bival('hero_title_line2') }}</span></span>
-            </h1>
+@include('home.brand-hero')
 
-            {{-- Practice figures — rendered as the 3D glass card ring in
-                 hero3d.js. This hidden list is the single source of truth
-                 (and what screen readers announce); the canvas is decorative. --}}
-            @php
-                $areaNum = (int) $stats['area_short'];
-                $areaSuf = trim(preg_replace('/[\d.,]/', '', $stats['area_short']));
-            @endphp
-            <div id="heroStatsData" class="sr-only">
-                <span data-value="{{ $stats['projects'] }}" {!! bitext('stat_projects') !!}>{{ $stats['projects'] }} {{ bival('stat_projects') }}</span>
-                <span data-value="{{ (int) setting('about_stat2_num') }}" {!! bitext('stat_clients') !!}>{{ (int) setting('about_stat2_num') }} {{ bival('stat_clients') }}</span>
-                <span data-value="{{ $stats['cities'] }}" {!! bitext('stat_cities') !!}>{{ $stats['cities'] }} {{ bival('stat_cities') }}</span>
-                <span data-value="{{ $stats['countries'] }}" {!! bitext('stat_countries') !!}>{{ $stats['countries'] }} {{ bival('stat_countries') }}</span>
-                <span data-value="{{ $areaNum }}" data-suffix="{{ $areaSuf }}" {!! bitext('stat_area') !!}>{{ $stats['area_short'] }} {{ bival('stat_area') }}</span>
-            </div>
-        </div>
-
-        {{-- Caption + CTA + drag hint live at the sheet's bottom centre on
-             desktop (clear of the ring); on phones they stay in the flow
-             right under the headline. --}}
-        <div class="hero__foot">
-            <p class="hero__sub" {!! bitext('hero_sub') !!}>{{ bival('hero_sub') }}</p>
-            <div class="hero__actions">
-                <a href="#projects" class="hero__go" id="heroGo">
-                    <span class="hero__go-label" {!! bitext('hero_cta') !!}>{{ bival('hero_cta') }}</span>
-                    <span class="hero__go-arrow">→</span>
-                </a>
-            </div>
-        </div>
-
-        <a href="#projects" class="hero__scroll" aria-label="Scroll to projects">
-            <span {!! bitext('ui_scroll') !!}>{{ bival('ui_scroll') }}</span>
-            <span class="hero__scroll-line"></span>
-        </a>
-
-    </section>
-
-    <!-- ========== STATS BAND ========== -->
-    {{-- Practice figures — lifted out of the 3D hero ring into their own
-         full-width band (matches the Clients section width). Counts up on
-         scroll via initStatbar; finger-drag to swipe on mobile. --}}
-    @php
-        $sbAreaNum = (int) $stats['area_short'];
-        $sbAreaSuf = trim(preg_replace('/[\d.,]/', '', $stats['area_short']));
-        $statbar = [
-            ['v' => (int) $stats['projects'],         's' => '',         'en' => \App\Support\SiteText::en('stat_projects'),  'ku' => \App\Support\SiteText::second('stat_projects')],
-            ['v' => (int) setting('about_stat2_num'), 's' => '',         'en' => \App\Support\SiteText::en('stat_clients'),   'ku' => \App\Support\SiteText::second('stat_clients')],
-            ['v' => (int) $stats['cities'],           's' => '',         'en' => \App\Support\SiteText::en('stat_cities'),    'ku' => \App\Support\SiteText::second('stat_cities')],
-            ['v' => (int) $stats['countries'],        's' => '',         'en' => \App\Support\SiteText::en('stat_countries'), 'ku' => \App\Support\SiteText::second('stat_countries')],
-            ['v' => $sbAreaNum,                       's' => $sbAreaSuf, 'en' => \App\Support\SiteText::en('stat_area'),      'ku' => \App\Support\SiteText::second('stat_area')],
-        ];
-    @endphp
     {{-- Between a holiday card's dates (Clients → Holiday cards): a band
          offering it — Newroz, Eid, the New Year — to send with one's name. --}}
     @if ($greeting ?? null)
@@ -218,31 +138,7 @@
         </section>
     @endif
 
-    <section class="statbar" aria-label="Practice figures">
-        <div class="statbar__inner">
-            <div class="statbar__caption">
-                <p class="section-label" {!! bitext('statbar_label') !!}>{{ bival('statbar_label') }}</p>
-                <h2 class="statbar__title" {!! bitext('statbar_title') !!}>{!! bival('statbar_title') !!}</h2>
-                <p class="statbar__sub" {!! bitext('statbar_sub') !!}>{{ bival('statbar_sub') }}</p>
-            </div>
-            <div class="statbar__track" id="statbarTrack">
-                @foreach ($statbar as $st)
-                    <div class="statbar__item" style="--i: {{ $loop->index }}">
-                        <span class="statbar__num" data-n="0{{ $st['s'] }}" data-value="{{ $st['v'] }}" data-suffix="{{ $st['s'] }}">0{{ $st['s'] }}</span>
-                        <span class="statbar__rule" aria-hidden="true"></span>
-                        <span class="statbar__label" dir="auto" data-en="{{ $st['en'] }}" data-ku="{{ $st['ku'] }}">{{ slot($st["en"], $st["ku"]) }}</span>
-                    </div>
-                @endforeach
-            </div>
-
-            {{-- mobile-only: tells the thumb there are more figures off-screen;
-                 initStatbar dismisses it after the first real swipe --}}
-            <p class="statbar__hint" id="statbarHint" aria-hidden="true">
-                <span {!! bitext('statbar_swipe') !!}>{{ bival('statbar_swipe') }}</span>
-                <span class="statbar__hint-arrow">→</span>
-            </p>
-        </div>
-    </section>
+@include('home.brand-projects')
 
 @include('home.map')
 
@@ -271,6 +167,7 @@
             <p class="section-label section-label--center" {!! bitext('clients_trusted') !!}>{{ bival('clients_trusted') }}</p>
             <h2 class="clients__title" {!! bitext('clients_title') !!}>{!! bival('clients_title') !!}</h2>
             <p class="clients__hint" {!! bitext('clients_hint') !!}>{{ bival('clients_hint') }}</p>
+            <button class="clients__pause" type="button" aria-pressed="false" data-pause="{{ bival('clients_pause') }}" data-play="{{ bival('clients_play') }}">{{ bival('clients_pause') }}</button>
         </div>
         <div class="clients__track-wrap">
             <div class="clients__track">
@@ -308,116 +205,6 @@
         </div>
     </section>
 
-    <!-- ========== SELECTED WORK ========== -->
-
-    <section class="pg" id="projects">
-
-        <div class="pg__head">
-            {{-- The heading opens every project on a page of its own (/projects). --}}
-            @php $pageCount = $projects->filter(fn ($p) => $p->hasPage())->count(); @endphp
-            <a class="pg__head-left pg__head-link" href="{{ site_url('/projects') }}"
-               data-href-en="{{ site_url('/projects', 'en') }}" data-href-ku="{{ site_url('/projects', 'ku') }}">
-                <p class="section-label" {!! bitext('pg_label') !!}>{{ bival('pg_label') }}</p>
-                <h2 class="pg__title"><span {!! bitext('pg_title') !!}>{{ bival('pg_title') }}</span></h2>
-                <span class="pg__all">
-                    <span {!! bitext('pg_all') !!}>{{ bival('pg_all') }}</span>
-                    <span class="pg__all-n">{{ $pageCount }}</span>
-                    <span class="pg__all-arrow" aria-hidden="true">↗&#xFE0E;</span>
-                </span>
-            </a>
-            <div class="pg__head-right">
-                <div class="pg__search-wrap">
-                    <input class="pg__search" id="pgSearch" type="search" placeholder="{{ bi('Search projects…', 'گەڕان بۆ پرۆژەکان…', 'ابحث في المشاريع…') }}" data-en-ph="Search projects…" data-ku-ph="{{ rtl_slot('Search projects…', 'گەڕان بۆ پرۆژەکان…', 'ابحث في المشاريع…') }}" autocomplete="off" aria-label="Search projects">
-                    <span class="pg__search-icon" aria-hidden="true">↗&#xFE0E;</span>
-                </div>
-                {{-- Filter row is generated from the database-managed categories
-                     (Portfolio → Projects → Categories), so add / remove / reorder there
-                     is reflected here. "All" stays put. --}}
-                <div class="pg__filter" role="group" aria-label="Filter by typology">
-                    <button class="pgf-btn active" data-filter="all" {!! bitext('filter_all') !!}>{{ bival('filter_all') }}</button>
-                    @foreach($categories as $cat)
-                    <button class="pgf-btn" data-filter="{{ $cat->key }}" dir="auto" data-en="{{ $cat->name }}" data-ku="{{ rtl_slot($cat->name, $cat->name_ku ?: $cat->name, $cat->name_ar) }}">{{ bi($cat->name, $cat->name_ku, $cat->name_ar) }}</button>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-
-        <div class="pg__slider">
-            <button class="pg__nav pg__nav--prev" id="pgPrev" aria-label="Previous projects" disabled>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-
-            <div class="pg__grid" id="pgGrid">
-
-            @foreach ($projects as $i => $project)
-            {{-- Map-only projects — and anything still without a photo — get a pin and
-                 a line in the statistics but no gallery card. The overlay skips them
-                 too, so "next project" never lands on an empty frame. The loop index
-                 is kept so data-index still lines up with the map data. --}}
-            @if ($project->map_only || ! $project->coverThumbUrl()) @continue @endif
-            {{-- data-categories holds every category key (a project can be e.g. residential
-                 *and* exterior); data-search is the haystack for the search box. --}}
-            <article class="pgc{{ $project->size === 'large' ? ' pgc--large' : ($project->size === 'wide' ? ' pgc--wide' : '') }}" data-index="{{ $i }}" data-category="{{ $project->category }}" data-categories="{{ implode(' ', $project->categoryKeys()) }}" data-name="{{ $project->name }}" data-search="{{ $project->searchText() }}">
-                <div class="pgc__inner">
-                    <img class="pgc__img" data-src="{{ $project->coverThumbUrl() }}" src="" alt="{{ $project->name }}" loading="lazy" decoding="async" style="object-position: {{ $project->coverPosition() }}">
-                    <div class="pgc__overlay">
-                        {{-- in the page's language, and both, for the in-place language switch --}}
-                        @php $pgcSecond = site_lang() === 'ar' ? 'ar' : 'ku'; @endphp
-                        <div class="pgc__status pgc__status--{{ $project->statusClass() }}"
-                             data-en="{{ $project->statusBadge() }}" data-ku="{{ $project->statusLabel($pgcSecond) }}">{{ site_lang() === 'en' ? $project->statusBadge() : $project->statusLabel($pgcSecond) }}</div>
-                        <div class="pgc__info">
-                            @include('partials.dim')
-                            <div class="pgc__num">{{ $project->num }}</div>
-                            <h3 class="pgc__name" dir="auto" data-en="{{ $project->name }}" data-ku="{{ rtl_slot($project->name, $project->name_ku ?: $project->name, $project->name_ar) }}">{{ bi($project->name, $project->name_ku, $project->name_ar) }}</h3>
-                            <p class="pgc__meta" data-en="{{ $project->metaLabel() }}" data-ku="{{ $project->metaLabelIn($pgcSecond) }}">{{ site_lang() === 'en' ? $project->metaLabel() : $project->metaLabelIn($pgcSecond) }}</p>
-                        </div>
-                        <span class="pgc__cta"><span {!! bitext('pg_view_project') !!}>{{ bival('pg_view_project') }}</span> <span class="pgc__cta-arrow">↗&#xFE0E;</span></span>
-                    </div>
-                </div>
-                {{-- The card's own address. A plain click still opens the overlay
-                     (which then shows this same address); the link is what lets a
-                     visitor open the project in a new tab or copy it, and what
-                     lets search engines find every project page from here.
-                     Not draggable, or a mouse drag along the row would pick up the
-                     link instead of scrolling it. --}}
-                <a class="pgc__link" href="{{ $project->pageUrl(site_lang()) }}" draggable="false" aria-label="{{ bi($project->name, $project->name_ku, $project->name_ar) }}"
-                   data-href-en="{{ $project->pageUrl('en') }}" data-href-ku="{{ $project->pageUrl('ku') }}"></a>
-                {{-- Save it to the visitor's list (saved.js) — above the link, and
-                     handled before the card, so it never opens the project too. --}}
-                @if ($project->hasPage())
-                    <button class="pgc__save" type="button" data-save="{{ $project->slug }}" data-save-at="grid" aria-pressed="false" aria-label="{{ bival('save_add') }}">
-                        @include('partials.icon-heart')
-                    </button>
-                @endif
-            </article>
-            @endforeach
-
-            </div><!-- /.pg__grid (slider track) -->
-
-            <button class="pg__nav pg__nav--next" id="pgNext" aria-label="Next projects">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-        </div><!-- /.pg__slider -->
-
-        <div class="pg__progress" aria-hidden="true"><div class="pg__progress-bar" id="pgProgress"></div></div>
-
-        {{-- Horizontal-scroll affordance: tells visitors the row continues
-             sideways (and how much is there). Dismisses itself after the
-             first real scroll. On touch, where the arrows are hidden, this
-             chip + the edge fade + the peek nudge are the only cues. --}}
-        @php $galleryCount = $projects->where('map_only', false)->count(); @endphp
-        <p class="pg__more" id="pgMore" aria-hidden="true">
-            <span class="pg__more-label"
-                  dir="auto" data-en="slide for more — {{ $galleryCount }} projects"
-                  data-ku="{{ rtl_slot('', 'ڕایبکێشە بۆ زیاتر — '.$galleryCount.' پرۆژە', 'اسحب للمزيد — '.$galleryCount.' مشروعاً') }}">{{ bi('slide for more — '.$galleryCount.' projects', 'ڕایبکێشە بۆ زیاتر — '.$galleryCount.' پرۆژە', 'اسحب للمزيد — '.$galleryCount.' مشروعاً') }}</span>
-            <span class="pg__more-arrow">⟶</span>
-        </p>
-
-        <div class="pg__empty" id="pgEmpty" hidden>
-            <p class="pg__empty-text" {!! bitext('pg_empty') !!}>{{ bival('pg_empty') }}</p>
-        </div>
-
-    </section>
 
     {{-- ========== CLIENT QUOTES ==========
          One quote at a time, turning over on its own (engage.js). Each quote
@@ -469,62 +256,38 @@
         </section>
     @endif
 
+
+@include('home.brand-services')
+
+@include('home.brand-process')
+
     <!-- ========== ABOUT ========== -->
-    <section class="about" id="about">
-        <div class="about__bg" aria-hidden="true">
-            <span class="about__aurora"></span>
-            <div class="about__pattern"></div>
-        </div>
-
-        <div class="about__inner">
-
-            <div class="about__top">
-                <div class="about__text">
-                    <p class="section-label" {!! bitext('about_label') !!}>{{ bival('about_label') }}</p>
-                    <h2 class="about__heading" {!! bitext('about_heading') !!}>
-                        {!! bival('about_heading') !!}
-                    </h2>
-                    <p class="about__bio" {!! bitext('about_bio_1') !!}>
-                        {{ bival('about_bio_1') }}
-                    </p>
-                    <p class="about__bio" {!! bitext('about_bio_2') !!}>
-                        {{ bival('about_bio_2') }}
-                    </p>
-                    {{-- on to the architect's own page --}}
-                    <a class="about__more" href="{{ site_url(\App\Support\Architect::PATH) }}">
-                        <span {!! bitext('arch_link') !!}>{{ bival('arch_link') }}</span>
-                        <span class="about__more-arrow" aria-hidden="true">→</span>
-                    </a>
-                    <blockquote class="about__quote">
-                        <p {!! bitext('about_quote') !!}>{{ bival('about_quote') }}</p>
-                        <cite {!! bitext('about_quote_cite') !!}>{{ bival('about_quote_cite') }}</cite>
-                    </blockquote>
+    {{-- The architect, in his own words (brand guideline 2026, pick 08J):
+         the portrait, the bio, and the sentence the studio stands on. --}}
+    <section class="ba b-sec b-sec--lime" id="about">
+        <div class="b-wrap ba__in">
+            <div class="ba__side">
+                @php $portraitSet = \App\Support\Architect::portraitSrcset(); @endphp
+                <div class="ba__portrait">
+                    <img src="{{ \App\Models\Project::resolveImage(setting('about_portrait_img')) }}" @if ($portraitSet) srcset="{{ $portraitSet }}" sizes="(max-width: 900px) 90vw, 400px" @endif loading="lazy" decoding="async" alt="{{ bival('about_portrait_caption') }}">
                 </div>
-
-                <div class="about__side">
-                    <div class="about__portrait">
-                        <div class="portrait__sun" id="portraitSun"></div>
-                        {{-- .img-ph again — the portrait frame's ::after is the
-                             caption gradient. --}}
-                        <span class="img-ph is-loading" aria-hidden="true"></span>
-                        {{-- the 800px WebP for this frame where it exists (Architect::portraitSrcset) --}}
-                        @php $portraitSet = \App\Support\Architect::portraitSrcset(); @endphp
-                        <img class="portrait__photo" src="{{ \App\Models\Project::resolveImage(setting('about_portrait_img')) }}" @if ($portraitSet) srcset="{{ $portraitSet }}" sizes="(max-width: 900px) 90vw, 440px" @endif loading="lazy" decoding="async" alt="Aram Mizuri, Principal Architect" style="position:absolute;inset:0;z-index:1;">
-                        <span class="portrait__corner portrait__corner--tl"></span>
-                        <span class="portrait__corner portrait__corner--br"></span>
-                        <div class="portrait__caption" {!! bitext('about_portrait_caption') !!}>{{ bival('about_portrait_caption') }}</div>
-                    </div>
-                </div>
+                @if (filled(bival('arch_membership')))
+                    <p class="ba__member"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.6 12.2l2.3 2.3 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span {!! bitext('arch_membership') !!}>{{ bival('arch_membership') }}</span></p>
+                @endif
             </div>
-
-            {{-- Figures moved to the hero stat band — About now closes on the
-                 portrait + quote, keeping the section personal, not numeric. --}}
+            <div class="ba__text">
+                <p class="b-label" {!! bitext('about_label') !!}>{{ bival('about_label') }}</p>
+                <h2 class="b-h2" {!! bitext('about_heading') !!}>{!! bival('about_heading') !!}</h2>
+                <blockquote class="ba__quote">
+                    <p {!! bitext('about_quote') !!}>{{ bival('about_quote') }}</p>
+                    <cite {!! bitext('about_quote_cite') !!}>{{ bival('about_quote_cite') }}</cite>
+                </blockquote>
+                <p class="ba__bio" {!! bitext('about_bio_1') !!}>{{ bival('about_bio_1') }}</p>
+                <p class="ba__bio" {!! bitext('about_bio_2') !!}>{{ bival('about_bio_2') }}</p>
+                <a class="b-tlink" href="{{ site_url(\App\Support\Architect::PATH) }}"><span {!! bitext('arch_link') !!}>{{ bival('arch_link') }}</span> <span aria-hidden="true">→</span></a>
+            </div>
         </div>
     </section>
-
-@include('home.services')
-
-@include('home.process')
 
     <!-- ========== PARTNERS ========== -->
     {{-- Who we build with: the partners' one-colour logos, each opening its
@@ -557,6 +320,7 @@
             </a>
         </section>
     @endif
+
 
     {{-- ========== HERITAGE ==========
          Kurdistan's architectural heritage (/kurdistan-heritage), as seven
@@ -635,7 +399,6 @@
         </section>
     @endif
 
-@include('home.estimate')
 
 @include('home.contact')
 
@@ -659,14 +422,13 @@
     <script>window.__LEAFLET__ = {!! json_encode([
         'css' => $v('vendor/leaflet.css'), 'gestureCss' => $v('vendor/leaflet-gesture-handling.min.css'),
         'js' => $v('vendor/leaflet.js'), 'gesture' => $v('vendor/leaflet-gesture-handling.min.js'),
-        // the hero's 3D stage, also fetched after the page is up (below)
-        'three' => asset('vendor/three.min.js'), 'hero3d' => $v('hero3d.js'),
     ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!};</script>
     {{-- Plain JSON, Kurdish left as Kurdish: Js::from() wrapped it in a string
          and escaped every letter as \uXXXX, which made this block 60% larger.
          The HEX flags keep it inert inside <script> (no "</script>", no quotes). --}}
     <script>window.__SITE__ = {!! json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) !!};</script>
     <script src="{{ asset('script.js') }}?v={{ filemtime(public_path('script.js')) }}" defer></script>
+    <script src="{{ asset('brand.js') }}?v={{ filemtime(public_path('brand.js')) }}" defer></script>
     <script src="{{ asset('site-index.js') }}?v={{ filemtime(public_path('site-index.js')) }}" defer></script>
     <script src="{{ asset('cad.js') }}?v={{ filemtime(public_path('cad.js')) }}" defer></script>
     <script src="{{ asset('map-growth.js') }}?v={{ filemtime(public_path('map-growth.js')) }}" defer></script>
@@ -677,11 +439,5 @@
         <script src="{{ asset('voices.js') }}?v={{ filemtime(public_path('voices.js')) }}" defer></script>
     @endif
     @include('partials.saved-script')
-    {{-- The hero's 3D stage (three.js, ~600 KB, and hero3d.js) used to load
-         with the page, and the loader could not leave until it had been
-         built — so it decided how soon anyone saw the site at all. It now
-         loads once the page is up and the browser has a moment to spare
-         (startHero3d in script.js); until then, the hero's own background
-         stands where it will be. --}}
 </body>
 </html>

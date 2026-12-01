@@ -138,7 +138,7 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
 .jg-quiz__foot { display: flex; align-items: center; gap: 18px; margin-top: 8px; }
 .jg-quiz__score { font-size: 14px; color: var(--muted); }
 /* Latin (and the English beside the Arabic) in the Latin face, also on the Kurdish and Arabic pages */
-.jg-word__lat, .jg-word__names, .jg-quiz__opts small, .jg-quiz__out .jg-lat { font-family: 'Inter', 'Vazirmatn', system-ui, sans-serif; }
+.jg-word__lat, .jg-word__names, .jg-quiz__opts small, .jg-quiz__out .jg-lat { font-family: 'Montserrat', 'Noto Kufi Arabic', system-ui, sans-serif; }
 
 @media (max-width: 760px) {
     .jg-index { grid-template-columns: 1fr 1fr; }
@@ -227,7 +227,7 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
 /* printed: the plates as sheets, ink on paper */
 
 /* house numbers and measures stay in Latin figures, whatever the page's language */
-.ja-facts dd[dir="ltr"], .ja-legend__n, .ja-plate__code { font-family: Inter, system-ui, sans-serif; }
+.ja-facts dd[dir="ltr"], .ja-legend__n, .ja-plate__code { font-family: Montserrat, system-ui, sans-serif; }
 [dir="rtl"] .ja-facts dd[dir="ltr"] { text-align: right; }
 
 /* ---- the drawings (journal/drawing), drawn as the sheet's plan is ----------
@@ -252,7 +252,7 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
 .ja-dwg .d-hatch { stroke: rgba(245,197,24,.17); stroke-width: calc(var(--u) * .7); }
 .ja-dwg .d-light { fill: rgba(245,197,24,.06); stroke: none; }
 .ja-dwg defs path, .ja-dwg .d-shade { stroke: none; }
-.ja-dwg text { stroke: none; direction: ltr; unicode-bidi: isolate; fill: rgba(245,197,24,.62); font-family: Inter, system-ui, sans-serif; letter-spacing: .08em; }
+.ja-dwg text { stroke: none; direction: ltr; unicode-bidi: isolate; fill: rgba(245,197,24,.62); font-family: Montserrat, system-ui, sans-serif; letter-spacing: .08em; }
 .ja-dwg .p-tag { font-size: 1.1em; fill: rgba(245,197,24,.85); }
 .ja-dwg .p-room { font-size: .78em; letter-spacing: .22em; fill: rgba(229,226,220,.66); }
 .ja-dwg .p-note, .ja-dwg .p-dim { font-size: .74em; fill: rgba(245,197,24,.72); }

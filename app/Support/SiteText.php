@@ -33,6 +33,9 @@ class SiteText
                 'nav_services'   => ['Nav — Services', 'Services', 'خزمەتگوزاری'],
                 'nav_process'    => ['Nav — Process', 'Process', 'ڕێگا'],
                 'nav_contact'    => ['Nav — Contact', 'Contact', 'پەیوەندی'],
+                'nav_heritage'   => ['Nav — Heritage', 'Heritage', 'میرات'],
+                'nav_start'      => ['Nav — the gold button', 'Start a project', 'دەستپێکردنی پرۆژە'],
+                'nav_theme'      => ['Nav — the light / dark switch (for screen readers)', 'Light or dark', 'ڕووناک یان تاریک'],
                 'nav_menu'       => ['Menu — its name for screen readers', 'Menu', 'مێنیو'],
                 'nav_index'      => ['Menu — the Index button', 'Index', 'پێڕست'],
                 'nav_index_title'=> ['Menu — the index\'s title', 'Sheet index', 'پێڕستی پەڕەکان'],
@@ -63,10 +66,11 @@ class SiteText
 
             'Hero' => [
                 'hero_eyebrow'      =>['Eyebrow', 'Erbil · Kurdistan · Est. 2022', 'هەولێر · کوردستان · دامەزراوە ٢٠٢٢'],
-                'hero_title_line1'  => ['Title — line 1 (append " by …" for the gold sub)', 'Architecture by', 'تەڵارسازی لەلایەن', 'area'],
-                'hero_title_line2'  => ['Title — line 2 (gold accent)', 'Aram Mizuri', 'ئارام مزووری'],
-                'hero_sub'          => ['Subtitle', 'Shaping the built environment of Erbil — and beyond.', 'شێوەدانی ژینگەی بنیاتنراوی هەولێر — و دوورتر.', 'area'],
-                'hero_cta'          => ['Explore button', 'Explore Projects', 'پرۆژەکان ببینە'],
+                'hero_headline'     => ['Headline', 'Architecture that keeps the identity of a place', 'تەڵارسازییەک کە ناسنامەی شوێن دەپارێزێت', 'area'],
+                'hero_houses'       => ['The three houses of the mark (separate with ·)', 'Homes · Interiors · Commercial buildings', 'خانوو · دیزاینی ناوەوە · بینای بازرگانی'],
+                'hero_sub'          => ['Subtitle', 'Homes, interiors and commercial buildings across Kurdistan, designed by Aram Mizuri and built with Dehat.', 'خانوو، ناوەوە و بینای بازرگانی لە سەرانسەری کوردستان، بە دیزاینی ئارام مزووری و بنیاتنان لەگەڵ دێهات.', 'area'],
+                'hero_cta'          => ['Second button (to the projects)', 'See projects', 'پرۆژەکان ببینە'],
+                'hero_slide'        => ['A slide’s dot (for screen readers; {n} is its number)', 'Slide {n}', 'وێنەی {n}'],
             ],
 
             'The Record (stats band)' => [
@@ -93,6 +97,8 @@ class SiteText
                 'clients_trusted' => ['Section label', 'Trusted By', 'پشتیوانیكراو'],
                 'clients_title'   => ['Title', 'Clients & Partners', 'کڕیار و هاوبەشەکان'],
                 'clients_hint'    => ['Hint', 'click a logo to see all partners', 'کرتە لە لۆگۆیەک بکە بۆ بینینی هەموو هاوبەشەکان'],
+                'clients_pause'   => ['The button that stops the moving logos', 'Pause', 'ڕاگرتن'],
+                'clients_play'    => ['…and starts them again', 'Play', 'لێدان'],
             ],
 
             // Shown only once at least one quote is published (Client quotes).
@@ -115,12 +121,16 @@ class SiteText
                 'filter_urban'       => ['Filter — Master Planning', 'Master Planning', 'شارستانی'],
                 'pg_view_project'    => ['Card CTA', 'View Project', 'بینینی پرۆژە'],
                 'pg_all'             => ['Link to the projects page (beside the title)', 'All projects', 'هەموو پرۆژەکان'],
+                'pg_show_all'        => ['Homepage — the button under the cards ({n} is the count)', 'Show all {n} projects', 'هەموو {n} پرۆژەکە ببینە'],
                 'pg_empty'           => ['Empty state', 'No projects match your criteria.', 'هیچ پرۆژەیەک لەگەڵ داواکارییەکەت ناگونجێت.'],
             ],
 
             'Services' => [
                 'services_label' => ['Section label', 'What We Do', 'ئەوەی دەیکەین'],
                 'services_title' => ['Title', 'Services', 'خزمەتگوزارییەکان'],
+                'services_tab_1' => ['Homepage tab 1 (design, exterior, tendering)', 'Architecture', 'تەڵارسازی'],
+                'services_tab_2' => ['Homepage tab 2 (interiors and furniture)', 'Interiors', 'دیزاینی ناوەوە'],
+                'services_tab_3' => ['Homepage tab 3 (construction)', 'Build with Dehat', 'بنیاتنان لەگەڵ دێهات'],
                 'services_see'   => ['Card — link to its projects ({n} = how many)', 'See {n} projects', 'بینینی {n} پرۆژە'],
                 'services_see_one' => ['Card — link to its only project', 'See the project', 'بینینی پرۆژەکە'],
                 'services_ask'   => ['Card — link to the contact form (no projects to show yet)', 'Ask us about it', 'پرسیارمان لێ بکە'],
@@ -864,6 +874,16 @@ class SiteText
             'Footer' => [
                 'footer_logo'    => ['Logo text', 'ARAM MIZURI', 'ئارام مزووری'],
                 'footer_tagline' => ['Tagline', 'Architecture · Erbil · Kurdistan', 'تەڵارسازی · هەولێر · کوردستان'],
+                'footer_cta'     => ['The big line at the top (links to Contact)', 'Let’s talk about your project', 'با باسی پرۆژەکەت بکەین'],
+                'footer_sub_label' => ['Journal sign-up — small label', 'Stay in touch', 'پەیوەندیمان پێوە بکە'],
+                'footer_sub_title' => ['Journal sign-up — heading', 'Journal', 'ڕۆژنامە'],
+                'footer_sub_text'  => ['Journal sign-up — line under the heading', 'Essays on Kurdish architecture and news from our sites, about once a month.', 'وتار لەسەر تەڵارسازیی کوردی و هەواڵی کارگەکانمان، نزیکەی مانگی جارێک.'],
+                'footer_sub_email' => ['Journal sign-up — the e-mail box', 'Your email address', 'ئیمەیڵەکەت'],
+                'footer_sub_btn'   => ['Journal sign-up — button', 'Subscribe', 'بەشداربوون'],
+                'footer_sub_note'  => ['Journal sign-up — small print', 'No spam. Leave any time.', 'هیچ ڕیکلامێک نییە. هەر کاتێک بتەوێت دەتوانیت بڕۆیت.'],
+                'footer_sub_done'  => ['Journal sign-up — after signing up', 'Thank you — you are on the list.', 'سوپاس — ناوت تۆمار کرا.'],
+                'footer_h_studio'=> ['Column heading — the site’s pages', 'Studio', 'ستۆدیۆ'],
+                'footer_h_follow'=> ['Column heading — social links', 'Follow', 'بەدوامان بکەوە'],
             ],
 
             // Everything a visitor reads while they are waiting. Most of these

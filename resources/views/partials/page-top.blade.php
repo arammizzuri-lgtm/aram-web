@@ -21,8 +21,7 @@
 @if (site_rtl())<link rel="stylesheet" href="{{ asset('rtl-type.css') }}?v={{ filemtime(public_path('rtl-type.css')) }}">@endif
 <header class="pp-top" data-tuck>
     <a class="pp-brand" href="{{ site_url('/') }}">
-        <span class="pp-brand__name">{{ bival('brand_name') }}</span>
-        <span class="pp-brand__sub">{{ bival('brand_sub') }}</span>
+        @include('partials.brand-logo', ['class' => 'pp-brand__lockup'])
     </a>
     <nav class="pp-top__nav" aria-label="{{ bival('nav_menu') }}">
         @if ($withSaved ?? true)

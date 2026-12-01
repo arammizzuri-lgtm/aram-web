@@ -268,10 +268,16 @@ function whenNear(el, cb) {
 function cartoTiles(style, opts) {
     const key = (window.__SITE__ || {}).cartoKey;
     if (!key || typeof L === 'undefined') return null;
-    return L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/' + style
+    // The 2026 homepage is Plaster unless the visitor chose Dark: its projects
+    // map (brandTheme) takes CARTO's light tiles to match; brand.js swaps them on a toggle.
+    const home = !!(opts && opts.brandTheme) && document.body.classList.contains('b-home');
+    if (home && document.documentElement.dataset.theme !== 'dark') style = style.replace('dark_', 'light_');
+    const layer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/' + style
         + '/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(key), Object.assign({
         subdomains: 'abcd', maxZoom: 18,
     }, opts));
+    if (home) (window.__cartoLayers = window.__cartoLayers || []).push(layer);
+    return layer;
 }
 
 /**
@@ -461,7 +467,7 @@ const SEEN_KEY = 'am_loader_seen';
     const actions   = document.getElementById('loaderActions');
     if (!loader || !loaderSun) return;
 
-    buildKurdishSun(loaderSun, { size: 150, color: '#F5C518', spin: true, spinSpeed: 0.03 });
+    // the studio's mark sits in the loader (portfolio.blade.php)
 
     const SLOW_AFTER  = 7000;    // "this is taking a while"
     const STUCK_AFTER = 14000;   // "here is how to get out of it"
@@ -641,12 +647,6 @@ const SEEN_KEY = 'am_loader_seen';
     if (portWrap) {
         const s = buildKurdishSun(portWrap, { size: 260, color: '#F5C518', spin: true, spinSpeed: 0.004 });
         s.style.opacity = '0.12';
-    }
-
-    // Footer
-    const footWrap = document.getElementById('footerSun');
-    if (footWrap) {
-        buildKurdishSun(footWrap, { size: 52, color: '#F5C518' });
     }
 })();
 
@@ -836,11 +836,6 @@ const SEEN_KEY = 'am_loader_seen';
 
     setActive(0);
 })();
-
-/* ---- Hero stats -----------------------------------------
-   The figures render as 3D glass cards inside the WebGL ring — see
-   hero3d.js (count-up happens on the card textures themselves). The
-   DOM keeps only the visually-hidden #heroStatsData source list. */
 
 /* ---- Language Toggle ----------------------------------- */
 (function initLang() {
@@ -2847,6 +2842,7 @@ function initProjectMap() {
     // container keeps them as deep as the filter did and is a compositor
     // property, not a repaint.
     const baseTiles = cartoTiles('dark_nolabels', {
+        brandTheme: true,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
         opacity: 0.92,
         // Don't churn through tile requests mid-gesture; settle first, then load.
@@ -3386,39 +3382,4 @@ whenNear(document.getElementById('projectMapEl'), function () {
     }, { rootMargin: '-40% 0px -55% 0px' });
 
     sections.forEach(s => io.observe(s));
-})();
-
-/* ---- The hero's 3D stage, after the page is up -----------
-   three.js (~600 KB) and hero3d.js used to load with the page, and since a
-   deferred script runs before the page counts as ready, the loader waited
-   for the whole 3D scene to be built before anyone saw the site. Now they
-   are fetched once the loader has gone and the browser has a moment to
-   spare; the hero's own background is there in the meantime, and the scene
-   fades in over it (hero3d.js adds .hero--3d). */
-(function startHero3d() {
-    const f = window.__LEAFLET__ || {};
-    if (!f.three || !f.hero3d || !document.getElementById('heroCanvas')) return;
-
-    let started = false;
-    function load(src) {
-        return new Promise(function (resolve, reject) {
-            const s = document.createElement('script');
-            s.src = src; s.async = false;
-            s.onload = resolve; s.onerror = reject;
-            document.head.appendChild(s);
-        });
-    }
-    function go() {
-        if (started) return;
-        started = true;
-        load(f.three).then(function () { return load(f.hero3d); }).catch(function () { /* the 2D hero stays */ });
-    }
-    function whenIdle() {
-        if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 });
-        else setTimeout(go, 300);
-    }
-    if (document.body.classList.contains('is-loaded')) whenIdle();
-    else document.addEventListener('siteready', whenIdle, { once: true });
-    // the loader's own ceiling (initLoader) is the latest this can be
-    setTimeout(go, 20000);
 })();

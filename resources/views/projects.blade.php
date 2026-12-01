@@ -62,9 +62,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json">{!! json_encode($itemList, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    @php $fontsHref = 'https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Vazirmatn:wght@200;300;400;500;600&display=swap'; @endphp
+    @php $fontsHref = asset('fonts/brand-fonts.css').'?v='.filemtime(public_path('fonts/brand-fonts.css')); @endphp
     <link href="{{ $fontsHref }}" rel="stylesheet" media="print" onload="this.media='all';this.onload=null">
     <noscript><link href="{{ $fontsHref }}" rel="stylesheet"></noscript>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">

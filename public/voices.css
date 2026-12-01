@@ -45,7 +45,7 @@
 /* no company: a fine scale of ticks, like the edge of a protractor */
 .cv__ticks { fill: none; stroke: rgba(255,255,255,.3); stroke-width: 5; stroke-dasharray: .6 8.737; }
 .cv__company {
-    font-family: 'Inter', 'Vazirmatn', sans-serif; font-size: 8.6px; font-weight: 500;
+    font-family: 'Montserrat', 'Noto Kufi Arabic', sans-serif; font-size: 8.6px; font-weight: 500;
     fill: rgba(255,255,255,.66);
 }
 
@@ -62,7 +62,7 @@
 }
 .cv__seal img { width: 64%; height: 64%; object-fit: contain; }
 .cv__seal svg { width: 60%; height: 60%; }
-.cv__initial { font: 300 calc(var(--cv-size) * .085)/1 'Inter', 'Vazirmatn', sans-serif; }
+.cv__initial { font: 300 calc(var(--cv-size) * .085)/1 'Montserrat', 'Noto Kufi Arabic', sans-serif; }
 .cv.is-playing .cv__orbit, .cv.is-playing .cv__seal { animation-play-state: running; }
 @keyframes cvSpin { to { rotate: 360deg; } }
 
@@ -97,7 +97,7 @@
 }
 .cv__bar.is-played { background: #F5C518; }
 .cv__time {
-    min-width: 32px; font: 400 12px/1 'Inter', sans-serif; color: rgba(255,255,255,.6);
+    min-width: 32px; font: 400 12px/1 'Montserrat', sans-serif; color: rgba(255,255,255,.6);
     font-variant-numeric: tabular-nums;
 }
 
@@ -108,7 +108,7 @@
     display: inline-flex; align-items: center; gap: 10px;
     padding: 9px 18px 9px 14px; border-radius: 100px;
     border: 1px solid rgba(245,197,24,.42); background: transparent; color: #fff;
-    font: 500 13px/1.2 'Inter', 'Vazirmatn', sans-serif;
+    font: 500 13px/1.2 'Montserrat', 'Noto Kufi Arabic', sans-serif;
     transition: border-color .25s, background-color .25s;
 }
 .cv-read[hidden] { display: none; }

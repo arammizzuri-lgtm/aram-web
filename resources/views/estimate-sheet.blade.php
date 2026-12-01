@@ -32,15 +32,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title>{{ bival('est_label') }}{{ $for !== '' ? ' — '.$for : '' }} — {{ $brand }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="{{ asset('fonts/brand-fonts.css') }}?v={{ filemtime(public_path('fonts/brand-fonts.css')) }}" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     @include('partials.kurdish-font')
     <style>
-        @font-face { font-family: 'Speda'; src: url('/fonts/speda.ttf') format('truetype'); font-weight: 400 700; font-display: swap; }
-        :root { --gold: #b8860b; --ink: #141414; --muted: #5f5f5f; --line: #dedad2; --font: 'Inter', 'Speda', sans-serif; }
-        [dir="rtl"] { --font: 'Speda', 'XoshnusKurdish', 'Inter', sans-serif; }
+        :root { --gold: #b8860b; --ink: #141414; --muted: #5f5f5f; --line: #dedad2; --font: 'Montserrat', 'Noto Kufi Arabic', sans-serif; }
+        [dir="rtl"] { --font: 'Noto Kufi Arabic', sans-serif; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html { background: #e9e6e0; }
         body { font-family: var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; }

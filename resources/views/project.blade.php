@@ -99,10 +99,8 @@
     <meta name="twitter:description" content="{{ $metaDescription }}">
     <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     {{-- Non-blocking, as on the homepage: a slow fonts host must not hold the page. --}}
-    @php $fontsHref = 'https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Vazirmatn:wght@200;300;400;500;600&display=swap'; @endphp
+    @php $fontsHref = asset('fonts/brand-fonts.css').'?v='.filemtime(public_path('fonts/brand-fonts.css')); @endphp
     <link href="{{ $fontsHref }}" rel="stylesheet" media="print" onload="this.media='all';this.onload=null">
     <noscript><link href="{{ $fontsHref }}" rel="stylesheet"></noscript>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -129,11 +127,11 @@
     @php $cssText = fn (string $s) => '"'.addcslashes(str_replace(['<', '>', "\r", "\n"], ' ', $s), '"\\').'"'; @endphp
     <style media="print">
         @page {
-            @top-left { content: {!! $cssText(mb_strtoupper($brand)) !!}; font: 500 7pt Inter, Vazirmatn, sans-serif; letter-spacing: .28em; color: #111; }
-            @top-right { content: {!! $cssText(preg_replace('#^https?://(www\.)?#', '', site_url($path))) !!}; font: 7pt Inter, sans-serif; letter-spacing: .08em; color: #777; }
-            @bottom-left { content: {!! $cssText(bival('pj_sheet').' '.$project->num.'  —  '.$name) !!}; font: 8pt Inter, Vazirmatn, sans-serif; color: #111; }
-            @bottom-center { content: {!! $cssText(now()->format('d.m.Y')) !!}; font: 7pt Inter, sans-serif; letter-spacing: .12em; color: #777; }
-            @bottom-right { content: counter(page) " / " counter(pages); font: 500 8pt Inter, sans-serif; letter-spacing: .12em; color: #8A6500; }
+            @top-left { content: {!! $cssText(mb_strtoupper($brand)) !!}; font: 500 7pt Montserrat, 'Noto Kufi Arabic', sans-serif; letter-spacing: .28em; color: #111; }
+            @top-right { content: {!! $cssText(preg_replace('#^https?://(www\.)?#', '', site_url($path))) !!}; font: 7pt Montserrat, sans-serif; letter-spacing: .08em; color: #777; }
+            @bottom-left { content: {!! $cssText(bival('pj_sheet').' '.$project->num.'  —  '.$name) !!}; font: 8pt Montserrat, 'Noto Kufi Arabic', sans-serif; color: #111; }
+            @bottom-center { content: {!! $cssText(now()->format('d.m.Y')) !!}; font: 7pt Montserrat, sans-serif; letter-spacing: .12em; color: #777; }
+            @bottom-right { content: counter(page) " / " counter(pages); font: 500 8pt Montserrat, sans-serif; letter-spacing: .12em; color: #8A6500; }
         }
     </style>
 </head>

@@ -138,8 +138,7 @@ class ProjectsIndexTest extends TestCase
     public function test_the_homepage_heading_opens_the_projects_page(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('class="pg__head-left pg__head-link" href="'.url('/projects').'"', false)
-            ->assertSee('All projects');
+            ->assertSee('<a class="b-btn b-btn--line" href="'.url('/projects').'">', false);
         $this->get('/ku')->assertSee('href="'.url('/ku/projects').'"', false);
     }
 

@@ -4,8 +4,7 @@
          languages. The same Index opens from every other page's bar. -->
     <nav class="nav" id="nav" data-tuck aria-label="{{ bival('nav_menu') }}">
         <a href="{{ isset($sheet) ? site_url('/') : '#home' }}" class="nav__logo">
-            <span class="logo-name" {!! bitext('brand_name') !!}>{{ bival('brand_name') }}</span>
-            <span class="logo-sub" {!! bitext('brand_sub') !!}>{{ bival('brand_sub') }}</span>
+            @include('partials.brand-logo', ['class' => 'nav__lockup'])
         </a>
 
         <div class="nav__bar">

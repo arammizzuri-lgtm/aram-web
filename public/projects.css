@@ -11,9 +11,7 @@
    ========================================================= */
 
 .pp--projects { background: #fff; color: #2B2B2B; }
-.pp--projects .pp-top { background: rgba(9,9,9,.95); }   /* nothing under it to see through to */
-.pp--projects .pp-foot { background: #090909; }
-.px {
+.pp--projects .pp-top { background: rgba(9,9,9,.95); }   /* nothing under it to see through to */.px {
     --bar-top: 62px;                  /* the top bar, once it turns solid */
     --ink: rgba(0,0,0,.2);            /* drawing lines */
     --text: #2B2B2B; --muted: rgba(0,0,0,.62); --faint: rgba(0,0,0,.56); --line: rgba(0,0,0,.12);

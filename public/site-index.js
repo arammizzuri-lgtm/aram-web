@@ -1,7 +1,7 @@
 /* =========================================================
    ARAM MIZURI ARCHITECTURE — site-index.js
    The menu on every page (partials/site-index, site-index.css).
-   · The Index button opens the site as a sheet index: a modal <dialog>, so
+   · The Index button opens the site as glass tiles: a modal <dialog>, so
      the keyboard stays inside it, Escape or Close shuts it, and focus goes
      back to the button. Following a sheet shuts it at once, so a section of
      the page it was opened on scrolls into view.
@@ -30,6 +30,7 @@
             if (modal) dlg.showModal(); else dlg.setAttribute('open', '');
             root.classList.add('has-index');
             expanded(true);
+            dlg.querySelectorAll('.sx__grid > *').forEach((t, i) => t.style.setProperty('--i', i));
             // the page the visitor is on, or the first sheet
             const start = dlg.querySelector('.sx__link[aria-current]') || dlg.querySelector('.sx__link');
             if (start) start.focus({ preventScroll: true });
@@ -64,6 +65,14 @@
         });
         // back on this page from the next one, the index is not left open
         window.addEventListener('pageshow', () => close(true));
+        // the light on the glass follows the pointer
+        dlg.addEventListener('pointermove', e => {
+            const t = e.target.closest && e.target.closest('.sx__link, .sx__h-head');
+            if (!t) return;
+            const r = t.getBoundingClientRect();
+            t.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+            t.style.setProperty('--my', (e.clientY - r.top) + 'px');
+        });
     }
 
     /* ── The bar steps aside while reading ─────────────────────────── */
@@ -189,7 +198,8 @@
         const a = document.querySelector(on ? 'a[rel~="next"]' : 'a[rel~="prev"]');
         if (a || !dlg) return a;
         // a sheet with no way on of its own (home, projects, journal…): its place in the index
-        const links = [...dlg.querySelectorAll('.sx__link')];
+        // by sheet number: the tiles are in the order they are seen, not A-00 … A-10
+        const links = [...dlg.querySelectorAll('.sx__link')].sort((a, b) => a.querySelector('.sx__code').textContent.localeCompare(b.querySelector('.sx__code').textContent));
         const i = links.findIndex(l => l.hasAttribute('aria-current') && l.pathname === location.pathname);
         if (i < 0) return null;
         return on ? links[(i + 1) % links.length] : links[i - 1] || null;

@@ -9,9 +9,9 @@
     width: min(1040px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 22px 24px 20px;
     border: 1px solid rgba(245,197,24,.28); border-radius: 22px; overflow: auto;
     background: #101010; color: #E5E2DC; box-shadow: 0 30px 90px rgba(0,0,0,.6);
-    font-family: 'Inter', 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Montserrat', 'Noto Kufi Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
 }
-[dir="rtl"] .sk { font-family: 'Speda', 'Vazirmatn', sans-serif; }
+[dir="rtl"] .sk { font-family: 'Noto Kufi Arabic', sans-serif; }
 .sk::backdrop { background: rgba(5,5,5,.86); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .sk__head { position: relative; padding-inline-end: 52px; margin-bottom: 14px; }
 .sk__title { margin: 0; font-size: clamp(20px, 2.4vw, 28px); font-weight: 300; color: #fff; }

@@ -52,9 +52,9 @@ class ExploringTest extends TestCase
     {
         $html = $this->get('/')->assertOk()->getContent();
 
-        // the bar: the Index, Contact and the three languages, this one marked
+        // the bar: the Index, Start a project and the three languages, this one marked
         $this->assertStringContainsString('aria-controls="siteIndex"', $html);
-        $this->assertStringContainsString('<a href="'.url('/contact').'" class="nav__link nav__contact"', $html);
+        $this->assertStringContainsString('<a href="#contact" class="b-btn b-btn--gold bn__start"', $html);
         $this->assertMatchesRegularExpression('#<span class="lsw__item is-on" aria-current="true" lang="en" aria-label="English">EN</span>#', $html);
         $this->assertStringContainsString('<a class="lsw__item" href="'.url('/ku').'" hreflang="ku"', $html);
         $this->assertStringContainsString('site-index.js', $html);
@@ -164,14 +164,12 @@ class ExploringTest extends TestCase
     {
         $html = $this->get('/')->assertOk()->getContent();
 
-        $card = fn (string $href, string $label) => '#<a class="service[^"]*" href="'.preg_quote($href, '#').'"[^>]*>.*?<span data-en="'.preg_quote($label, '#').'"#s';
-        $this->assertMatchesRegularExpression($card(url('/projects'), 'See 3 projects'), $html);
-        $this->assertMatchesRegularExpression($card(url('/projects?type=exterior-design'), 'See the project'), $html);
-        $this->assertMatchesRegularExpression($card(url('/projects?type=interior-design'), 'See 2 projects'), $html);
-        $this->assertMatchesRegularExpression($card(url('/projects?status=under-construction'), 'See the project'), $html);
-        // Tendering and the furniture have nothing to show: they ask
-        $this->assertSame(3, preg_match_all('#<a class="service[^"]*" href="'.preg_quote(url('/contact'), '#').'"#', $html));
-        $this->assertStringContainsString('data-ku="بینینی 2 پرۆژە"', $html);
+        // the homepage's three tabs each lead on from their first service
+        $tab = fn (string $href, string $label) => '#<a class="b-tlink" href="'.preg_quote(e($href), '#').'">'.preg_quote($label, '#').' <span#';
+        $this->assertMatchesRegularExpression($tab(url('/projects'), 'See 3 projects'), $html);
+        $this->assertMatchesRegularExpression($tab(url('/projects?type=interior-design'), 'See 2 projects'), $html);
+        $this->assertMatchesRegularExpression($tab(url('/projects?status=under-construction'), 'See the project'), $html);
+        $this->get('/ku')->assertSee('بینینی 2 پرۆژە');
     }
 
     /* ---- 4. A material shared by others opens them all -------------------- */

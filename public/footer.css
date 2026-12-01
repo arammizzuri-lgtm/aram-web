@@ -1,0 +1,98 @@
+/* =========================================================
+   ARAM MIZURI ARCHITECTURE — footer.css
+   The footer of every page (partials/site-footer). Brand guideline 2026 (v1.5):
+   the reversed lockup on Night, Plaster type, Hawraman Gold for the one
+   accent (the column labels and the button). Bebas for the journal,
+   Montserrat for the rest, Noto Kufi Arabic on /ku and /ar.
+   ========================================================= */
+.sf {
+    --sf-night: #1D1A17; --sf-plaster: #F2EEE6; --sf-sun: #E8B834;
+    --sf-line: rgba(242,238,230,.1);
+    background: var(--sf-night); color: var(--sf-plaster);
+    border-top: 1px solid var(--sf-line);
+    padding: clamp(64px, 10vh, 120px) clamp(20px, 5vw, 64px) 36px;
+    font-family: var(--font, 'Montserrat', sans-serif);
+}
+.sf__in { max-width: 1320px; margin: 0 auto; }
+.sf p { margin: 0; }
+.sf a { color: inherit; text-decoration: none; }
+
+/* the journal sign-up: the heading on the left, the box and button on the right */
+.sf__sub {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 64px; align-items: end;
+    padding-bottom: clamp(40px, 6vh, 64px); border-bottom: 1px solid var(--sf-line);
+}
+.sf__sub-title { margin: 0; font-family: var(--display, 'Bebas Neue', sans-serif); font-weight: 400; font-size: clamp(44px, 6vw, 88px); line-height: .95; }
+.sf__sub-text { margin-top: 12px !important; max-width: 44ch; font-size: 15px; line-height: 1.6; color: rgba(242,238,230,.7); }
+.sf__form { display: flex; gap: 8px; }
+.sf__form input[type="email"] {
+    flex: 1; min-width: 0; height: 48px; padding: 0 20px; border-radius: 999px;
+    border: 1px solid rgba(242,238,230,.25); background: rgba(242,238,230,.04); color: var(--sf-plaster);
+    font: 400 15px var(--font, 'Montserrat', sans-serif);
+}
+[dir="rtl"] .sf__form input[type="email"]::placeholder { text-align: right; }
+.sf__form input[type="email"]:focus { outline: 2px solid var(--sf-sun); outline-offset: 2px; border-color: transparent; }
+.sf__form button {
+    height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--sf-sun); color: #1D1A17;
+    font: 600 13px var(--font, 'Montserrat', sans-serif); letter-spacing: .06em; text-transform: uppercase; cursor: pointer;
+}
+.sf__form button:hover { background: #F0C64A; }
+.sf__trap { position: absolute; width: 1px; height: 1px; opacity: 0; clip-path: inset(50%); pointer-events: none; }   /* no far-off offset: in RTL that widens the page */
+.sf__sub-note { display: block; margin-top: 12px; font-size: 12px; color: rgba(242,238,230,.5); }
+.sf__sub-done { font-size: 16px; color: var(--sf-sun); }
+.sf__sub-err { margin-top: 10px !important; font-size: 13px; color: #F0A58E; }
+/* pattern R6 above the copyright, Plaster at 8% */
+.sf__band { display: block; width: 100%; height: 28px; margin-bottom: 28px; color: rgba(242,238,230,.08); }
+
+/* the lockup and three columns of links */
+.sf__grid {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+    gap: 40px; padding: clamp(40px, 7vh, 64px) 0;
+}
+.sf__logo { display: inline-block; }
+.sf__lockup { display: block; height: 44px; width: auto; }
+.sf__tagline {
+    margin-top: 22px !important;
+    font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: rgba(238,233,224,.55);
+}
+/* Kurdish, so set right to left, but lined up with the English above it */
+.sf__kurdish { margin-top: 10px !important; font-family: 'Noto Kufi Arabic', sans-serif; font-size: 14px; color: var(--sf-sun); text-align: left; }
+.sf__col { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.sf__h {
+    margin-bottom: 6px !important;
+    font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--sf-sun);
+}
+.sf__col a { font-size: 14px; line-height: 1.4; color: rgba(238,233,224,.7); transition: color .25s; }
+.sf__col a:hover { color: var(--sf-plaster); }
+.sf__col a[dir="ltr"] { white-space: nowrap; }   /* the phone number stays on one line */
+
+/* membership and copyright */
+.sf__base {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 40px;
+    padding-top: 28px; border-top: 1px solid var(--sf-line);
+    font-size: 12px; line-height: 1.7; color: rgba(238,233,224,.55);
+}
+.sf__member { display: inline-flex; align-items: center; gap: 9px; }
+.sf__shield { width: 15px; height: 15px; flex: none; color: var(--sf-sun); }
+.sf__copy { text-align: end; }
+
+/* Kurdish and Arabic: no tracking (it pulls the letters apart), a step larger */
+[dir="rtl"] .sf * { letter-spacing: normal !important; }
+[dir="rtl"] .sf__tagline, [dir="rtl"] .sf__h { font-size: 13px; }
+[dir="rtl"] .sf__sub-title { font-weight: 900; font-size: clamp(30px, 3.6vw, 52px); line-height: 1.5; }
+[dir="rtl"] .sf__col a { font-size: 15px; }
+[dir="rtl"] .sf__base { font-size: 13px; }
+
+@media (max-width: 900px) {
+    .sf__sub { grid-template-columns: minmax(0, 1fr); }
+    .sf__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; }
+    .sf__brand { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+    .sf__lockup { height: 36px; }
+    .sf__form { flex-direction: column; }
+    .sf__grid { grid-template-columns: minmax(0, 1fr) auto; }   /* the contact column as wide as its phone number */
+    .sf__base { flex-direction: column; align-items: flex-start; }
+    .sf__copy { text-align: start; }
+}
+@media print { .sf { display: none !important; } }

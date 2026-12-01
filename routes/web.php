@@ -5,6 +5,7 @@ use App\Http\Controllers\BoardController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\CareersController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\SubscribeController;
 use App\Http\Controllers\EstimateController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HeritageController;
@@ -154,6 +155,11 @@ Route::get('/calendar/{token}.ics', function (string $token) {
 Route::post('/contact', [ContactController::class, 'store'])
     ->middleware('throttle:contact')
     ->name('contact.store');
+
+// the footer's journal sign-up
+Route::post('/subscribe', [SubscribeController::class, 'store'])
+    ->middleware('throttle:contact')
+    ->name('subscribe.store');
 
 // A sketch drawn for the studio (sketch.js), and the address it is seen at
 Route::post('/sketches', [SketchController::class, 'store'])

@@ -50,7 +50,7 @@
 .sheet-plan text {
     direction: ltr; unicode-bidi: isolate; /* "01 · 10.1 m²" reads the same on an Arabic page */
     fill: rgba(245,197,24,.5); stroke: none;
-    font: 400 8.5px 'Inter', sans-serif; letter-spacing: .08em;
+    font: 400 8.5px 'Montserrat', sans-serif; letter-spacing: .08em;
     animation: planFade 1.2s 2.4s both;
 }
 .sheet-plan .p-tag { font-size: 10px; fill: rgba(245,197,24,.75); }
@@ -129,7 +129,7 @@
 .sheet-hero__scale { width: 132px; height: 22px; overflow: visible; }
 .sheet-hero__scale rect { fill: rgba(245,197,24,.7); stroke: rgba(245,197,24,.7); stroke-width: 1; }
 .sheet-hero__scale rect.is-open { fill: none; }
-.sheet-hero__scale text { font: 8px 'Inter', sans-serif; fill: rgba(229,226,220,.5); }
+.sheet-hero__scale text { font: 8px 'Montserrat', sans-serif; fill: rgba(229,226,220,.5); }
 @media (max-width: 760px) {
     .sheet-hero__block { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
     .sheet-hero__cell--scale { display: none; }
@@ -223,7 +223,7 @@
 }
 .svc-ch:first-child { border-top: 0; }
 .svc-ch__num {
-    font: 200 clamp(40px, 5vw, 76px)/.9 'Inter', sans-serif;
+    font: 200 clamp(40px, 5vw, 76px)/.9 'Montserrat', sans-serif;
     color: transparent; -webkit-text-stroke: 1px rgba(245,197,24,.55);
     transition: color .5s;
 }

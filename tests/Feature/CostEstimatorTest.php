@@ -91,7 +91,7 @@ class CostEstimatorTest extends TestCase
             ->assertSee('خانووەکەت چەندی تێدەچێت؟')->assertSee('ملیۆن دینار')->assertSee('تەواوکاریی باش');
 
         $this->get('/sitemap.xml')->assertSee('<loc>'.url('/estimate').'</loc>', false);
-        $this->get('/')->assertSee('class="est-band"', false)->assertSee('href="'.url('/estimate').'"', false);
+        $this->get('/')->assertSee('class="bw__est"', false)->assertSee('href="'.url('/estimate').'"', false);
     }
 
     public function test_the_live_result_is_the_same_sums_and_not_a_page_view(): void
@@ -138,7 +138,7 @@ class CostEstimatorTest extends TestCase
         SiteSetting::put('est_enabled', '0', 'estimate');
         $this->get('/estimate')->assertNotFound();
         $this->getJson('/estimate/calc?plot=600')->assertNotFound();
-        $this->get('/')->assertDontSee('class="est-band"', false);
+        $this->get('/')->assertDontSee('class="bw__est"', false);
         $this->get('/sitemap.xml')->assertDontSee('/estimate');
     }
 }

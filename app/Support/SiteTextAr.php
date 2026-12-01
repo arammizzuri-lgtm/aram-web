@@ -31,6 +31,9 @@ class SiteTextAr
             'nav_services'   => 'الخدمات',
             'nav_process'    => 'منهجيتنا',
             'nav_contact'    => 'اتصل بنا',
+            'nav_heritage'   => 'التراث',
+            'nav_start'      => 'ابدأ مشروعك',
+            'nav_theme'      => 'فاتح أو داكن',
             'nav_menu'       => 'القائمة',
             'nav_index'      => 'الفهرس',
             'nav_index_title'=> 'فهرس اللوحات',
@@ -57,10 +60,11 @@ class SiteTextAr
 
             // Hero
             'hero_eyebrow'     => 'أربيل · كوردستان · تأسس ٢٠٢٢',
-            'hero_title_line1' => 'عمارة',
-            'hero_title_line2' => 'آرام مزوري',
-            'hero_sub'         => 'نصمّم البيئة العمرانية لأربيل — وما بعدها.',
-            'hero_cta'         => 'استكشف المشاريع',
+            'hero_headline'    => 'عمارة تحفظ هوية المكان',
+            'hero_houses'      => 'بيوت · تصاميم داخلية · مبانٍ تجارية',
+            'hero_sub'         => 'منازل وتصاميم داخلية ومبانٍ تجارية في أنحاء كوردستان، بتصميم آرام مزوري وتنفيذ ديهات.',
+            'hero_cta'         => 'شاهد المشاريع',
+            'hero_slide'       => 'الصورة {n}',
 
             // The Record (stats band)
             'statbar_label' => 'السجلّ',
@@ -84,6 +88,8 @@ class SiteTextAr
             'clients_trusted' => 'يثقون بنا',
             'clients_title'   => 'العملاء والشركاء',
             'clients_hint'    => 'انقر على شعار لرؤية جميع الشركاء',
+            'clients_pause'   => 'إيقاف',
+            'clients_play'    => 'تشغيل',
 
             // Client quotes
             'quotes_label' => 'بكلماتهم',
@@ -103,11 +109,15 @@ class SiteTextAr
             'filter_urban'       => 'تخطيط عمراني',
             'pg_view_project'    => 'عرض المشروع',
             'pg_all'             => 'جميع المشاريع',
+            'pg_show_all'        => 'اعرض المشاريع كلها ({n})',
             'pg_empty'           => 'لا توجد مشاريع تطابق اختيارك.',
 
             // Services
             'services_label'    => 'ماذا نقدّم',
             'services_title'    => 'الخدمات',
+            'services_tab_1'    => 'العمارة',
+            'services_tab_2'    => 'التصميم الداخلي',
+            'services_tab_3'    => 'البناء مع ديهات',
             'services_see'      => 'شاهد {n} مشاريع',
             'services_see_one'  => 'شاهد المشروع',
             'services_ask'      => 'اسألنا عنها',
@@ -771,6 +781,16 @@ class SiteTextAr
             // Footer
             'footer_logo'    => 'آرام مزوري',
             'footer_tagline' => 'عمارة · أربيل · كوردستان',
+            'footer_cta'     => 'لنتحدث عن مشروعك',
+            'footer_sub_label' => 'ابقَ على تواصل',
+            'footer_sub_title' => 'المجلة',
+            'footer_sub_text'  => 'مقالات عن العمارة الكوردية وأخبار مواقعنا، مرة في الشهر تقريباً.',
+            'footer_sub_email' => 'بريدك الإلكتروني',
+            'footer_sub_btn'   => 'اشترك',
+            'footer_sub_note'  => 'بلا رسائل مزعجة. يمكنك المغادرة متى شئت.',
+            'footer_sub_done'  => 'شكراً — أنت الآن على القائمة.',
+            'footer_h_studio'=> 'المكتب',
+            'footer_h_follow'=> 'تابعنا',
 
             // Loading & waiting
             'wait_slow'         => 'ما زال التحميل جارياً — يستغرق وقتاً أطول من المعتاد.',

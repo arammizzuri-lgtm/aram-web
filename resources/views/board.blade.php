@@ -23,17 +23,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Site board — {{ $project->name }} ({{ strtoupper($size) }})</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&display=swap" rel="stylesheet">
+    <link href="{{ asset('fonts/brand-fonts.css') }}?v={{ filemtime(public_path('fonts/brand-fonts.css')) }}" rel="stylesheet">
     <style>
-        @font-face { font-family: 'Speda'; src: url('/fonts/speda.ttf') format('truetype'); font-weight: 400 700; font-display: block; }
         @page { size: {{ $mm[0] }}mm {{ $mm[1] }}mm; margin: 0; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         :root { --gold: #F5C518; }
         html, body { background: #2a2a2a; }
-        body { font-family: 'Inter', 'Speda', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        [dir="rtl"], .ku { font-family: 'Speda', 'Inter', sans-serif; }
+        body { font-family: 'Montserrat', 'Noto Kufi Arabic', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        [dir="rtl"], .ku { font-family: 'Noto Kufi Arabic', sans-serif; }
 
         /* the toolbar, on screen only */
         .bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 20px;

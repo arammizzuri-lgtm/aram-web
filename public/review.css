@@ -12,7 +12,7 @@
 .rv-brand small { font-size: 9px; letter-spacing: .3em; color: var(--gold); font-weight: 500; }
 
 .rv-head { margin-top: clamp(40px, 8vh, 72px); }
-.rv-greet { font-family: 'Playfair Display', var(--font); font-style: italic; font-size: 20px; color: var(--gold); }
+.rv-greet { font-family: var(--display, 'Bebas Neue'), var(--font); font-style: italic; font-size: 20px; color: var(--gold); }
 [dir="rtl"] .rv-greet { font-family: var(--font); font-style: normal; }
 .rv-title { margin-top: 10px; font-size: clamp(32px, 6vw, 48px); font-weight: 200; line-height: 1.1; letter-spacing: -.02em; color: #fff; }
 [dir="rtl"] .rv-title { font-weight: 400; letter-spacing: 0; line-height: 1.4; }

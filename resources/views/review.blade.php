@@ -14,9 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ bival('review_title') }} — Aram Mizuri Architecture</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Vazirmatn:wght@200;300;400;500;600&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+    <link href="{{ asset('fonts/brand-fonts.css') }}?v={{ filemtime(public_path('fonts/brand-fonts.css')) }}" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="{{ $ver('project.css') }}">
     <link rel="stylesheet" href="{{ $ver('review.css') }}">

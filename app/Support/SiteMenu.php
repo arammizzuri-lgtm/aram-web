@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Landmark;
 use App\Models\Partner;
+use App\Models\Project;
 
 /**
  * The site's menu: an index of sheets, as in a set of drawings
@@ -45,6 +46,25 @@ class SiteMenu
             'code' => 'A-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT),
             'key' => $s[0], 'label' => $s[1], 'href' => $s[2], 'here' => $s[3],
         ], $sheets, array_keys($sheets));
+    }
+
+    /**
+     * The pictures on the Index's two large tiles: the first published
+     * project's cover for Projects, the architect's portrait for About.
+     * Empty when the database cannot be read (the menu never fails a page).
+     *
+     * @return array<string, array{src: string, srcset?: string}>
+     */
+    public static function pictures(): array
+    {
+        return rescue(function () {
+            $project = Project::publishedOrdered()->limit(6)->get()->first(fn ($p) => $p->coverImage());
+
+            return array_filter([
+                'projects' => $project ? ['src' => $project->coverThumbUrl()] : null,
+                'about' => Architect::portrait() ? ['src' => Architect::portrait(), 'srcset' => Architect::portraitSrcset()] : null,
+            ]);
+        }, [], false);
     }
 
     /**

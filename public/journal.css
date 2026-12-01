@@ -58,7 +58,7 @@
 .jg-ill .s-cut { fill: var(--panel); stroke: none; }
 .jg-ill .s-shade { stroke: none; }
 .jg-ill .s-hatch { stroke: rgba(229,226,220,.14); stroke-width: .6; }
-.jg-ill .s-t { fill: rgba(229,226,220,.5); stroke: none; font-family: Inter, system-ui, sans-serif; font-size: 7px; text-anchor: middle; }
+.jg-ill .s-t { fill: rgba(229,226,220,.5); stroke: none; font-family: Montserrat, system-ui, sans-serif; font-size: 7px; text-anchor: middle; }
 .jg-ill .jg-hl { stroke: var(--gold); stroke-width: 1.6; }
 .jg-ill .jg-hlf { fill: rgba(245,197,24,.16); stroke: none; }
 .jg-ill .jg-lbl path { stroke: rgba(245,197,24,.6); stroke-width: .7; stroke-dasharray: 2 2; }

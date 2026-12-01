@@ -24,7 +24,7 @@
    it does without having to sit on the page as a wide pill. */
 .wa-fab__label {
     max-width: 0; overflow: hidden; white-space: nowrap;
-    font: 500 13px/1 'Inter', 'Vazirmatn', sans-serif;
+    font: 500 13px/1 'Montserrat', 'Noto Kufi Arabic', sans-serif;
     transition: max-width .4s cubic-bezier(.16,1,.3,1);
 }
 @media (hover: hover) {
@@ -65,7 +65,7 @@
 .dim {
     position: absolute; z-index: 3; display: flex; align-items: center; gap: 10px;
     pointer-events: none; white-space: nowrap;
-    font: 500 9.5px/1 'Inter', sans-serif; letter-spacing: .16em;
+    font: 500 9.5px/1 'Montserrat', sans-serif; letter-spacing: .16em;
 }
 .dim i { position: relative; flex: 1; height: 1px; background: currentColor; transform: scaleX(0); transition: transform .6s cubic-bezier(.16,1,.3,1) .12s; }
 .dim i:first-child { transform-origin: right; }
@@ -99,7 +99,7 @@
     display: grid; justify-items: center; gap: 7px; padding: 11px 20px 10px;
     border: 4px double currentColor; border-radius: 9px;
     color: #F5C518; pointer-events: none; text-transform: uppercase; white-space: nowrap;
-    font: 600 9.5px/1 'Inter', sans-serif; letter-spacing: .32em;
+    font: 600 9.5px/1 'Montserrat', sans-serif; letter-spacing: .32em;
     transform: rotate(var(--a, -8deg)); opacity: .9;
     -webkit-mask: var(--ink) 0 0 / 150px 150px; mask: var(--ink) 0 0 / 150px 150px;
     --ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 3.5'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -109,7 +109,7 @@
     padding: 7px 4px 6px; border-block: 1.5px solid currentColor;
     font-size: 28px; font-weight: 700; letter-spacing: .12em;
 }
-[dir="rtl"] .form-stamp__word { font-family: 'Vazirmatn', sans-serif; letter-spacing: 0; font-size: 30px; }
+[dir="rtl"] .form-stamp__word { font-family: 'Noto Kufi Arabic', sans-serif; letter-spacing: 0; font-size: 30px; }
 .form-stamp__row { letter-spacing: .18em; font-variant-numeric: tabular-nums; white-space: pre; }
 .form-stamp.is-down { animation: formStamp .42s cubic-bezier(.3,1.5,.5,1) both; }
 @keyframes formStamp {

@@ -64,7 +64,10 @@ class SheetPagesTest extends TestCase
     public function test_the_homepage_sections_lead_to_their_own_pages(): void
     {
         $html = $this->get('/')->assertOk()->getContent();
-        foreach (['map' => 'A-02', 'services' => 'A-04', 'process' => 'A-05', 'contact' => 'A-09'] as $sheet => $code) {
+        // the map and contact keep their sheet marks; services and process (2026) a plain link on
+        $this->assertStringContainsString('<a class="b-tlink bs__all" href="'.url('/services').'">', $html);
+        $this->assertStringContainsString('<a class="b-tlink bw__more" href="'.url('/process').'">', $html);
+        foreach (['map' => 'A-02', 'contact' => 'A-09'] as $sheet => $code) {
             $this->assertMatchesRegularExpression('#<a class="sheet-ref" href="'.preg_quote(url('/'.$sheet), '#').'" aria-label="[^"]+ — See the full sheet">\s*<span class="sheet-ref__mark" aria-hidden="true"><span class="sheet-ref__arrow">→</span><span class="sheet-ref__code" dir="ltr">'.$code.'</span>#', $html, $sheet);
         }
         $this->get('/ku')->assertSee('<a class="sheet-ref" href="'.url('/ku/map').'"', false);

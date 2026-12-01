@@ -282,7 +282,7 @@ class ProjectPagesTest extends TestCase
 
         // the area along a card's picture, or the year when no area is given
         $dim = fn (string $t) => '<span class="dim" dir="ltr" aria-hidden="true"><i></i><b>'.$t.'</b><i></i></span>';
-        foreach (['/', '/projects'] as $path) {
+        foreach (['/projects'] as $path) {   // the homepage's cards (2026) name the place instead
             $page = $this->get($path)->assertOk()->getContent();
             $this->assertStringContainsString($dim('420 m²'), $page);
             $this->assertStringContainsString($dim('2019'), $page);

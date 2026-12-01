@@ -51,7 +51,7 @@
 .ar-crumbs [aria-current] { color: rgba(255,255,255,.7); }
 [dir="rtl"] .ar-crumbs { letter-spacing: 0; font-size: 13px; }
 
-/* the name set as the studio's mark in the corner (.pp-brand__name):
+/* the name set as the studio's mark in the corner (the old name in the header):
    capitals, medium weight, widely spaced — on one line */
 .ar-hero__name {
     display: flex; flex-wrap: nowrap; column-gap: .42em;
