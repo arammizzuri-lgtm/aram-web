@@ -372,7 +372,9 @@
    sheets into the bays and draws the grid; without it, the browser packs
    them). Large projects stand two bays by two, wide ones two across. */
 @media (min-width: 761px) {
-    .pp--projects { overflow-x: clip; }   /* the wall reaches the window's edge */
+    /* the wall reaches the window's edge; 100vw counts the scrollbar too, so the
+       page root clips it (on the body alone the window still scrolled 8px) */
+    html:has(.pp--projects), .pp--projects { overflow-x: clip; }
     .px-sheets { margin-inline: calc(50% - 50vw); padding-inline: clamp(14px, 2vw, 36px); }
     .px-wall { --bubble: clamp(30px, 2.6vw, 44px); position: relative; padding-top: var(--bubble); padding-inline-start: var(--bubble); }
     .px-sheets__grid {

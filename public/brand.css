@@ -105,6 +105,8 @@ body.b-home { background: var(--plaster); color: var(--walnut); cursor: auto; }
 .bn__start { min-height: 40px; }
 .bn__index { display: none; color: inherit; }
 @media (max-width: 1199px) { .bn__links { display: none; } .bn__index { display: inline-flex; } }
+/* no room for Start a project beside the languages and the Index: it stays in the hero and the Index */
+@media (max-width: 959px) { .bn__start { display: none; } }
 @media (max-width: 559px) {
     .bn { gap: 12px; height: 64px; }
     .bn__lockup { height: 28px; }
@@ -227,7 +229,7 @@ body.b-home { background: var(--plaster); color: var(--walnut); cursor: auto; }
 .b-home .loader { background: var(--plaster); }
 .b-home .loader__bar { background: var(--line); }
 .b-home .loader__progress { background: var(--gold); }
-.b-home .loader__note, .b-home .loader__btn { color: var(--walnut); }
+.b-home .loader__note, .b-home .loader__btn, .b-home .loader__text { color: var(--walnut); }
 /* the map on Plaster: light tiles (script.js), a Plaster veil, Walnut words */
 :root:not([data-theme="dark"]) .b-home .proj-map { background-color: var(--limestone); }
 :root:not([data-theme="dark"]) .b-home .proj-map__veil {

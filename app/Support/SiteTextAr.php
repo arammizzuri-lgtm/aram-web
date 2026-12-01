@@ -109,7 +109,7 @@ class SiteTextAr
             'filter_urban'       => 'تخطيط عمراني',
             'pg_view_project'    => 'عرض المشروع',
             'pg_all'             => 'جميع المشاريع',
-            'pg_show_all'        => 'اعرض المشاريع كلها ({n})',
+            'pg_show_all'        => 'اعرض المشاريع كلها',
             'pg_empty'           => 'لا توجد مشاريع تطابق اختيارك.',
 
             // Services

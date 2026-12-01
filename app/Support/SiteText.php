@@ -121,7 +121,7 @@ class SiteText
                 'filter_urban'       => ['Filter — Master Planning', 'Master Planning', 'شارستانی'],
                 'pg_view_project'    => ['Card CTA', 'View Project', 'بینینی پرۆژە'],
                 'pg_all'             => ['Link to the projects page (beside the title)', 'All projects', 'هەموو پرۆژەکان'],
-                'pg_show_all'        => ['Homepage — the button under the cards ({n} is the count)', 'Show all {n} projects', 'هەموو {n} پرۆژەکە ببینە'],
+                'pg_show_all'        => ['Homepage — the button under the cards (no number: the map above counts map-only projects too; {n} still works)', 'Show all projects', 'هەموو پرۆژەکان ببینە'],
                 'pg_empty'           => ['Empty state', 'No projects match your criteria.', 'هیچ پرۆژەیەک لەگەڵ داواکارییەکەت ناگونجێت.'],
             ],
 
