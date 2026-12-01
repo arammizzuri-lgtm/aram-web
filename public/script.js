@@ -2231,7 +2231,18 @@ function projCoords(proj) {
 
         // Num + name
         document.getElementById('overlayNum').textContent      = proj.num;
-        document.getElementById('overlayName').textContent     = (isKu && proj.name_ku) ? proj.name_ku : proj.name;
+        // the name opens the project's own page, when it has one
+        var nameEl = document.getElementById('overlayName');
+        var nameText = (isKu && proj.name_ku) ? proj.name_ku : proj.name;
+        var namePath = projectPath(proj);
+        nameEl.textContent = namePath ? '' : nameText;
+        if (namePath) {
+            var nameLink = document.createElement('a');
+            nameLink.className = 'od-name__link';
+            nameLink.href = namePath;
+            nameLink.textContent = nameText;
+            nameEl.appendChild(nameLink);
+        }
 
         // Spec fields
         document.getElementById('overlayLocation').textContent = proj.location;
