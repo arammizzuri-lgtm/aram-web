@@ -1939,7 +1939,7 @@ function projCoords(proj) {
             boxZoom: false, keyboard: false, touchZoom: false, tap: false,
             inertia: false, fadeAnimation: false,
         });
-        var miniTiles = cartoTiles('dark_all');
+        var miniTiles = cartoTiles('dark_all', { brandTheme: true });   // light tiles on the Plaster homepage
         if (miniTiles) { miniTiles.addTo(miniMap); mapSkeleton(miniCanvas, miniTiles); }
         miniMarker = L.marker([0, 0], {
             keyboard: false,   // decorative, like the office pin

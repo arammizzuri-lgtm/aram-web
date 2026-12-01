@@ -103,8 +103,8 @@ body.b-home { background: var(--plaster); color: var(--walnut); cursor: auto; }
 .bn a.lsw__item:hover { color: inherit; opacity: 1; }
 .bn .lsw__item.is-on { opacity: 1; color: inherit; background: color-mix(in srgb, currentColor 14%, transparent); }
 .bn__start { min-height: 40px; }
-.bn .bn__index { display: none; color: inherit; }
-@media (max-width: 1199px) { .bn__links { display: none; } .bn .bn__index { display: inline-flex; } }
+.bn .bn__index { display: inline-flex; color: inherit; }
+@media (max-width: 1199px) { .bn__links { display: none; } }
 /* no room for Start a project beside the languages and the Index: it stays in the hero and the Index */
 @media (max-width: 959px) { .bn__start { display: none; } }
 @media (max-width: 559px) {
@@ -256,6 +256,142 @@ body.b-home { background: var(--plaster); color: var(--walnut); cursor: auto; }
 [dir="rtl"] .b-h3, [dir="rtl"] .b-home .pgc__name { font-weight: 800; font-size: 19px; line-height: 1.5; }
 [dir="rtl"] .bs__tab { font-weight: 800; font-size: 16px; }
 [dir="rtl"] .b-home .b-label { font-size: 13px; }
+
+/* ---- a project, opened (home/overlay): panes of glass over the page --------------
+   The same glass as the Index (site-index.css): Plaster frosted in Light, smoked
+   in Dark, an edge of light, a soft shadow. The window is one pane; inside it the
+   photograph sits in a well of its own colours, and the facts on a second, clearer
+   pane beside it. The map is a pane of its own. Layout and the entrance timing
+   stay style.css's; only the surface, type and colour are redrawn here. */
+.b-home .proj-overlay {
+    --g: rgba(242,238,230,.5); --g-strong: rgba(242,238,230,.74); --g-chip: rgba(255,255,255,.42);
+    --g-edge: rgba(255,255,255,.62); --g-line: rgba(34,30,26,.12);
+    --g-ink: #221E1A; --g-sub: #4A443D; --g-gold: #6E4E0C;
+    --g-shadow: 0 40px 110px rgba(29,26,23,.28), 0 10px 30px rgba(29,26,23,.12);
+    background: rgba(242,238,230,.28);
+    -webkit-backdrop-filter: blur(26px) saturate(140%); backdrop-filter: blur(26px) saturate(140%);
+    color: var(--g-ink); font-family: var(--font);
+}
+:root[data-theme="dark"] .b-home .proj-overlay {
+    --g: rgba(24,22,20,.52); --g-strong: rgba(24,22,20,.74); --g-chip: rgba(255,255,255,.06);
+    --g-edge: rgba(255,255,255,.14); --g-line: rgba(242,239,232,.12);
+    --g-ink: #F2EFE8; --g-sub: #D9D5CC; --g-gold: #E8B834;
+    --g-shadow: 0 40px 110px rgba(0,0,0,.6), 0 10px 30px rgba(0,0,0,.35);
+    background: rgba(8,8,9,.5);
+}
+.b-home .od-modal, .b-home .od-sidemap {
+    background: var(--g); border: 1px solid var(--g-edge); border-radius: 28px;
+    box-shadow: var(--g-shadow), inset 0 1px 0 rgba(255,255,255,.4);
+    -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
+}
+:root[data-theme="dark"] .b-home .od-modal, :root[data-theme="dark"] .b-home .od-sidemap { box-shadow: var(--g-shadow), inset 0 1px 0 rgba(255,255,255,.1); }
+
+/* the bar along the top of the window */
+.b-home .proj-overlay__topbar { height: 64px; padding: 0 20px; background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.b-home .proj-overlay__back {
+    height: 40px; padding: 0 18px 0 14px; border-radius: 999px;
+    background: var(--g-chip); border: 1px solid var(--g-edge); color: var(--g-ink);
+    font: 600 11px/1 var(--font); letter-spacing: .14em; white-space: nowrap; cursor: pointer;
+}
+.b-home .proj-overlay__back:hover { color: var(--g-ink); background: var(--g-strong); }
+.b-home .proj-overlay__proj-btn {
+    width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+    background: var(--g-chip); border: 1px solid var(--g-edge); color: var(--g-ink); font-size: 15px; box-shadow: none;
+}
+.b-home .proj-overlay__proj-btn:hover { background: #E8B834; border-color: #E8B834; color: #1D1A17; }
+.b-home .proj-overlay__counter { font: 600 11px/1 var(--font); letter-spacing: .14em; color: var(--g-sub); font-variant-numeric: tabular-nums; }
+
+/* the photograph, in a rounded well of its own colours inside the glass */
+.b-home .proj-overlay__body { padding: 0 14px 14px; gap: 14px; }
+.b-home .od-bg { border-radius: 20px; overflow: hidden; background: #1D1A17; }
+.b-home .od-bg__ambient { filter: blur(42px) brightness(.62) saturate(1.2); }
+.b-home .od-hud { display: none; }
+.b-home .od-img-btn, .b-home .od-fullres__view, .b-home .od-fullres__dl, .b-home .od-thumbs {
+    background: rgba(242,238,230,.16); border-color: rgba(255,255,255,.3); color: #F2EEE6; cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 8px 24px rgba(0,0,0,.25);
+}
+.b-home .od-img-btn--prev { left: 30px; }
+.b-home .od-img-btn--next { right: calc(var(--odpw) + 44px); }
+.b-home .od-img-btn:hover, .b-home .od-fullres__view:hover, .b-home .od-fullres__dl:hover { background: #E8B834; border-color: #E8B834; color: #1D1A17; }
+.b-home .od-fullres { top: 14px; right: 14px; }
+.b-home .od-fullres__view { height: 36px; font: 600 10.5px/1 var(--font); letter-spacing: .12em; }
+.b-home .od-fullres__dl { width: 36px; height: 36px; }
+.b-home .od-thumbs { left: 28px; right: calc(var(--odpw) + 42px); bottom: 26px; border-radius: 16px; }
+.b-home .od-thumb { cursor: pointer; border-radius: 10px; }
+.b-home .od-thumb.active { outline-color: #E8B834; }
+
+/* the facts, on a clearer pane beside it */
+.b-home .od-panel {
+    margin: 0; border-radius: 20px; background: var(--g-strong); border: 1px solid var(--g-edge);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 12px 34px rgba(29,26,23,.1);
+}
+:root[data-theme="dark"] .b-home .od-panel { box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 12px 34px rgba(0,0,0,.3); }
+.b-home .od-panel__ambient { opacity: .35; filter: blur(70px) saturate(1.3); }
+.b-home .od-panel__scrim { background: var(--g-strong); }
+.b-home .od-panel::after { opacity: .55; }
+.b-home .od-panel__scroll { padding: 30px 28px 32px; }
+.b-home .od-status-row { background: var(--g-chip); border-color: var(--g-edge); box-shadow: none; }
+.b-home .od-status-text { font: 600 10.5px/1 var(--font); letter-spacing: .14em; }
+.b-home .od-status-text.s-build { color: var(--g-gold); }
+.b-home .od-status-text.s-done { color: var(--ok); }
+.b-home .od-status-text.s-concept { color: var(--g-sub); }
+:root[data-theme="dark"] .b-home .od-status-text.s-done { color: #6FB585; }
+.b-home .od-dot.s-concept { background: var(--g-sub); }
+.b-home .od-num { font: 600 11px/1 var(--font); letter-spacing: .18em; color: var(--g-gold); }
+.b-home .od-name { font: 400 clamp(38px, 3.4vw, 54px)/.95 var(--display); letter-spacing: .01em; color: var(--g-ink); }
+.b-home .od-rule { background: var(--g-line); }
+.b-home .od-spec { background: var(--g-chip); border-color: var(--g-edge); border-radius: 14px; box-shadow: none; }
+.b-home .od-spec::before { display: none; }
+.b-home .od-spec dt { font: 600 10px/1.3 var(--font); letter-spacing: .14em; color: var(--g-gold); }
+.b-home .od-spec dd { font-size: 14px; font-weight: 500; color: var(--g-ink); }
+.b-home .od-tag {
+    font: 600 10.5px/1 var(--font); letter-spacing: .06em; text-transform: none; padding: 8px 12px;
+    background: transparent; border-color: var(--g-line); color: var(--g-sub); box-shadow: none;
+}
+.b-home .od-tag:hover { background: var(--g-chip); border-color: var(--g-gold); color: var(--g-ink); box-shadow: none; }
+.b-home .od-desc { font-size: 15px; line-height: 1.75; font-weight: 400; color: var(--g-sub); }
+.b-home .od-extra { background: var(--g-chip); border-color: var(--g-edge); color: var(--g-ink); font-weight: 500; cursor: pointer; }
+.b-home .od-extra:hover { border-color: #E8B834; color: var(--g-ink); background: var(--g-strong); }
+.b-home .od-extra svg { stroke: var(--g-gold); }
+.b-home .od-extra[data-extra="film"] svg { fill: var(--g-gold); }
+.b-home .od-cta__btn { height: 46px; padding: 0 22px; font: 600 12px/1 var(--font); letter-spacing: .06em; cursor: pointer; }
+.b-home .od-cta__btn--primary { background: #E8B834; color: #1D1A17; box-shadow: 0 10px 26px rgba(232,184,52,.3); }
+.b-home .od-cta__btn--primary:hover { background: #F0C64A; }
+:root:not([data-theme="dark"]) .b-home .od-cta__btn--wa { color: #0F7A41; border-color: rgba(18,140,75,.4); }
+.b-home .od-share__btn { background: transparent; border-color: var(--g-line); color: var(--g-ink); cursor: pointer; font-weight: 500; }
+.b-home .od-share__btn:hover { background: var(--g-chip); border-color: var(--g-ink); color: var(--g-ink); }
+
+/* the map, its own pane: the place named on glass along its top */
+.b-home .od-sidemap { overflow: hidden; }
+.b-home .od-sidemap__canvas, .b-home .od-sidemap__canvas .leaflet-container { background: var(--limestone); }
+.b-home .od-sidemap__canvas { inset: 10px; border-radius: 20px; overflow: hidden; }
+.b-home .od-sidemap__bar {
+    top: 20px; left: 20px; right: auto; max-width: calc(100% - 40px); padding: 10px 16px; border-radius: 999px;
+    background: var(--g-strong); border: 1px solid var(--g-edge);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+[dir="rtl"] .b-home .od-sidemap__bar { left: auto; right: 20px; }
+.b-home .od-sidemap__city { font: 600 11px/1 var(--font); letter-spacing: .14em; color: var(--g-ink); }
+
+/* Kurdish and Arabic: no tracking, Kufi a step up */
+[dir="rtl"] .b-home .proj-overlay__back, [dir="rtl"] .b-home .od-status-text, [dir="rtl"] .b-home .od-num,
+[dir="rtl"] .b-home .od-spec dt, [dir="rtl"] .b-home .od-tag, [dir="rtl"] .b-home .od-fullres__view,
+[dir="rtl"] .b-home .od-cta__btn, [dir="rtl"] .b-home .od-sidemap__city { letter-spacing: normal; font-size: 13px; }
+[dir="rtl"] .b-home .od-name { font-weight: 900; font-size: clamp(24px, 2.2vw, 32px); line-height: 1.45; }
+
+@media (max-width: 840px) {
+    .b-home .proj-overlay__body { padding: 0; gap: 0; }
+    .b-home .od-bg { margin: 0 12px; border-radius: 18px; }
+    .b-home .od-thumbs { left: auto; right: auto; bottom: auto; }
+    .b-home .od-panel { margin: 12px; }
+    .b-home .proj-overlay__topbar { padding: 0 12px; gap: 8px; }
+    .b-home .proj-overlay__back { padding: 0 14px 0 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .b-home .proj-overlay { background: rgba(242,238,230,.9); }
+    :root[data-theme="dark"] .b-home .proj-overlay { background: rgba(8,8,9,.9); }
+    .b-home .od-modal, .b-home .od-sidemap { background: var(--plaster); }
+}
 
 @media (prefers-reduced-motion: reduce) {
     .bh__slide { transition: opacity .01s; transform: none; }

@@ -1,7 +1,7 @@
 {{-- The 2026 bar (brand guideline 2026, chapter 08, pick 01A): the lockup,
      five links, the three languages, the Light/Dark switch and the one gold
      button. Clear over the hero's pictures, Plaster with a line once the
-     page scrolls (brand.js). Below 1200px the five links fold into the
+     page scrolls (brand.js). The Index button stays at every width; below 1200px the five links fold into the
      Index (partials/site-index), which already lists every page.
      On the homepage the links lead to its own parts; on any other page
      (partials/brand-top: $bnPages) to the pages themselves, the one the
