@@ -340,13 +340,12 @@ body.b-home { background: var(--plaster); color: var(--walnut); cursor: auto; }
 .b-home .od-num { font: 600 11px/1 var(--font); letter-spacing: .18em; color: var(--g-gold); }
 .b-home .od-name { font: 400 clamp(38px, 3.4vw, 54px)/.95 var(--display); letter-spacing: .01em; color: var(--g-ink); }
 /* the name opens the project's page: a gold line drawn under it on hover */
+/* a text underline, so a name that wraps gets a line under each row's letters */
 .od-name__link {
-    color: inherit; text-decoration: none;
-    background: linear-gradient(var(--g-gold, #E8B834), var(--g-gold, #E8B834)) no-repeat 0 100% / 0 2px;
-    transition: background-size .5s cubic-bezier(.2,.7,.2,1);
+    color: inherit; text-decoration: underline 2px transparent; text-underline-offset: 3px;
+    transition: text-decoration-color .3s;
 }
-[dir="rtl"] .od-name__link { background-position: 100% 100%; }
-.od-name__link:hover, .od-name__link:focus-visible { background-size: 100% 2px; }
+.od-name__link:hover, .od-name__link:focus-visible { text-decoration-color: var(--g-gold, #E8B834); }
 .b-home .od-rule { background: var(--g-line); }
 .b-home .od-spec { background: var(--g-chip); border-color: var(--g-edge); border-radius: 14px; box-shadow: none; }
 .b-home .od-spec::before { display: none; }
