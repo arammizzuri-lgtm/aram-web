@@ -13,40 +13,31 @@
      is (a page not found). $withMenu: false on a page that is not for
      browsing (a client's room), which keeps a single way back instead:
      $backHref / $backLabel (default: home). $withSaved: false there too. --}}
-@php
-    $topMenu = ($withMenu ?? true) ? \App\Support\SiteMenu::items($markHere ?? true) : [];
-@endphp
+{{-- Every page now carries the 2026 Light/Dark switch: a browsing page gets the
+     brand bar itself (partials/brand-top); a client's room keeps this single
+     way back, with the switch beside the languages. --}}
+@include('partials.brand-theme')
+@if ($withMenu ?? true)
+    @include('partials.brand-top', ['bnSolid' => true, 'langUrls' => $langUrls ?? null, 'markHere' => $markHere ?? true])
+@else
 <link rel="stylesheet" href="{{ asset('site-index.css') }}?v={{ filemtime(public_path('site-index.css')) }}">
-{{-- Kurdish and Arabic a step larger on a laptop (rtl-type.css) --}}
 @if (site_rtl())<link rel="stylesheet" href="{{ asset('rtl-type.css') }}?v={{ filemtime(public_path('rtl-type.css')) }}">@endif
 <header class="pp-top" data-tuck>
     <a class="pp-brand" href="{{ site_url('/') }}">
-        @include('partials.brand-logo', ['class' => 'pp-brand__lockup'])
+        @include('partials.brand-logo', ['class' => 'pp-brand__lockup pp-brand__lockup--light', 'tone' => 'plaster'])
+        @include('partials.brand-logo', ['class' => 'pp-brand__lockup pp-brand__lockup--ink', 'tone' => 'ink'])
     </a>
     <nav class="pp-top__nav" aria-label="{{ bival('nav_menu') }}">
-        @if ($withSaved ?? true)
-            <a class="pp-top__link pp-saved" href="{{ site_url('/saved') }}" data-saved-link hidden aria-label="{{ bival('saved_nav') }}">
-                @include('partials.icon-heart')
-                <span class="pp-saved__n" data-saved-count></span>
-            </a>
-        @endif
-        @unless ($topMenu)
-            <a class="pp-top__link" href="{{ $backHref ?? site_url('/') }}">
-                <span class="pp-arrow pp-arrow--back" aria-hidden="true">←</span>
-                <span>{{ $backLabel ?? bival('careers_home') }}</span>
-            </a>
-        @endunless
-        @if ($topMenu)
-            <a class="bar-contact" href="{{ site_url('/contact') }}">{{ bival('nav_contact') }}</a>
-        @endif
+        <a class="pp-top__link" href="{{ $backHref ?? site_url('/') }}">
+            <span class="pp-arrow pp-arrow--back" aria-hidden="true">←</span>
+            <span>{{ $backLabel ?? bival('careers_home') }}</span>
+        </a>
         @include('partials.lang-switch', ['urls' => $langUrls ?? null, 'class' => 'lsw--bar'])
-        @if ($topMenu)
-            @include('partials.index-button')
-        @endif
+        <button class="bn__theme" type="button" data-theme-toggle aria-label="{{ bival('nav_theme') }}" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+        </button>
     </nav>
 </header>
-@if ($topMenu)
-    @include('partials.site-index', ['sheets' => $topMenu, 'markHere' => $markHere ?? true, 'langUrls' => $langUrls ?? null])
-@endif
 <script src="{{ asset('site-index.js') }}?v={{ filemtime(public_path('site-index.js')) }}" defer></script>
-<script src="{{ asset('cad.js') }}?v={{ filemtime(public_path('cad.js')) }}" defer></script>
+<script src="{{ asset('brand.js') }}?v={{ filemtime(public_path('brand.js')) }}" defer></script>
+@endif

@@ -36,7 +36,7 @@
         <meta name="robots" content="noindex, nofollow">
     @endif
 </head>
-<body class="pp pp--journal">
+<body class="pp pp--lite pp--journal">
     @include('partials.page-top', ['otherUrl' => null])
 
     <main class="ja">

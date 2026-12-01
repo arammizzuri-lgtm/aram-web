@@ -70,7 +70,7 @@
     <link rel="stylesheet" href="{{ asset('saved.css') }}?v={{ filemtime(public_path('saved.css')) }}">
     @include('partials.kurdish-font')
 </head>
-<body class="pp pp--saved">
+<body class="pp pp--lite pp--saved">
 
     @include('partials.page-top', ['otherUrl' => site_url('/saved', $other).$query])
 

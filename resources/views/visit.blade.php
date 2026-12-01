@@ -13,7 +13,7 @@
 <head>
     @include('partials.room-head', ['roomTitle' => bival('visit_label').' — '.$brand])
 </head>
-<body class="pp pp--room">
+<body class="pp pp--lite pp--room">
 
     @include('partials.page-top')
 

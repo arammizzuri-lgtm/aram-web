@@ -25,7 +25,7 @@
 <head>
     @include('partials.page-head', ['path' => $path, 'css' => 'journal.css', 'type' => 'article', 'image' => $photos[0] ?? null])
 </head>
-<body class="pp pp--journal">
+<body class="pp pp--lite pp--journal">
     @include('partials.page-top', ['otherUrl' => null])
 
     <main class="jr-post">

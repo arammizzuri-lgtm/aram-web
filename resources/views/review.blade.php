@@ -18,14 +18,18 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="{{ $ver('project.css') }}">
     <link rel="stylesheet" href="{{ $ver('review.css') }}">
+    @include('partials.brand-theme')
     @include('partials.kurdish-font')
 </head>
-<body class="pp rv-body">
+<body class="pp pp--lite rv-body">
     <main class="rv">
         <a class="rv-brand" href="{{ site_url('/') }}">
             <img src="/favicon.svg" width="34" height="34" alt="">
             <span>ARAM MIZURI<small>ARCHITECTURE</small></span>
         </a>
+        <button class="bn__theme rv-theme" type="button" data-theme-toggle aria-label="{{ bival('nav_theme') }}" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+        </button>
 
         @if ($state === 'open')
             <header class="rv-head">
@@ -127,5 +131,6 @@
     @if ($state === 'open')
         <script src="{{ $ver('review.js') }}" defer></script>
     @endif
+    <script src="{{ $ver('brand.js') }}" defer></script>
 </body>
 </html>

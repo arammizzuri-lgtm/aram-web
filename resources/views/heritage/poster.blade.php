@@ -98,7 +98,7 @@
     @include('partials.page-head', ['path' => $path, 'css' => 'heritage.css'])
     <link rel="stylesheet" href="{{ asset('poster.css') }}?v={{ filemtime(public_path('poster.css')) }}">
 </head>
-<body class="pp pp--heritage pp--poster">
+<body class="pp pp--lite pp--heritage pp--poster">
     @include('partials.page-top', ['otherUrl' => null])
 
     <main class="po">

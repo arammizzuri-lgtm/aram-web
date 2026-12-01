@@ -88,7 +88,7 @@
     <link rel="stylesheet" href="{{ asset('architect.css') }}?v={{ filemtime(public_path('architect.css')) }}">
     @include('partials.kurdish-font')
 </head>
-<body class="pp pp--architect">
+<body class="pp pp--lite pp--architect">
 
     @include('partials.page-top', ['otherUrl' => site_url($path, $other)])
 

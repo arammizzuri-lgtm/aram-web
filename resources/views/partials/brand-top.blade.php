@@ -9,7 +9,7 @@
 {{-- Kurdish and Arabic a step larger on a laptop (rtl-type.css) --}}
 @if (site_rtl())<link rel="stylesheet" href="{{ asset('rtl-type.css') }}?v={{ filemtime(public_path('rtl-type.css')) }}">@endif
 @include('home.brand-nav', ['bnPages' => true])
-@include('partials.site-index', ['sheets' => \App\Support\SiteMenu::items(), 'markHere' => true, 'langUrls' => $langUrls ?? null])
+@include('partials.site-index', ['sheets' => \App\Support\SiteMenu::items(), 'markHere' => $markHere ?? true, 'langUrls' => $langUrls ?? null])
 <script src="{{ asset('site-index.js') }}?v={{ filemtime(public_path('site-index.js')) }}" defer></script>
 <script src="{{ asset('cad.js') }}?v={{ filemtime(public_path('cad.js')) }}" defer></script>
 <script src="{{ asset('brand.js') }}?v={{ filemtime(public_path('brand.js')) }}" defer></script>

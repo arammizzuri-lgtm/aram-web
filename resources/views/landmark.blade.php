@@ -12,7 +12,7 @@
     // the snippet written for search in this language, else the introduction shortened
     $description = filled($l->{'snippet_'.$lang}) ? Landmark::separators($l->{'snippet_'.$lang}, $lang)
         : \Illuminate\Support\Str::limit($l->tr('intro') ?: ($l->tr('summary') ?: ($l->paragraphs()[0] ?? '')), 200);
-    $tiles = carto_tiles('dark_nolabels');
+    $tiles = carto_tiles('light_nolabels');
     $cover = $l->imageUrl('lg') ? url($l->imageUrl('lg')) : null;
 
     // the page's sections — and the map, the UNESCO panel and related
@@ -62,7 +62,7 @@
         <meta name="robots" content="noindex, nofollow">
     @endif
 </head>
-<body class="pp pp--heritage pp--landmark lm--{{ $l->hero_style }} lm--{{ $l->era }}">
+<body class="pp pp--lite pp--heritage pp--landmark lm--{{ $l->hero_style }} lm--{{ $l->era }}">
     @include('partials.page-top', ['otherUrl' => null])
 
     <main>

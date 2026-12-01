@@ -42,7 +42,7 @@
 <head>
     @include('partials.room-head', ['roomTitle' => $name.' — '.$brand])
 </head>
-<body class="pp pp--room">
+<body class="pp pp--lite pp--room">
 
     @include('partials.page-top', ['otherUrl' => site_url('/room/'.$room->token, $isKu ? 'en' : 'ku'), 'backHref' => site_url('/'), 'backLabel' => bival('careers_home'), 'withSaved' => false, 'withMenu' => false])
 

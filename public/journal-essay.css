@@ -16,12 +16,12 @@
 .ja-count > div { padding: 18px 0; padding-inline-end: 12px; }
 .ja-count > div + div { border-inline-start: 1px solid var(--line); padding-inline-start: 18px; }
 .ja-count dt { font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: var(--faint); }
-.ja-count dd { margin-top: 8px; font-size: clamp(22px, 2.6vw, 34px); font-weight: 200; color: var(--gold); font-variant-numeric: tabular-nums; }
+.ja-count dd { margin-top: 8px; font-size: clamp(22px, 2.6vw, 34px); font-weight: 200; color: var(--gold-text); font-variant-numeric: tabular-nums; }
 [dir="rtl"] .ja-count dt { letter-spacing: 0; font-size: 13px; }
 
 /* ---- the text ---------------------------------------------- */
 .ja-text, .ja-sources { max-width: 760px; margin-top: clamp(64px, 10vh, 112px); }
-.ja-h { font-size: clamp(26px, 3vw, 40px); font-weight: 200; line-height: 1.15; letter-spacing: -.02em; color: #fff; margin-bottom: 24px; }
+.ja-h { font-size: clamp(26px, 3vw, 40px); font-weight: 200; line-height: 1.15; letter-spacing: -.02em; color: var(--walnut); margin-bottom: 24px; }
 [dir="rtl"] .ja-h { letter-spacing: 0; line-height: 1.5; font-weight: 400; }
 .ja-text > p { font-size: 17px; font-weight: 300; line-height: 1.9; color: var(--text); }
 .ja-text > p + p { margin-top: 18px; }
@@ -32,16 +32,16 @@
 [dir="rtl"] .ja-text > p.ja-cap { letter-spacing: 0; font-size: 14px; }
 
 .ja-quote { margin: 0 0 26px; padding: 26px 0; border-block: 1px solid var(--line); }
-.ja-quote p { font-size: clamp(20px, 2.2vw, 28px); font-weight: 200; line-height: 1.5; color: #fff; }
+.ja-quote p { font-size: clamp(20px, 2.2vw, 28px); font-weight: 200; line-height: 1.5; color: var(--walnut); }
 [dir="rtl"] .ja-quote p { line-height: 1.9; font-weight: 300; }
-.ja-quote cite { display: block; margin-top: 14px; font-style: normal; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+.ja-quote cite { display: block; margin-top: 14px; font-style: normal; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-text); }
 [dir="rtl"] .ja-quote cite { letter-spacing: 0; font-size: 13px; }
 
 /* the idea at four sizes: small diagrams */
 .ja-types { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 36px; }
 .ja-types li { display: flex; flex-direction: column; gap: 6px; }
 .ja-types svg { width: 100%; height: auto; margin-bottom: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
-.ja-types strong { font-size: 14px; font-weight: 400; color: #fff; }
+.ja-types strong { font-size: 14px; font-weight: 400; color: var(--walnut); }
 .ja-types span { font-size: 13px; font-weight: 300; line-height: 1.6; color: var(--muted); }
 [dir="rtl"] .ja-types span { font-size: 14px; line-height: 1.8; }
 /* the four diagrams (journal/type): drawn like the plans; a door or window cuts the wall in the panel's colour,
@@ -49,19 +49,19 @@
 .ja-types .ja-dwg { max-height: none; }
 .ja-type .t-cut { fill: var(--panel); stroke: none; }
 .ja-type .t-court { stroke: none; }
-.ja-type .t-pave { stroke: rgba(229,226,220,.09); stroke-width: .5; }
-.ja-type .d-hatch { stroke: rgba(245,197,24,.42); stroke-width: .7; }
+.ja-type .t-pave { stroke: var(--line); stroke-width: .5; }
+.ja-type .d-hatch { stroke: color-mix(in srgb, var(--gold-text) 42%, transparent); stroke-width: .7; }
 .ja-type .d-light { fill: rgba(255,236,170,.05); }
 .ja-type .t-lit { animation: jaDay 18s ease-in-out infinite alternate; }
 @keyframes jaDay { 0% { transform: translate(-11px, -8px); } 50% { transform: translate(0, -5px); } 100% { transform: translate(11px, -8px); } }
 
 .ja-terms, .ja-build { margin-top: 36px; border-top: 1px solid var(--line); }
 .ja-terms > div, .ja-build > div { display: grid; grid-template-columns: 150px 1fr; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
-.ja-terms dt, .ja-build dt { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); padding-top: 4px; }
+.ja-terms dt, .ja-build dt { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-text); padding-top: 4px; }
 [dir="rtl"] .ja-terms dt, [dir="rtl"] .ja-build dt { letter-spacing: 0; font-size: 15px; padding-top: 2px; }
 .ja-terms dd, .ja-build dd { font-size: 15px; font-weight: 300; line-height: 1.8; color: var(--text); }
 [dir="rtl"] .ja-terms dd, [dir="rtl"] .ja-build dd { font-size: 16px; line-height: 2; }
-.ja-terms dt a, .ja-glossary a { color: inherit; text-decoration: underline; text-decoration-color: rgba(245,197,24,.4); text-underline-offset: 4px; }
+.ja-terms dt a, .ja-glossary a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--gold-text) 40%, transparent); text-underline-offset: 4px; }
 .ja-terms dt a:hover, .ja-glossary a:hover { text-decoration-color: var(--gold); }
 .ja-text > p.ja-glossary { margin-top: 14px; font-size: 14px; color: var(--muted); }
 
@@ -71,7 +71,7 @@
 [dir="rtl"] .jg-index__group { letter-spacing: 0; font-size: 13px; }
 .jg-index ul { list-style: none; display: grid; gap: 6px; }
 .jg-index a { font-size: 15px; font-weight: 300; color: var(--text); text-decoration: none; }
-.jg-index a:hover { color: var(--gold); }
+.jg-index a:hover { color: var(--gold-text); }
 .jg-index__group a { font-size: inherit; color: inherit; }
 .jg-group { margin-top: clamp(64px, 10vh, 112px); }
 .jg-term { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); padding: clamp(28px, 4vh, 40px) 0; border-top: 1px solid var(--line); scroll-margin-top: 90px; }
@@ -81,28 +81,28 @@
 .jg-term__fig figcaption { font-size: 13px; font-weight: 300; line-height: 1.6; color: var(--muted); }
 [dir="rtl"] .jg-term__fig figcaption { font-size: 14px; line-height: 1.8; }
 .jg-term__text { max-width: 640px; }
-.jg-term__name { font-size: clamp(24px, 2.6vw, 34px); font-weight: 200; line-height: 1.2; color: #fff; }
+.jg-term__name { font-size: clamp(24px, 2.6vw, 34px); font-weight: 200; line-height: 1.2; color: var(--walnut); }
 [dir="rtl"] .jg-term__name { font-weight: 400; line-height: 1.5; }
 .jg-term__name a { color: inherit; text-decoration: none; }
-.jg-term__words { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 18px; font-size: 17px; color: var(--gold); }
+.jg-term__words { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 18px; font-size: 17px; color: var(--gold-text); }
 .jg-term__words span[dir="ltr"] { font-size: 13px; letter-spacing: .04em; color: var(--muted); align-self: center; }
 .jg-term__text > p:not([class]) { font-size: 16px; font-weight: 300; line-height: 1.85; color: var(--text); }
 [dir="rtl"] .jg-term__text > p:not([class]) { font-size: 17px; line-height: 2.05; }
 .jg-term__see { margin-top: 14px; font-size: 14px; color: var(--muted); }
-.jg-term__see a { color: var(--gold); text-decoration: none; }
+.jg-term__see a { color: var(--gold-text); text-decoration: none; }
 .jg-term__see a:hover { text-decoration: underline; }
-.jg-term:target .jg-term__name { color: var(--gold); }
+.jg-term:target .jg-term__name { color: var(--gold-text); }
 /* the words of a building: a card each, the Kurdish name large, its part lit on the scene's drawing (journal/word) */
 .jg-words { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: clamp(18px, 2vw, 28px); margin-top: 28px; }
 .jg-word { display: flex; flex-direction: column; padding: 16px 16px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; scroll-margin-top: 90px; }
-.jg-word:target { border-color: rgba(245,197,24,.55); }
+.jg-word:target { border-color: color-mix(in srgb, var(--gold-text) 55%, transparent); }
 .jg-word .jg-ill { margin-bottom: 14px; max-height: none; }
-.jg-word__ku { font-family: var(--font-ku); font-size: 30px; font-weight: 400; line-height: 1.4; color: var(--gold); text-align: start; }
+.jg-word__ku { font-family: var(--font-ku); font-size: 30px; font-weight: 400; line-height: 1.4; color: var(--gold-text); text-align: start; }
 .jg-word__ku { text-align: left; }
 html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right; }
 .jg-word__ku a { color: inherit; text-decoration: none; }
 .jg-word__lat { font-size: 13px; letter-spacing: .04em; color: var(--muted); }
-.jg-word__names { margin-top: 6px; font-size: 15px; color: #fff; }
+.jg-word__names { margin-top: 6px; font-size: 15px; color: var(--walnut); }
 .jg-word__def { margin-top: 10px; font-size: 14px; font-weight: 300; line-height: 1.7; color: var(--text); }
 [dir="rtl"] .jg-word__def { font-size: 15px; line-height: 1.95; }
 .jg-part { margin-top: clamp(80px, 12vh, 136px); padding-top: clamp(40px, 6vh, 64px); border-top: 1px solid var(--line); }
@@ -120,21 +120,21 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
 
 /* the game: the drawing, and three names to pick from */
 .jg-quiz { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center;
-    margin-top: clamp(36px, 5vh, 56px); padding: clamp(18px, 3vw, 32px); background: var(--panel); border: 1px solid rgba(245,197,24,.25); border-radius: 4px; }
+    margin-top: clamp(36px, 5vh, 56px); padding: clamp(18px, 3vw, 32px); background: var(--panel); border: 1px solid color-mix(in srgb, var(--gold-text) 25%, transparent); border-radius: 4px; }
 .jg-quiz[hidden] { display: none; }
 .jg-quiz:not(.is-shown) .jg-lbl { visibility: hidden; }
 .jg-quiz .ja-h { margin: 0; }
 .jg-quiz__ask { margin-top: 8px; font-size: 15px; font-weight: 300; color: var(--muted); }
 .jg-quiz__opts { display: grid; gap: 10px; margin-top: 18px; }
 .jg-quiz__opts button { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 16px; font: inherit; text-align: start;
-    background: none; color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 3px; cursor: pointer; transition: border-color .2s, background .2s; }
+    background: none; color: var(--walnut); border: 1px solid var(--smoke); border-radius: 3px; cursor: pointer; transition: border-color .2s, background .2s; }
 .jg-quiz__opts button:hover:not(:disabled) { border-color: var(--gold); }
 .jg-quiz__opts button:disabled { cursor: default; opacity: .55; }
-.jg-quiz__opts button.is-right { opacity: 1; border-color: var(--gold); background: rgba(245,197,24,.12); }
+.jg-quiz__opts button.is-right { opacity: 1; border-color: var(--gold); background: color-mix(in srgb, var(--gold-text) 12%, transparent); }
 .jg-quiz__opts button.is-wrong { opacity: 1; border-color: rgba(255,120,100,.7); }
 .jg-quiz__opts span { font-family: var(--font-ku); font-size: 22px; line-height: 1.4; }
 .jg-quiz__opts small { font-size: 13px; color: var(--muted); }
-.jg-quiz__out { min-height: 1.8em; margin-top: 14px; font-size: 15px; color: var(--gold); }
+.jg-quiz__out { min-height: 1.8em; margin-top: 14px; font-size: 15px; color: var(--gold-text); }
 .jg-quiz__foot { display: flex; align-items: center; gap: 18px; margin-top: 8px; }
 .jg-quiz__score { font-size: 14px; color: var(--muted); }
 /* Latin (and the English beside the Arabic) in the Latin face, also on the Kurdish and Arabic pages */
@@ -151,10 +151,10 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
 .ja-plates { margin-top: clamp(64px, 10vh, 112px); }
 .ja-plates__key { max-width: 760px; font-size: 14px; font-weight: 300; line-height: 1.8; color: var(--muted); }
 [dir="rtl"] .ja-plates__key { font-size: 15px; line-height: 2; }
-.ja-plate { margin-top: clamp(40px, 7vh, 72px); border: 1px solid var(--line); border-radius: 4px; background: #0d0d0d; scroll-margin-top: 90px; }
+.ja-plate { margin-top: clamp(40px, 7vh, 72px); border: 1px solid var(--line); border-radius: 4px; background: var(--plaster); scroll-margin-top: 90px; }
 .ja-plate__head { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 6px 22px; padding: 18px clamp(16px, 2.4vw, 28px); border-bottom: 1px solid var(--line); }
-.ja-plate__code { font-size: 11px; letter-spacing: .2em; color: var(--gold); border: 1px solid rgba(245,197,24,.45); padding: 5px 9px 4px; border-radius: 2px; }
-.ja-plate__name { font-size: clamp(19px, 2vw, 26px); font-weight: 300; color: #fff; }
+.ja-plate__code { font-size: 11px; letter-spacing: .2em; color: var(--gold-text); border: 1px solid color-mix(in srgb, var(--gold-text) 45%, transparent); padding: 5px 9px 4px; border-radius: 2px; }
+.ja-plate__name { font-size: clamp(19px, 2vw, 26px); font-weight: 300; color: var(--walnut); }
 [dir="rtl"] .ja-plate__name { font-weight: 400; }
 .ja-plate__type { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--faint); }
 [dir="rtl"] .ja-plate__type { letter-spacing: 0; font-size: 14px; }
@@ -162,7 +162,7 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
 /* the sheet: a faint drawing grid behind the plan */
 .ja-plate__sheet {
     display: grid; gap: 0; border-bottom: 1px solid var(--line);
-    background-image: linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+    background-image: linear-gradient(var(--limestone) 1px, transparent 1px), linear-gradient(90deg, var(--limestone) 1px, transparent 1px);
     background-size: 32px 32px;
 }
 .ja-plate__sheet--2 { grid-template-columns: 1fr 1fr; }
@@ -183,7 +183,7 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
 .ja-legend { list-style: none; margin-top: 22px; display: grid; gap: 9px; }
 .ja-legend li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: baseline; font-size: 14px; font-weight: 300; line-height: 1.6; color: var(--muted); }
 [dir="rtl"] .ja-legend li { font-size: 15px; line-height: 1.9; }
-.ja-legend__n { justify-self: start; min-width: 26px; padding: 2px 6px; text-align: center; font-size: 11px; font-weight: 500; color: var(--gold); border: 1px solid rgba(245,197,24,.6); border-radius: 20px; font-variant-numeric: tabular-nums; }
+.ja-legend__n { justify-self: start; min-width: 26px; padding: 2px 6px; text-align: center; font-size: 11px; font-weight: 500; color: var(--gold-text); border: 1px solid color-mix(in srgb, var(--gold-text) 60%, transparent); border-radius: 20px; font-variant-numeric: tabular-nums; }
 .ja-facts { border-inline-start: 1px solid var(--line); }
 .ja-facts > div { padding: 14px clamp(16px, 2vw, 24px); border-bottom: 1px solid var(--line); }
 .ja-facts > div:last-child { border-bottom: 0; }
@@ -195,15 +195,15 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
 /* ---- the three ages, and the sources ------------------------ */
 .ja-ages { display: grid; gap: 0; margin-top: 30px; border-top: 1px solid var(--line); }
 .ja-age { display: grid; grid-template-columns: 150px 1fr; gap: 4px 20px; padding: 20px 0; border-bottom: 1px solid var(--line); }
-.ja-age__when { grid-row: span 2; font-size: 12px; letter-spacing: .08em; color: var(--gold); padding-top: 5px; font-variant-numeric: tabular-nums; }
-.ja-age h3 { font-size: 18px; font-weight: 300; color: #fff; }
+.ja-age__when { grid-row: span 2; font-size: 12px; letter-spacing: .08em; color: var(--gold-text); padding-top: 5px; font-variant-numeric: tabular-nums; }
+.ja-age h3 { font-size: 18px; font-weight: 300; color: var(--walnut); }
 [dir="rtl"] .ja-age h3 { font-weight: 400; }
 .ja-age p:not(.ja-age__when) { font-size: 15px; font-weight: 300; line-height: 1.8; color: var(--text); }
 [dir="rtl"] .ja-age p:not(.ja-age__when) { font-size: 16px; line-height: 2; }
 
 .ja-sources ol { padding-inline-start: 20px; display: grid; gap: 12px; text-align: left; }
 .ja-sources li { font-size: 14px; font-weight: 300; line-height: 1.7; color: var(--muted); }
-.ja-sources a { color: var(--gold); word-break: break-word; }
+.ja-sources a { color: var(--gold-text); word-break: break-word; }
 .ja-sources a:hover { text-decoration: underline; }
 .ja-sources .ja-note { margin-top: 22px; }
 
@@ -232,40 +232,40 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
 
 /* ---- the drawings (journal/drawing), drawn as the sheet's plan is ----------
    --u is one screen pixel in the drawing's own units (cm), so lines keep their weight at any size */
-.ja-dwg { display: block; width: 100%; height: auto; max-height: 92vh; overflow: visible; fill: none; stroke: rgba(245,197,24,.5); stroke-width: var(--u); stroke-linecap: round; stroke-linejoin: round; }
+.ja-dwg { display: block; width: 100%; height: auto; max-height: 92vh; overflow: visible; fill: none; stroke: color-mix(in srgb, var(--gold-text) 50%, transparent); stroke-width: var(--u); stroke-linecap: round; stroke-linejoin: round; }
 .ja-plate__fig .ja-dwg { max-width: 900px; }
 .ja-plate__sheet--2 .ja-dwg, .ja-plate__sheet--3 .ja-dwg { max-width: none; max-height: none; }
-.ja-dwg .d-axis { stroke: rgba(255,255,255,.14); stroke-width: calc(var(--u) * .8); stroke-dasharray: calc(var(--u) * 16) calc(var(--u) * 5) calc(var(--u) * 2) calc(var(--u) * 5); }
-.ja-dwg .d-poche { fill: rgba(245,197,24,.085); stroke: none; }
-.ja-dwg .d-wall { stroke: rgba(245,197,24,.88); stroke-width: calc(var(--u) * 1.25); }
-.ja-dwg .d-cut { fill: #0d0d0d; stroke: none; }   /* an opening added in the tracer: the plate's own ground over the wall */
-.ja-dwg .d-ctx { stroke: rgba(245,197,24,.28); }
-.ja-dwg .d-fix, .ja-dwg .d-stair { stroke: rgba(245,197,24,.48); stroke-width: calc(var(--u) * .85); }
-.ja-dwg .d-over { stroke: rgba(245,197,24,.38); stroke-width: calc(var(--u) * .85); stroke-dasharray: calc(var(--u) * 5) calc(var(--u) * 3.5); }
-.ja-dwg .d-open { stroke: rgba(245,197,24,.55); stroke-width: calc(var(--u) * .85); }
-.ja-dwg .d-leaf { stroke: rgba(245,197,24,.95); stroke-width: calc(var(--u) * 1.5); }
-.ja-dwg .d-glass { stroke: rgba(229,226,220,.72); stroke-width: calc(var(--u) * .8); transition: stroke .8s; }
-.ja-dwg .d-arrow { stroke: rgba(245,197,24,.8); stroke-width: calc(var(--u) * .95); }
-.ja-dwg .d-dim { stroke: rgba(245,197,24,.45); stroke-width: calc(var(--u) * .8); }
-.ja-dwg .d-bubble, .ja-dwg .d-north { stroke: rgba(245,197,24,.72); }
-.ja-dwg .d-scale { stroke: rgba(229,226,220,.5); }
-.ja-dwg .d-hatch { stroke: rgba(245,197,24,.17); stroke-width: calc(var(--u) * .7); }
-.ja-dwg .d-light { fill: rgba(245,197,24,.06); stroke: none; }
+.ja-dwg .d-axis { stroke: var(--line); stroke-width: calc(var(--u) * .8); stroke-dasharray: calc(var(--u) * 16) calc(var(--u) * 5) calc(var(--u) * 2) calc(var(--u) * 5); }
+.ja-dwg .d-poche { fill: color-mix(in srgb, var(--gold-text) 8%, transparent); stroke: none; }
+.ja-dwg .d-wall { stroke: color-mix(in srgb, var(--gold-text) 88%, transparent); stroke-width: calc(var(--u) * 1.25); }
+.ja-dwg .d-cut { fill: var(--plaster); stroke: none; }   /* an opening added in the tracer: the plate's own ground over the wall */
+.ja-dwg .d-ctx { stroke: color-mix(in srgb, var(--gold-text) 28%, transparent); }
+.ja-dwg .d-fix, .ja-dwg .d-stair { stroke: color-mix(in srgb, var(--gold-text) 48%, transparent); stroke-width: calc(var(--u) * .85); }
+.ja-dwg .d-over { stroke: color-mix(in srgb, var(--gold-text) 38%, transparent); stroke-width: calc(var(--u) * .85); stroke-dasharray: calc(var(--u) * 5) calc(var(--u) * 3.5); }
+.ja-dwg .d-open { stroke: color-mix(in srgb, var(--gold-text) 55%, transparent); stroke-width: calc(var(--u) * .85); }
+.ja-dwg .d-leaf { stroke: color-mix(in srgb, var(--gold-text) 95%, transparent); stroke-width: calc(var(--u) * 1.5); }
+.ja-dwg .d-glass { stroke: var(--umber); stroke-width: calc(var(--u) * .8); transition: stroke .8s; }
+.ja-dwg .d-arrow { stroke: color-mix(in srgb, var(--gold-text) 80%, transparent); stroke-width: calc(var(--u) * .95); }
+.ja-dwg .d-dim { stroke: color-mix(in srgb, var(--gold-text) 45%, transparent); stroke-width: calc(var(--u) * .8); }
+.ja-dwg .d-bubble, .ja-dwg .d-north { stroke: color-mix(in srgb, var(--gold-text) 72%, transparent); }
+.ja-dwg .d-scale { stroke: var(--smoke); }
+.ja-dwg .d-hatch { stroke: color-mix(in srgb, var(--gold-text) 17%, transparent); stroke-width: calc(var(--u) * .7); }
+.ja-dwg .d-light { fill: color-mix(in srgb, var(--gold-text) 6%, transparent); stroke: none; }
 .ja-dwg defs path, .ja-dwg .d-shade { stroke: none; }
-.ja-dwg text { stroke: none; direction: ltr; unicode-bidi: isolate; fill: rgba(245,197,24,.62); font-family: Montserrat, system-ui, sans-serif; letter-spacing: .08em; }
-.ja-dwg .p-tag { font-size: 1.1em; fill: rgba(245,197,24,.85); }
-.ja-dwg .p-room { font-size: .78em; letter-spacing: .22em; fill: rgba(229,226,220,.66); }
-.ja-dwg .p-note, .ja-dwg .p-dim { font-size: .74em; fill: rgba(245,197,24,.72); }
-.ja-dwg .d-title { font-size: .8em; letter-spacing: .3em; fill: rgba(229,226,220,.42); }
-.ja-dwg .d-sunnote { font-size: .72em; letter-spacing: .2em; fill: rgba(229,226,220,.4); }
+.ja-dwg text { stroke: none; direction: ltr; unicode-bidi: isolate; fill: color-mix(in srgb, var(--gold-text) 62%, transparent); font-family: Montserrat, system-ui, sans-serif; letter-spacing: .08em; }
+.ja-dwg .p-tag { font-size: 1.1em; fill: color-mix(in srgb, var(--gold-text) 85%, transparent); }
+.ja-dwg .p-room { font-size: .78em; letter-spacing: .22em; fill: var(--smoke); }
+.ja-dwg .p-note, .ja-dwg .p-dim { font-size: .74em; fill: color-mix(in srgb, var(--gold-text) 72%, transparent); }
+.ja-dwg .d-title { font-size: .8em; letter-spacing: .3em; fill: var(--smoke); }
+.ja-dwg .d-sunnote { font-size: .72em; letter-spacing: .2em; fill: var(--smoke); }
 [dir="rtl"] .ja-dwg .p-room, [dir="rtl"] .ja-dwg .d-title { letter-spacing: 0; font-family: inherit; font-size: .9em; }
 /* sun and shade on the court (journal-drawing.js), as on the sheet's plan */
 .ja-dwg .d-sun, .ja-dwg .d-sunmark { opacity: 0; transition: opacity 1.2s; }
 .ja-dwg.has-sun .d-sun, .ja-dwg.has-sun .d-sunmark { opacity: 1; }
 .ja-dwg .d-sun.is-still { opacity: .8; }
 .ja-dwg .d-sunlit { transition: transform 2s cubic-bezier(.2,.7,.2,1); }
-.ja-dwg .d-sunray { stroke: rgba(245,197,24,.4); }
-.ja-dwg .d-sundot { fill: rgba(245,197,24,.9); stroke: none; }
+.ja-dwg .d-sunray { stroke: color-mix(in srgb, var(--gold-text) 40%, transparent); }
+.ja-dwg .d-sundot { fill: color-mix(in srgb, var(--gold-text) 90%, transparent); stroke: none; }
 .ja-dwg.is-night .d-sunmark { opacity: 0; }
 .ja-dwg.is-night .d-glass { stroke: rgba(255,214,102,.95); }
 /* drawn line by line as it comes into view: each line one dash as long as itself */
@@ -307,8 +307,8 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
     .ja-dwg .d-sun, .ja-dwg .d-sunmark { display: none; }
     .jg-ill .s-p, .jg-ill .s-a, .jg-ill .s-t, .jg-ill .jg-hlf, .jg-ill .jg-lbl { opacity: 1 !important; animation: none !important; }
     .jg-ill .s-w, .jg-ill .s-c, .jg-ill .s-g, .jg-ill .s-a { stroke: #777; }
-    .jg-ill .s-cut { fill: #fff; }
-    .jg-ill .jg-lbl text { fill: #111; }
+    .jg-ill .s-cut { fill: var(--walnut); }
+    .jg-ill .jg-lbl text { fill: var(--limestone); }
     .jg-quiz { display: none !important; }
     .ja-dwg, .ja-dwg .d-wall, .ja-dwg .d-leaf, .ja-dwg .d-open, .ja-dwg .d-fix, .ja-dwg .d-stair, .ja-dwg .d-arrow,
     .ja-dwg .d-dim, .ja-dwg .d-bubble, .ja-dwg .d-north, .ja-dwg .d-scale { stroke: #1a1a1a; }
@@ -316,11 +316,11 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
     .ja-dwg .d-glass { stroke: #777; }
     .ja-dwg .d-ctx, .ja-dwg .d-axis { stroke: #aaa; }
     .ja-dwg .d-hatch { stroke: #bbb; }
-    .ja-dwg .d-poche { fill: #000; fill-opacity: .14; }   /* #dcdcdc on paper, but a site plan's buildings show through the Citadel's */
+    .ja-dwg .d-poche { fill: var(--plaster); fill-opacity: .14; }   /* #dcdcdc on paper, but a site plan's buildings show through the Citadel's */
     .ja-dwg .d-light { fill: none; }
-    .ja-dwg .d-cut { fill: #fff; }
-    .ja-dwg text, .ja-dwg .p-tag, .ja-dwg .p-room, .ja-dwg .p-note, .ja-dwg .p-dim, .ja-dwg .d-title { fill: #222; }
-    .ja-type .t-cut { fill: #fff; }
+    .ja-dwg .d-cut { fill: var(--walnut); }
+    .ja-dwg text, .ja-dwg .p-tag, .ja-dwg .p-room, .ja-dwg .p-note, .ja-dwg .p-dim, .ja-dwg .d-title { fill: var(--limestone); }
+    .ja-type .t-cut { fill: var(--walnut); }
     .ja-type .t-pave { stroke: #e2e2e2; }
 
     /* "Print the plates" (journal-drawing.js sets html.ja-printing): the plates alone, one to an A3 sheet,

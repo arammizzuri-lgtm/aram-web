@@ -8,7 +8,7 @@
     $description = \Illuminate\Support\Str::limit(bival('partners_intro'), 160);
     $together = fn (Partner $p) => $p->projects->filter(fn ($pr) => $pr->hasPage())->values();
     // the showrooms map: only partners with a pin, and only when there is one
-    $tiles = carto_tiles('dark_all');
+    $tiles = carto_tiles('light_all');
     $mapPins = $tiles ? $partners->filter(fn ($p) => $p->lat !== null)->map(fn ($p) => [
         'id' => $p->anchor(), 'lat' => $p->lat, 'lng' => $p->lng, 'name' => $p->name,
         'trade' => Partner::categoryName($p->category), 'address' => $p->address(), 'logo' => $p->logoUrl(),
@@ -27,7 +27,7 @@
 <head>
     @include('partials.page-head', ['path' => '/partners', 'css' => 'partners.css'])
 </head>
-<body class="pp pp--partners">
+<body class="pp pp--lite pp--partners">
     @include('partials.page-top', ['otherUrl' => null])
 
     <main>

@@ -35,7 +35,7 @@
     <link rel="stylesheet" href="{{ asset('not-found.css') }}?v={{ filemtime(public_path('not-found.css')) }}">
     @include('partials.kurdish-font')
 </head>
-<body class="pp pp--not-found">
+<body class="pp pp--lite pp--not-found">
 
     {{-- the language links lead home in each language: the same missing page
          in another language would only be another dead end --}}

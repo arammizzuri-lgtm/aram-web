@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="{{ asset('cards.css') }}?v={{ filemtime(public_path('cards.css')) }}">
     @include('partials.kurdish-font')
 </head>
-<body class="pp pp--card">
+<body class="pp pp--lite pp--card">
 
     @include('partials.page-top', ['otherUrl' => site_url('/card', $other).($preview ? '?greeting='.$greeting->id : '')])
 

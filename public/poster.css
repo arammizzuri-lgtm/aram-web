@@ -8,7 +8,7 @@
 
 .po { max-width: var(--wide); margin: 0 auto; padding: clamp(112px, 15vh, 156px) var(--gutter) clamp(64px, 10vh, 112px); }
 .po-head { max-width: 860px; }
-.po-head__title { margin-top: 18px; font-size: clamp(34px, 4.6vw, 64px); font-weight: 200; line-height: 1.05; letter-spacing: -.03em; color: #fff; }
+.po-head__title { margin-top: 18px; font-size: clamp(34px, 4.6vw, 64px); font-weight: 200; line-height: 1.05; letter-spacing: -.03em; color: var(--walnut); }
 [dir="rtl"] .po-head__title { letter-spacing: 0; line-height: 1.4; font-weight: 400; }
 .po-head__lead { margin-top: 20px; font-size: 17px; font-weight: 300; line-height: 1.75; color: var(--text); }
 [dir="rtl"] .po-head__lead { font-size: 18px; line-height: 2; }
@@ -33,7 +33,7 @@
 .po-grat { fill: none; stroke: #ddd5c4; stroke-width: .2; }
 .po-grat__label { font-size: 2.3px; fill: #a39a87; letter-spacing: .1px; }
 .po-land { fill: #ebe3cf; }
-.po-edge { fill: none; stroke: var(--gold); stroke-width: .6; stroke-linejoin: round; }
+.po-edge { fill: none; stroke: var(--gold-text); stroke-width: .6; stroke-linejoin: round; }
 .po-lake { fill: #cfdbe1; stroke: #7d97a6; stroke-width: .25; }
 .po-river { fill: none; stroke: #7d97a6; stroke-width: .45; stroke-linejoin: round; stroke-linecap: round; }
 .po-water { font-size: 3px; font-style: italic; fill: #56768a; letter-spacing: .15px; }
@@ -49,13 +49,13 @@
 
 /* the side: title, the numbered list by era, the studio and the code */
 .po-side { display: flex; flex-direction: column; min-height: 0; gap: calc(6 * var(--mm)); }
-.po-title__label { font-size: calc(2.6 * var(--mm)); letter-spacing: .22em; text-transform: uppercase; color: var(--gold); }
+.po-title__label { font-size: calc(2.6 * var(--mm)); letter-spacing: .22em; text-transform: uppercase; color: var(--gold-text); }
 .po-title__name { margin-top: calc(2 * var(--mm)); font-size: calc(10.5 * var(--mm)); font-weight: 200; line-height: 1.05; letter-spacing: -.02em; color: var(--ink); }
 .po-title__sub { margin-top: calc(2.5 * var(--mm)); font-size: calc(3.2 * var(--mm)); font-weight: 300; line-height: 1.45; color: var(--soft); }
 [dir="rtl"] .po-title__label { letter-spacing: 0; font-size: calc(3 * var(--mm)); }
 [dir="rtl"] .po-title__name { letter-spacing: 0; font-weight: 400; line-height: 1.35; font-size: calc(9 * var(--mm)); }
 .po-legend { flex: 1; min-height: 0; display: grid; align-content: start; gap: calc(4.6 * var(--mm)); padding-top: calc(4 * var(--mm)); border-top: calc(.3 * var(--mm)) solid var(--ink); }
-.po-era__name { font-size: calc(2.7 * var(--mm)); font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); margin-bottom: calc(1.4 * var(--mm)); }
+.po-era__name { font-size: calc(2.7 * var(--mm)); font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-text); margin-bottom: calc(1.4 * var(--mm)); }
 [dir="rtl"] .po-era__name { letter-spacing: 0; font-size: calc(2.9 * var(--mm)); }
 .po-era ol { list-style: none; display: grid; gap: calc(2.2 * var(--mm)); }
 .po-era li { display: grid; grid-template-columns: calc(6.4 * var(--mm)) minmax(0, 1fr); gap: calc(2.4 * var(--mm)); align-items: start; }
@@ -68,7 +68,7 @@
 .po-foot__qr svg { display: block; width: 100%; height: auto; }
 .po-foot__qr path { fill: var(--ink); }
 .po-foot__brand { font-size: calc(3 * var(--mm)); font-weight: 500; letter-spacing: .2em; text-transform: uppercase; }
-.po-foot__url { margin-top: calc(1 * var(--mm)); font-size: calc(2.8 * var(--mm)); color: var(--gold); }
+.po-foot__url { margin-top: calc(1 * var(--mm)); font-size: calc(2.8 * var(--mm)); color: var(--gold-text); }
 .po-foot__src { margin-top: calc(2 * var(--mm)); font-size: calc(2.1 * var(--mm)); line-height: 1.45; color: var(--soft); }
 [dir="rtl"] .po-foot__src { font-size: calc(2.3 * var(--mm)); line-height: 1.6; }
 

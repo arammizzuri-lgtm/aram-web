@@ -73,7 +73,7 @@
     <link rel="stylesheet" href="{{ asset('projects.css') }}?v={{ filemtime(public_path('projects.css')) }}">
     @include('partials.kurdish-font')
 </head>
-<body class="pp pp--projects">
+<body class="pp pp--lite pp--projects">
 
     @include('partials.page-top', ['otherUrl' => $with([], $other)])
 

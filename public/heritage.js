@@ -402,10 +402,12 @@
         // scrolling the page should scroll the page
         dragging: !(single && L.Browser.mobile), tap: false, minZoom: 4, maxZoom: 16,
     });
-    L.tileLayer(el.dataset.tiles, {
+    // light tiles, or the dark ones when the visitor chose Dark; brand.js swaps them on a toggle
+    const tl = L.tileLayer(document.documentElement.dataset.theme === 'dark' ? el.dataset.tiles.replace('/light_', '/dark_') : el.dataset.tiles, {
         subdomains: 'abcd', maxZoom: 19, opacity: 0.92,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
     }).addTo(map);
+    (window.__cartoLayers = window.__cartoLayers || []).push(tl);
 
     const markers = pins.map((p, i) => {
         const icon = L.divIcon({

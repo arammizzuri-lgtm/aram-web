@@ -11,7 +11,7 @@
     inset-inline-end: 20px;
     display: inline-flex; align-items: center; gap: 0;
     height: 56px; min-width: 56px; padding: 0 16px; border-radius: 100px;
-    background: #25D366; color: #fff; text-decoration: none;
+    background: #25D366; color: var(--walnut); text-decoration: none;
     box-shadow: 0 10px 30px rgba(37,211,102,.32), 0 2px 8px rgba(0,0,0,.35);
     opacity: 0; transform: translateY(16px) scale(.9);
     transition: opacity .45s, transform .45s cubic-bezier(.16,1,.3,1), gap .35s, box-shadow .3s;
@@ -80,9 +80,9 @@
 .pgc:hover .dim i, .px-sheet__link:hover .dim i, .px-sheet__link:focus-visible .dim i { transform: none; }
 .pgc:hover .dim b, .px-sheet__link:hover .dim b, .px-sheet__link:focus-visible .dim b { opacity: 1; transform: none; }
 
-.pgc .dim { left: 22px; right: 22px; bottom: calc(100% + 14px); color: rgba(255,255,255,.92); filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
+.pgc .dim { left: 22px; right: 22px; bottom: calc(100% + 14px); color: var(--umber); filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
 /* on a sheet, across the top of its picture, level with the heart; the status pill there steps aside */
-.px-sheet .dim { top: 29px; left: 22px; right: 70px; color: rgba(255,255,255,.92); filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
+.px-sheet .dim { top: 29px; left: 22px; right: 70px; color: var(--umber); filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
 [dir="rtl"] .px-sheet .dim { left: 70px; right: 22px; }   /* physical sides: the line itself is dir=ltr */
 .px-sheet__status { transition: opacity .3s; }
 .px-sheet__link:hover .px-sheet__status, .px-sheet__link:focus-visible .px-sheet__status { opacity: 0; }

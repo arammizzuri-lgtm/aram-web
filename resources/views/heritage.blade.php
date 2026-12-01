@@ -6,7 +6,7 @@
     $brand = trim(explode('|', bival('seo_title'))[0]);
     $title = bival('landmarks_label').' — '.bival('landmarks_title').' | '.$brand;
     $description = \Illuminate\Support\Str::limit(bival('landmarks_intro'), 200);
-    $tiles = carto_tiles('dark_nolabels');
+    $tiles = carto_tiles('light_nolabels');
     $digits = fn (string|int $s) => Landmark::digits($s);
     $num = fn (int $i) => $digits(str_pad((string) $i, 2, '0', STR_PAD_LEFT));
 
@@ -92,7 +92,7 @@
         <link rel="stylesheet" href="{{ asset('vendor/leaflet.css') }}?v={{ filemtime(public_path('vendor/leaflet.css')) }}">
     @endif
 </head>
-<body class="pp pp--heritage">
+<body class="pp pp--lite pp--heritage">
     @include('partials.page-top', ['otherUrl' => null])
 
     <main>

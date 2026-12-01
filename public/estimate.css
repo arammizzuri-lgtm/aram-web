@@ -159,7 +159,7 @@
     /* a halo of the panel's colour, so a word stays legible over the lines it crosses */
     paint-order: stroke; stroke: var(--plaster); stroke-width: 4px; stroke-linejoin: round;
 }
-.es-house .h-label--big { fill: var(--gold); font-size: 15px; letter-spacing: .04em; }
+.es-house .h-label--big { fill: var(--gold-text); font-size: 15px; letter-spacing: .04em; }
 .es-house .h-label--hint { fill: var(--smoke); font-size: 13px; letter-spacing: 0; }
 [dir="rtl"] .es-house .h-label { letter-spacing: 0; font-size: 12px; }
 [dir="rtl"] .es-house .h-label--big { font-size: 16px; }

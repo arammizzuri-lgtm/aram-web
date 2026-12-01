@@ -148,7 +148,7 @@
     @include('partials.page-head', ['path' => $path, 'css' => 'journal.css', 'type' => 'article'])
     <link rel="stylesheet" href="{{ asset('journal-essay.css') }}?v={{ filemtime(public_path('journal-essay.css')) }}">
 </head>
-<body class="pp pp--journal">
+<body class="pp pp--lite pp--journal">
     @include('partials.page-top', ['otherUrl' => null])
 
     <main class="ja jg">

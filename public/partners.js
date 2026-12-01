@@ -88,10 +88,12 @@
     function buildMap() {
         const pins = JSON.parse(mapEl.dataset.pins || '[]');
         map = L.map(mapEl, { scrollWheelZoom: false, zoomControl: true });
-        L.tileLayer(mapEl.dataset.tiles, {
+        // light tiles, or the dark ones when the visitor chose Dark; brand.js swaps them on a toggle
+        const tl = L.tileLayer(document.documentElement.dataset.theme === 'dark' ? mapEl.dataset.tiles.replace('/light_', '/dark_') : mapEl.dataset.tiles, {
             subdomains: 'abcd', maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
         }).addTo(map);
+        (window.__cartoLayers = window.__cartoLayers || []).push(tl);
 
         const points = pins.map(p => {
             const icon = L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9], html: '<span class="pt-pin"></span>' });

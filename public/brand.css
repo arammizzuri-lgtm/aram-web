@@ -16,11 +16,18 @@
     --b-pad: 128px; --b-gut: 64px;
     --ease-b: cubic-bezier(.16,1,.3,1);
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+/* what stays dark in either theme (a photo's lightbox, a 3D or video frame) keeps the Dark tokens */
+.pp-lightbox, .pp-compare__frame, .pp-embed__frame, .pp-notes, .lm-hero--cinematic, [data-always-dark] {
     --plaster: #0B0B0C; --limestone: #151517; --mortar: #24221F;
     --walnut: #F2EFE8; --umber: #D9D5CC; --smoke: #9A968E;
     --gold-text: #E8B834; --line: rgba(242,239,232,.14);
     color-scheme: dark;
+}
+/* …and the older pages' own names for the colours, worked out again from those */
+.pp-lightbox, .pp-compare__frame, .pp-embed__frame, .pp-notes, .lm-hero--cinematic, [data-always-dark] {
+    --text: var(--umber); --muted: var(--smoke); --faint: var(--smoke); --ink: var(--walnut);
+    --panel: var(--limestone); --black: var(--plaster); --gold: var(--gold-text);
 }
 @media (max-width: 1199px) { :root { --b-pad: 96px; --b-gut: 48px; } }
 @media (max-width: 899px)  { :root { --b-pad: 64px; --b-gut: 32px; } }
@@ -504,7 +511,7 @@ body.pp--lite { background: var(--plaster); color: var(--umber); }
 .pp--lite main {
     --text: var(--umber); --muted: var(--smoke); --faint: var(--smoke);
     --panel: var(--limestone); --black: var(--plaster);
-    --gold: var(--gold-text); --done: var(--ok);
+    --done: var(--ok);
     color: var(--text);
 }
 .pp--lite main :focus-visible { outline-color: var(--walnut); }
@@ -530,3 +537,17 @@ body.pp--lite { background: var(--plaster); color: var(--umber); }
 .pp--lite .jr-cover .c-poche { fill: color-mix(in srgb, var(--gold-text) 14%, transparent); }
 .pp--lite .jr-cover .c-title { fill: var(--walnut); }
 .pp--lite .jr-cover .c-code { fill: var(--smoke); }
+/* a client's room keeps the older bar (one way back, the languages, the switch): Plaster too */
+.pp--lite .pp-top, .pp--lite .pp-top.is-solid { background: color-mix(in srgb, var(--plaster) 92%, transparent); box-shadow: 0 1px 0 var(--line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.pp--lite .pp-top .pp-brand, .pp--lite .pp-top__link { color: var(--walnut); }
+.pp--lite .pp-top__link { border-color: var(--line); }
+.pp--lite .pp-top .bn__theme { color: var(--walnut); }
+.pp-top .pp-brand__lockup--light { display: none; }
+:root[data-theme="dark"] .pp-top .pp-brand__lockup--light { display: block; }
+:root[data-theme="dark"] .pp-top .pp-brand__lockup--ink { display: none; }
+.pp--lite .pp-top__link { background: none; }
+.pp--lite .pp-top .lsw { background: none; border-color: var(--line); color: var(--walnut); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pp--lite .pp-top .lsw__item { color: inherit; opacity: .65; }
+.pp--lite .pp-top .lsw__item.is-on { opacity: 1; color: inherit; background: color-mix(in srgb, currentColor 14%, transparent); }
+.pp--lite .pp-top .bn__theme { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: none; }
+.rv-theme { position: absolute; top: 24px; inset-inline-end: 24px; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--walnut); }

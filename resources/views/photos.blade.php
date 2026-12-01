@@ -48,7 +48,7 @@
     <link rel="stylesheet" href="{{ asset('photos.css') }}?v={{ filemtime(public_path('photos.css')) }}">
     @include('partials.kurdish-font')
 </head>
-<body class="pp pp--photos">
+<body class="pp pp--lite pp--photos">
 
     @include('partials.page-top', ['otherUrl' => $with($room, $other)])
 
