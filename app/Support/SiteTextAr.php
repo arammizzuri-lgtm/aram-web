@@ -123,6 +123,8 @@ class SiteTextAr
             'pg_all'             => 'جميع المشاريع',
             'pg_show_all'        => 'اعرض المشاريع كلها',
             'pg_empty'           => 'لا توجد مشاريع تطابق اختيارك.',
+            'pg_search'          => 'ابحث في المشاريع',
+            'pg_try'             => 'جرّب',
 
             // Services
             'services_label'    => 'ماذا نقدّم',

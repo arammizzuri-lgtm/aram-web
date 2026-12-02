@@ -135,6 +135,8 @@ class SiteText
                 'pg_all'             => ['Link to the projects page (beside the title)', 'All projects', 'هەموو پرۆژەکان'],
                 'pg_show_all'        => ['Homepage — the button under the cards (no number: the map above counts map-only projects too; {n} still works)', 'Show all projects', 'هەموو پرۆژەکان ببینە'],
                 'pg_empty'           => ['Empty state', 'No projects match your criteria.', 'هیچ پرۆژەیەک لەگەڵ داواکارییەکەت ناگونجێت.'],
+                'pg_search'          => ['Search box (for screen readers)', 'Search projects', 'گەڕان لە پرۆژەکان'],
+                'pg_try'             => ['Search box — the word before the changing example', 'Try', 'بگەڕێ بۆ'],
             ],
 
             'Services' => [
