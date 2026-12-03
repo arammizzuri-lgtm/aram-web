@@ -162,16 +162,11 @@ class PortfolioController extends Controller
         // Total area = sum of each project's numeric area (strip "m²", commas…).
         $area = (int) $projects->sum(fn (Project $p) => (int) preg_replace('/\D/', '', (string) $p->area));
 
-        $short = $area >= 1_000_000
-            ? rtrim(rtrim(number_format($area / 1_000_000, 1), '0'), '.').'M'
-            : round($area / 1000).'K';
-
         return [
             'projects' => $projects->count(),
             'cities' => $projects->map($city)->filter()->unique()->count(),
             'countries' => $projects->map($country)->filter()->unique()->count(),
             'area' => $area,
-            'area_short' => $short,
         ];
     }
 }

@@ -104,15 +104,12 @@
             <button class="map-zoom-btn" id="mapZoomOut" aria-label="Zoom out">−</button>
         </div>
 
-        <!-- Bottom stat bar -->
+        <!-- The figures: four panes of glass over the foot of the map -->
         <div class="proj-map__stats">
-            <div class="map-stat"><span class="map-stat__val">{{ $stats['projects'] }}</span><span class="map-stat__lbl" {!! bitext('stat_projects') !!}>{{ bival('stat_projects') }}</span></div>
-            <div class="map-stat__div"></div>
-            <div class="map-stat"><span class="map-stat__val">{{ $stats['cities'] }}</span><span class="map-stat__lbl" {!! bitext('stat_cities') !!}>{{ bival('stat_cities') }}</span></div>
-            <div class="map-stat__div"></div>
-            <div class="map-stat"><span class="map-stat__val">{{ $stats['area_short'] }}</span><span class="map-stat__lbl" {!! bitext('stat_area') !!}>{{ bival('stat_area') }}</span></div>
-            <div class="map-stat__div"></div>
-            <div class="map-stat"><span class="map-stat__val">{{ $stats['countries'] }}</span><span class="map-stat__lbl" {!! bitext('stat_countries') !!}>{{ bival('stat_countries') }}</span></div>
+            <div class="map-stat"><code class="map-stat__code">01</code><span class="map-stat__val">{{ $stats['projects'] }}</span><span class="map-stat__lbl" {!! bitext('stat_projects') !!}>{{ bival('stat_projects') }}</span></div>
+            <div class="map-stat"><code class="map-stat__code">02</code><span class="map-stat__val">{{ $stats['cities'] }}</span><span class="map-stat__lbl" {!! bitext('stat_cities') !!}>{{ bival('stat_cities') }}</span></div>
+            <div class="map-stat"><code class="map-stat__code">03</code><span class="map-stat__val">{{ number_format($stats['area']) }}</span><span class="map-stat__lbl" {!! bitext('stat_area') !!}>{{ bival('stat_area') }}</span></div>
+            <div class="map-stat"><code class="map-stat__code">04</code><span class="map-stat__val">{{ $stats['countries'] }}</span><span class="map-stat__lbl" {!! bitext('stat_countries') !!}>{{ bival('stat_countries') }}</span></div>
         </div>
 
     </section>

@@ -3316,7 +3316,7 @@ html:not([data-theme="dark"]) .clients-modal__tile .client-logo__mark--img { fil
 /* "Watch the studio grow": the button, the year counter and the line of
    years, at the foot of the map above its stat bar (map-growth.js) */
 .map-grow {
-    position: absolute; left: 48px; bottom: 92px; z-index: 11;
+    position: absolute; left: 48px; bottom: 134px; z-index: 11;
     display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
     width: min(420px, calc(100% - 140px));
     pointer-events: none;                 /* the map stays the map, around the button */
@@ -3400,27 +3400,41 @@ html:not([data-theme="dark"]) .clients-modal__tile .client-logo__mark--img { fil
     .gc-band__btn { width: 100%; justify-content: center; }
 }
 
-/* Bottom stat bar */
+/* The figures: four panes of the Index's glass over the foot of the map
+   (brand 2026, design 02 of design-proposal/map-stats.html). Plaster glass
+   and Walnut words; smoked Night glass and Plaster words in Dark. */
 .proj-map__stats {
-    position: absolute; bottom: 0; left: 0; right: 0;
-    z-index: 10; height: 62px;
-    display: flex; align-items: center; justify-content: center;
-    background: rgba(6,6,6,.92); border-top: 1px solid rgba(245,197,24,.07);
-    backdrop-filter: blur(12px); pointer-events: none;
+    --ms-glass: rgba(242,238,230,.55); --ms-edge: rgba(255,255,255,.65); --ms-ink: #221E1A; --ms-sub: #4A443D;
+    --ms-shadow: 0 18px 50px rgba(29,26,23,.18);
+    position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 10;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+    pointer-events: none;
+}
+html[data-theme="dark"] .proj-map__stats {
+    --ms-glass: rgba(22,20,18,.5); --ms-edge: rgba(255,255,255,.14); --ms-ink: #F2EFE8; --ms-sub: #D9D5CC;
+    --ms-shadow: 0 18px 50px rgba(0,0,0,.45);
 }
 .map-stat {
-    display: flex; flex-direction: column; align-items: center;
-    padding: 0 44px; gap: 3px;
+    position: relative; min-width: 0;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+    padding: 32px 16px 14px; border-radius: 18px;
+    background: var(--ms-glass); border: 1px solid var(--ms-edge);
+    box-shadow: var(--ms-shadow), inset 0 1px 0 rgba(255,255,255,.35);
+    -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+    pointer-events: auto;
+    transition: transform .35s cubic-bezier(.16,1,.3,1), box-shadow .3s;
 }
-.map-stat__val {
-    font-size: 18px; font-weight: 300; color: var(--gold);
-    letter-spacing: .04em; line-height: 1;
+.map-stat:hover { transform: translateY(-3px); box-shadow: var(--ms-shadow), inset 0 0 0 1.5px #E8B834; }
+.map-stat__code { position: absolute; top: 12px; inset-inline-start: 16px; font: 500 11px/1 'Montserrat', sans-serif; letter-spacing: .08em; color: var(--ms-sub); }
+.b-home .map-stat__val {
+    font: 400 46px/.9 'Bebas Neue', sans-serif; letter-spacing: .01em; color: var(--ms-ink);
+    font-variant-numeric: tabular-nums; white-space: nowrap; unicode-bidi: isolate;
 }
-.map-stat__lbl {
-    font-size: 8px; letter-spacing: .24em; text-transform: uppercase;
-    color: rgba(255,255,255,.5);
+.b-home .map-stat__lbl { text-align: end; color: var(--ms-sub); }
+@media (prefers-reduced-transparency: reduce) {
+    .proj-map__stats { --ms-glass: #F2EEE6; }
+    html[data-theme="dark"] .proj-map__stats { --ms-glass: #1D1A17; }
 }
-.map-stat__div { width: 1px; height: 26px; background: rgba(255,255,255,.07); flex-shrink: 0; }
 
 /* Override Leaflet attribution for dark theme */
 .leaflet-control-attribution {
@@ -3613,7 +3627,7 @@ html:not([data-theme="dark"]) .clients-modal__tile .client-logo__mark--img { fil
 /* Zoom controls */
 .proj-map__zoom {
     position: absolute;
-    bottom: 82px; right: 24px;
+    bottom: 134px; right: 24px;
     z-index: 10;
     display: flex; flex-direction: column;
     gap: 1px;
@@ -3640,12 +3654,15 @@ html:not([data-theme="dark"]) .clients-modal__tile .client-logo__mark--img { fil
 @media (max-width: 768px) {
     .proj-map { height: 72vh; }
     .proj-map__label { top: 24px; left: 20px; }
-    .map-grow { left: 20px; bottom: 80px; width: calc(100% - 90px); }
+    .map-grow { left: 20px; bottom: 96px; width: calc(100% - 90px); }
     [dir="rtl"] .map-grow { left: auto; right: 70px; }
     .map-grow__line li span { font-size: 8px; letter-spacing: 0; }
-    .map-stat { padding: 0 18px; }
-    .map-stat__val { font-size: 15px; }
-    .map-card { width: calc(100vw - 32px); left: 16px !important; top: auto !important; bottom: 76px; }
+    .proj-map__stats { left: 8px; right: 8px; bottom: 8px; gap: 6px; }
+    .map-stat { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; padding: 10px 10px 9px; border-radius: 12px; }
+    .map-stat__code { display: none; }
+    .b-home .map-stat__lbl { text-align: start; letter-spacing: .04em; line-height: 1.25; }
+    .b-home .map-stat__val { font-size: 26px; }
+    .map-card { width: calc(100vw - 32px); left: 16px !important; top: auto !important; bottom: 96px; }
     .map-card::before { display: none; }
 }
 @supports (height: 72svh) {
@@ -3658,14 +3675,12 @@ html:not([data-theme="dark"]) .clients-modal__tile .client-logo__mark--img { fil
    GPU pays exactly the same per-frame costs a phone's does. Pointer type is the
    honest test — it catches every iPad and iPhone and leaves desktop untouched. */
 @media (hover: none), (pointer: coarse) {
-    /* The stat bar sits over the moving map, so its backdrop-blur re-samples and
-       re-blurs the map every frame of a pan or pinch. The bar is already 92%
-       opaque, so dropping the blur is invisible. */
-    .proj-map__stats {
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        background: rgba(6,6,6,.96);
-    }
+    /* The figures' panes sit over the moving map, so their backdrop-blur would
+       re-sample and re-blur the map every frame of a pan or pinch: here the
+       glass is near-solid instead, with no blur. */
+    .map-stat { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .proj-map__stats { --ms-glass: rgba(242,238,230,.92); }
+    html[data-theme="dark"] .proj-map__stats { --ms-glass: rgba(22,20,18,.92); }
 
     /* Same story for the project card — 22px of live blur over a map that is
        being pinched is the most expensive thing on the screen. */
