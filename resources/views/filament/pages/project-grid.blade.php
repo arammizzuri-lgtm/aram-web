@@ -14,7 +14,7 @@
 <x-filament-panels::page>
 
     <style>
-        .amg { --amg-cell: 144px; --amg-row: 96px; --amg-gap: 8px; }
+        .amg { --amg-cell: 198px; --amg-row: 132px; --amg-gap: 8px; }
         .amg__words { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .4rem 1.6rem; padding: 1.1rem 1.3rem; }
         .amg__word { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
         .amg__w { font: 400 2rem/.9 'Bebas Neue', sans-serif; letter-spacing: .01em; color: transparent; -webkit-text-stroke: 1px var(--am-ink); }
@@ -35,6 +35,14 @@
         .amg__key i.is-L::before { width: 16px; height: 12px; border-color: var(--am-gold); }
         .amg__key i.is-W::before { width: 16px; }
         .amg__actions { display: flex; align-items: center; gap: .5rem; }
+        .amg__mode { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--am-glass-2); box-shadow: inset 0 0 0 1px var(--am-edge); }
+        .amg__mode button { font: 600 12px/1 'Montserrat', sans-serif; padding: .55rem .85rem; border-radius: 9px; color: var(--am-sub); background: none; border: 0; cursor: pointer; }
+        .amg__mode button.is-on { background: var(--am-gold); color: #1D1A17; }
+        .amg.is-frame .amg__t { cursor: move; }
+        .amg.is-frame .amg__t:hover { transform: none; }
+        .amg.is-frame :is(.amg__tools, .amg__mvs, .amg__scrim, .amg__body) { display: none; }
+        .amg.is-frame .amg__img { transition: none; }
+        .amg__aim { position: absolute; z-index: 3; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4), inset 0 0 0 4px rgba(232,184,52,.9); pointer-events: none; }
         .amg__dirty { font-size: 12px; font-weight: 600; color: var(--am-gold); padding: .3rem .7rem; border-radius: 99px; background: rgba(232,184,52,.12); border: 1px solid rgba(232,184,52,.35); white-space: nowrap; }
 
         /* the rows: as .bp__g on the homepage, at a smaller scale */
@@ -87,7 +95,7 @@
         .amg__off-why { font-size: 11px; color: var(--am-sub); }
     </style>
 
-    <div class="amg" wire:ignore x-data="projectGrid(@js($tiles), @js(\App\Filament\Pages\ProjectGrid::RHYTHM))">
+    <div class="amg" :class="framing ? 'is-frame' : ''" wire:ignore x-data="projectGrid(@js($tiles), @js(\App\Filament\Pages\ProjectGrid::RHYTHM))">
 
         {{-- the words above the rows --}}
         <div class="amg__words am-pane">
@@ -108,8 +116,13 @@
                 <b>A</b> Auto (its place on the rows decides), <b>S</b> small, <b>W</b> wide, <b>L</b> large
                 <span class="amg__key"><i>small</i><i class="is-W">wide</i><i class="is-L">large</i></span>.
                 <b>⇤ ⇥</b> send a tile to the start or the end. The size also shapes its tile on the /projects page.
+                In <b>Frame photos</b>, drag a photo up, down or sideways inside its tile to choose the part that shows (the same focus the project's cover picker sets, used everywhere the cover is cropped).
             </p>
             <div class="amg__actions">
+                <div class="amg__mode" role="group" aria-label="What a drag does">
+                    <button type="button" :class="framing ? '' : 'is-on'" :aria-pressed="!framing" @click="framing = false">Arrange tiles</button>
+                    <button type="button" :class="framing ? 'is-on' : ''" :aria-pressed="framing" @click="framing = true">Frame photos</button>
+                </div>
                 <span class="amg__dirty" x-show="dirty" x-cloak>Not saved</span>
                 <x-filament::button color="gray" x-on:click="reset()" x-bind:disabled="!dirty">Reset</x-filament::button>
                 <x-filament::button x-on:click="save()" x-bind:disabled="!dirty || saving">
@@ -123,13 +136,15 @@
                 <template x-for="(tile, index) in tiles" :key="tile.id">
                     <article class="amg__t"
                              :class="['amg__t--' + size(index, tile), tile.size !== 'default' ? 'is-set' : '', dragIndex === index ? 'is-dragging' : '']"
-                             draggable="true"
+                             :draggable="!framing"
+                             @pointerdown="pan(tile, $event)"
                              :title="tile.name + (tile.meta ? ' · ' + tile.meta : '')"
                              @dragstart="start(index, $event)"
                              @dragover.prevent="over(index)"
                              @dragend="end()"
                              @drop.prevent="end()">
-                        <img class="amg__img" :src="tile.cover" :style="'object-position:' + tile.position" alt="" draggable="false">
+                        <img class="amg__img" :src="tile.cover" :style="'object-position:' + tile.x + '% ' + tile.y + '%'" alt="" draggable="false">
+                        <span class="amg__aim" x-show="framing" :style="'left:' + tile.x + '%;top:' + tile.y + '%'"></span>
                         <div class="amg__scrim"></div>
                         <div class="amg__pos" x-text="index + 1"></div>
                         <div class="amg__body">
@@ -153,7 +168,7 @@
                 </template>
                 <template x-for="(tile, n) in tiles.slice(0, 4)" :key="'c' + tile.id">
                     <article class="amg__t is-copy" :class="'amg__t--' + size(tiles.length + n, tile)" aria-hidden="true">
-                        <img class="amg__img" :src="tile.cover" :style="'object-position:' + tile.position" alt="">
+                        <img class="amg__img" :src="tile.cover" :style="'object-position:' + tile.x + '% ' + tile.y + '%'" alt="">
                     </article>
                 </template>
                 <template x-if="tiles.length === 0">
@@ -203,6 +218,32 @@
                 // a chosen size wins; Auto follows the rhythm, which runs on past the end as the homepage repeats short lists
                 size(n, tile) { return { small: 'S', wide: 'W', large: 'L' }[tile.size] || rhythm[n % rhythm.length]; },
 
+                framing: false,
+
+                // Frame photos: dragging the photo moves the part of it that shows. A
+                // pixel of drag moves it a pixel, so the spot under the pointer stays put.
+                pan(tile, event) {
+                    if (!this.framing || event.button !== 0) return;
+                    const box = event.currentTarget, img = box.querySelector('.amg__img');
+                    if (!img.naturalWidth) return;
+                    event.preventDefault();
+                    const w = box.clientWidth, h = box.clientHeight;
+                    const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+                    const spareX = img.naturalWidth * k - w, spareY = img.naturalHeight * k - h;
+                    const from = { px: event.clientX, py: event.clientY, x: tile.x, y: tile.y };
+                    const clamp = v => Math.round(Math.max(0, Math.min(100, v)));
+                    box.setPointerCapture(event.pointerId);
+                    const move = e => {
+                        if (spareX > 1) tile.x = clamp(from.x - (e.clientX - from.px) / spareX * 100);
+                        if (spareY > 1) tile.y = clamp(from.y - (e.clientY - from.py) / spareY * 100);
+                        if (tile.x !== from.x || tile.y !== from.y) this.dirty = true;
+                    };
+                    const up = () => { box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up); };
+                    box.addEventListener('pointermove', move);
+                    box.addEventListener('pointerup', up);
+                    box.addEventListener('pointercancel', up);
+                },
+
                 setSize(tile, size) {
                     if (tile.size === size) return;
                     tile.size = size;
@@ -242,7 +283,7 @@
                 async save() {
                     this.saving = true;
                     try {
-                        await this.$wire.saveLayout(this.tiles.map(t => ({ id: t.id, size: t.size })));
+                        await this.$wire.saveLayout(this.tiles.map(t => ({ id: t.id, size: t.size, x: t.x, y: t.y })));
                         this.saved = JSON.parse(JSON.stringify(this.tiles));
                         this.dirty = false;
                     } finally {

@@ -9,6 +9,7 @@ use App\Models\Project;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
@@ -36,6 +37,9 @@ class ProjectGrid extends Page
     protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
 
     protected static ?int $navigationSort = 2;
+
+    // the rows want the whole width of the screen
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     protected static ?string $navigationLabel = 'Project grid';
 
@@ -88,6 +92,8 @@ class ProjectGrid extends Page
                 'meta' => collect([$project->cityLabel('en'), $project->endYear()])->filter()->implode(' · '),
                 'cover' => $project->coverThumbUrl(),
                 'position' => $project->coverPosition(),
+                'x' => (int) ($project->cover_x ?? 50),
+                'y' => (int) ($project->cover_y ?? 50),
                 'badge' => $project->statusBadge(),
                 'tone' => $project->statusClass(),
                 'editUrl' => ProjectResource::getUrl('edit', ['record' => $project]),
@@ -117,9 +123,9 @@ class ProjectGrid extends Page
     }
 
     /**
-     * Persist a rearranged row and its tile sizes.
+     * Persist a rearranged row, its tile sizes and how each cover is framed.
      *
-     * @param  array<int, array{id: int|string, size?: string}>  $layout  first tile first
+     * @param  array<int, array{id: int|string, size?: string, x?: int, y?: int}>  $layout  first tile first
      */
     public function saveLayout(array $layout): void
     {
@@ -128,7 +134,12 @@ class ProjectGrid extends Page
             $id = (int) ($tile['id'] ?? 0);
             if ($id > 0) {
                 // never trust a size posted from the browser
-                $sizes[$id] = in_array($tile['size'] ?? null, Project::SIZES, true) ? $tile['size'] : 'default';
+                $sizes[$id] = [
+                    'size' => in_array($tile['size'] ?? null, Project::SIZES, true) ? $tile['size'] : 'default',
+                    // the cover's focal point, in % (the same one the project form's cover picker sets)
+                    'cover_x' => max(0, min(100, (int) ($tile['x'] ?? 50))),
+                    'cover_y' => max(0, min(100, (int) ($tile['y'] ?? 50))),
+                ];
             }
         }
 
@@ -138,15 +149,15 @@ class ProjectGrid extends Page
 
         // through the base query, so a rearrange never re-runs every project's save hooks
         Project::applyOrder(array_keys($sizes));
-        foreach ($sizes as $id => $size) {
-            Project::query()->whereKey($id)->toBase()->update(['size' => $size]);
+        foreach ($sizes as $id => $values) {
+            Project::query()->whereKey($id)->toBase()->update($values);
         }
 
         $this->loadGrid();
 
         Notification::make()->success()
             ->title('Grid saved')
-            ->body('The homepage rows now run in this order, at these sizes.')
+            ->body('The homepage rows now run in this order, at these sizes and framings.')
             ->send();
     }
 }
