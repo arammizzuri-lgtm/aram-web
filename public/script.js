@@ -1217,7 +1217,15 @@ function imgVariant(proj, size, i) {
     const strip = document.querySelector('.clients__track-wrap');
     if (strip) strip.addEventListener('click', open);
     if (closeBtn) closeBtn.addEventListener('click', close);
-    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    modal.addEventListener('click', e => { if (e.target === modal || e.target.classList.contains('clients-modal__panel') || e.target.classList.contains('clients-modal__grid')) close(); });
+    // the light that follows the pointer across a tile, as in the Index
+    modal.addEventListener('pointermove', e => {
+        const t = e.target.closest('.clients-modal__tile');
+        if (!t) return;
+        const r = t.getBoundingClientRect();
+        t.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        t.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && modal.classList.contains('open')) close();
     });

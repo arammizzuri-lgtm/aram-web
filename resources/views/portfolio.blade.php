@@ -184,17 +184,24 @@
             </div>
         </div>
 
-        {{-- Liquid-glass roster: opens from any marquee logo and lays out
-             every client & partner at once, so the moving strip is never
-             the only way to read the list. --}}
+        {{-- The roster, in the Index's glass (site-index.css, design E): opens
+             from any marquee logo and lays out every client & partner at
+             once, so the moving strip is never the only way to read the list. --}}
         <div class="clients-modal" id="clientsModal" role="dialog" aria-modal="true" aria-label="All clients and partners">
             <div class="clients-modal__panel">
-                <button class="clients-modal__close" id="clientsModalClose" aria-label="Close">✕</button>
-                <p class="section-label section-label--center" {!! bitext('clients_trusted') !!}>{{ bival('clients_trusted') }}</p>
-                <h3 class="clients-modal__title" {!! bitext('clients_title') !!}>{!! bival('clients_title') !!}</h3>
+                <div class="clients-modal__head">
+                    <p class="clients-modal__label" {!! bitext('clients_trusted') !!}>{{ bival('clients_trusted') }}</p>
+                    <h3 class="clients-modal__title" {!! bitext('clients_title') !!}>{!! bival('clients_title') !!}</h3>
+                    <span class="clients-modal__count">{{ str_pad((string) $clients->count(), 2, '0', STR_PAD_LEFT) }}</span>
+                    <button class="clients-modal__close" id="clientsModalClose" type="button">
+                        <span {!! bitext('nav_close') !!}>{{ bival('nav_close') }}</span>
+                        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"/></svg>
+                    </button>
+                </div>
                 <div class="clients-modal__grid">
                     @foreach ($clients as $c)
                         <div class="clients-modal__tile" style="--i: {{ $loop->index }}">
+                            <span class="clients-modal__code">C-{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                             {!! $clientMark($c) !!}
                             <span class="client-logo__name">{{ $c->name }}</span>
                             <span class="client-logo__sub" dir="auto" data-en="{{ $c->sub_en }}" data-ku="{{ rtl_slot($c->sub_en, $c->sub_ku, $c->sub_ar) }}">{{ bi($c->sub_en, $c->sub_ku, $c->sub_ar) }}</span>

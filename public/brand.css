@@ -688,7 +688,7 @@ body.pp--lite { background: var(--plaster); color: var(--umber); }
 :is(.hr-hero__title, .px-title, .nf-title, .lm-title, .sheet-hero__title, .jr-hero__title, .cr-hero__title, .pt-hero__title, .ph-title, .sv-title,
     .es-title, .jr-post__title, .rm-gate__title,
     .ar-sec__title, .clients__title, .contact__title, .cr-apply__title, .cr-faq__title, .cr-oa__title, .est-band__title, .hr-end__title, .hr-mat__title, .ja-h, .lm-h2, .pp-cta__title, .pt-join__title, .sheet-places__title, .sheet-room__title,
-    .clients-modal__title, .jr-card__title, .jr-pin__title, .px-yours__title, .ar-cta__name, .sheet-next__v, .form-stamp__word, .hr-group__name,
+    .jr-card__title, .jr-pin__title, .px-yours__title, .ar-cta__name, .sheet-next__v, .form-stamp__word, .hr-group__name,
     .bh__title, .b-h2, .b-h3, .heritage__title, .proj-map__title, .svc-ch__name, .process__card-title, .pgc__name, .cr-who__title, .hr-mat__name, .ja-plate__name, .lm-tl__title, .sheet-place__city, .ar-row__role, .hg-door__name,
     .bs__tab, .pj-title__h, .pj-nav__name, .pp-card__name, .jg-term__name, .hr-risk__name, .px-row__name):not(#_) {
   font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .01em;
@@ -697,7 +697,7 @@ body.pp--lite { background: var(--plaster); color: var(--umber); }
 :root:not([dir="rtl"]) :is(.hr-hero__title, .px-title, .nf-title, .lm-title, .sheet-hero__title, .jr-hero__title, .cr-hero__title, .pt-hero__title, .ph-title, .sv-title):not(#_) { font-size: var(--t-display); line-height: .9; }
 :root:not([dir="rtl"]) :is(.es-title, .jr-post__title, .rm-gate__title):not(#_) { font-size: var(--t-h1); line-height: .92; }
 :root:not([dir="rtl"]) :is(.ar-sec__title, .clients__title, .contact__title, .cr-apply__title, .cr-faq__title, .cr-oa__title, .est-band__title, .hr-end__title, .hr-mat__title, .ja-h, .lm-h2, .pp-cta__title, .pt-join__title, .sheet-places__title, .sheet-room__title):not(#_) { font-size: var(--t-h2); line-height: .95; }
-:root:not([dir="rtl"]) :is(.clients-modal__title, .jr-card__title, .jr-pin__title, .px-yours__title, .ar-cta__name, .sheet-next__v, .form-stamp__word, .hr-group__name, .ar-row__role):not(#_) { font-size: var(--t-h3); line-height: 1; }
+:root:not([dir="rtl"]) :is(.jr-card__title, .jr-pin__title, .px-yours__title, .ar-cta__name, .sheet-next__v, .form-stamp__word, .hr-group__name, .ar-row__role):not(#_) { font-size: var(--t-h3); line-height: 1; }
 
 /* Facts: big Bebas numbers */
 :is(.lm-hero__big, .lm-statement__big, .lm-stat__value, .nf-code__n, .process__count-now, .process__ghost, .svc-ch__num, .px-year__label, .px-tb__cell--num b, .px-yours__num b, .ar-strip dt, .ja-count dd):not(#_) {
@@ -729,7 +729,7 @@ body.pp--lite { background: var(--plaster); color: var(--umber); }
 [dir="rtl"] :is(.hr-hero__title, .px-title, .nf-title, .lm-title, .sheet-hero__title, .jr-hero__title, .cr-hero__title, .pt-hero__title, .ph-title, .sv-title,
     .es-title, .jr-post__title, .rm-gate__title,
     .ar-sec__title, .clients__title, .contact__title, .cr-apply__title, .cr-faq__title, .cr-oa__title, .est-band__title, .hr-end__title, .hr-mat__title, .ja-h, .lm-h2, .pp-cta__title, .pt-join__title, .sheet-places__title, .sheet-room__title,
-    .clients-modal__title, .jr-card__title, .jr-pin__title, .px-yours__title, .ar-cta__name, .sheet-next__v, .form-stamp__word, .hr-group__name,
+    .jr-card__title, .jr-pin__title, .px-yours__title, .ar-cta__name, .sheet-next__v, .form-stamp__word, .hr-group__name,
     .bh__title, .b-h2, .b-h3, .heritage__title, .proj-map__title, .svc-ch__name, .process__card-title, .pgc__name, .cr-who__title, .hr-mat__name, .ja-plate__name, .lm-tl__title, .sheet-place__city, .ar-row__role, .hg-door__name,
     .bs__tab, .pj-title__h, .pj-nav__name, .pp-card__name, .jg-term__name, .hr-risk__name, .px-row__name):not(#_) { font-weight: 700; }
 [dir="rtl"] :is(.hr-hero__title, .px-title, .nf-title, .lm-title, .sheet-hero__title, .jr-hero__title, .cr-hero__title, .pt-hero__title, .ph-title, .sv-title, .es-title, .jr-post__title, .rm-gate__title, .ar-sec__title, .clients__title, .contact__title, .cr-apply__title, .cr-faq__title, .cr-oa__title, .est-band__title, .hr-end__title, .hr-mat__title, .ja-h, .lm-h2, .pp-cta__title, .pt-join__title, .sheet-places__title, .sheet-room__title):not(#_) { font-weight: 900; }

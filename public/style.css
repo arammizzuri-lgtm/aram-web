@@ -2455,83 +2455,128 @@ body:has(.proj-overlay.open) .wa-fab { opacity: 0; pointer-events: none; }
 /* a phone shows two logos at once: 140px fades would darken half of each */
 @media (max-width: 768px) { .clients__track-wrap::before, .clients__track-wrap::after { width: 48px; } }
 
-/* ---- Clients modal — the liquid-glass roster ------------ */
+/* ---- Clients modal: the roster in the Index's glass ------
+   Same panes as the Index (site-index.css, design E): the page stays
+   behind, blurred; Plaster glass and Walnut words, or smoked Night glass
+   and Plaster words in Dark. A bar along the top, then every client a
+   tile, numbered C-01 on, lit gold where the pointer is. */
 .clients-modal {
+    --cm-glass: rgba(242,238,230,.42); --cm-glass-strong: rgba(242,238,230,.72);
+    --cm-edge: rgba(255,255,255,.6); --cm-ink: #221E1A; --cm-sub: #4A443D;
+    --cm-gold: #E8B834; --cm-gold-text: #6E4E0C;
+    --cm-shadow: 0 18px 50px rgba(29,26,23,.22);
     position: fixed; inset: 0; z-index: 950;
-    display: flex; align-items: center; justify-content: center;
-    padding: clamp(16px, 4vw, 48px);
-    background: rgba(5,5,5,.72);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    padding: clamp(10px, 1.4vw, 20px);
+    background: rgba(29,26,23,.3);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    color: var(--cm-ink); text-align: start;
+    overflow-y: auto; overscroll-behavior: contain;
     opacity: 0; visibility: hidden;
-    transition: opacity .4s var(--ease-out), visibility 0s .4s;
+    transition: opacity .25s ease, visibility 0s .25s;
 }
-.clients-modal.open { opacity: 1; visibility: visible; transition: opacity .4s var(--ease-out); }
-/* gold aurora behind the glass — gives the panel something to refract */
-.clients-modal::before {
-    content: ''; position: absolute; inset: -15%;
-    background:
-        radial-gradient(38% 32% at 28% 30%, rgba(245,197,24,.15), transparent 70%),
-        radial-gradient(46% 38% at 74% 70%, rgba(245,197,24,.10), transparent 70%);
-    animation: mmAurora 16s ease-in-out infinite alternate;
-    pointer-events: none;
+html[data-theme="dark"] .clients-modal {
+    --cm-glass: rgba(22,20,18,.4); --cm-glass-strong: rgba(22,20,18,.68);
+    --cm-edge: rgba(255,255,255,.14); --cm-ink: #F2EFE8; --cm-sub: #D9D5CC;
+    --cm-gold-text: #E8B834; --cm-shadow: 0 18px 50px rgba(0,0,0,.45);
+    background: rgba(0,0,0,.5);
 }
-.clients-modal__panel {
-    position: relative; z-index: 1;
-    width: min(920px, 100%);
-    max-height: min(86vh, 100%);
-    overflow-y: auto;
-    padding: clamp(28px, 5vw, 52px);
-    border-radius: 26px;
-    background: linear-gradient(165deg, rgba(255,255,255,.10), rgba(255,255,255,.035) 45%, rgba(245,197,24,.06));
-    border: 1px solid rgba(255,255,255,.22);
-    border-top-color: rgba(255,255,255,.4);
-    backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%);
-    box-shadow: 0 40px 90px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.18);
-    transform: translateY(26px) scale(.97);
-    transition: transform .45s var(--ease-out);
-    text-align: center;
+.clients-modal.open { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+.clients-modal__panel { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
+.clients-modal__head, .clients-modal__tile {
+    background: var(--cm-glass); border: 1px solid var(--cm-edge);
+    box-shadow: var(--cm-shadow), inset 0 1px 0 rgba(255,255,255,.35);
+    -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
 }
-.clients-modal.open .clients-modal__panel { transform: none; }
+
+/* the bar: Trusted By, the title, how many, Close */
+.clients-modal__head { display: flex; align-items: center; gap: 14px; padding: 7px 7px 7px 20px; border-radius: 100px; background: var(--cm-glass-strong); }
+[dir="rtl"] .clients-modal__head { padding: 7px 20px 7px 7px; }
+.clients-modal__label { flex: none; margin: 0; font: 600 11px/1 'Montserrat', 'Noto Kufi Arabic', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--cm-gold-text); }
+.clients-modal .clients-modal__title {
+    flex: 1; min-width: 0; margin: 0; padding-inline-start: 14px; border-inline-start: 1px solid var(--cm-edge);
+    font: 400 26px/1 'Bebas Neue', 'Noto Kufi Arabic', sans-serif; letter-spacing: .01em; color: var(--cm-ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.clients-modal__count { flex: none; font-size: 11px; font-weight: 500; letter-spacing: .08em; color: var(--cm-sub); font-variant-numeric: tabular-nums; }
 .clients-modal__close {
-    position: absolute; top: 18px; right: 18px;
-    width: 40px; height: 40px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18);
-    color: rgba(255,255,255,.75); font-size: 15px;
-    transition: color .25s, border-color .25s, transform .2s;
+    display: inline-flex; align-items: center; gap: 9px; flex: none; height: 38px; padding: 0 16px; border-radius: 100px;
+    border: 1px solid var(--cm-edge); background: var(--cm-glass); cursor: pointer;
+    font: 600 11px/1 'Montserrat', 'Noto Kufi Arabic', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--cm-ink);
+    transition: background .2s, color .2s;
 }
-.clients-modal__close:hover { color: var(--gold); border-color: rgba(245,197,24,.5); transform: rotate(90deg); }
-[dir="rtl"] .clients-modal__close { right: auto; left: 18px; }
-.clients-modal__title {
-    margin: 10px 0 30px;
-    font-size: clamp(24px, 3vw, 34px); font-weight: 200; color: #fff; letter-spacing: .02em;
-}
+.clients-modal__close svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.clients-modal__close:hover { background: var(--cm-ink); color: var(--cm-glass-strong); }
+.clients-modal__close:focus-visible { outline: 2px solid var(--cm-gold); outline-offset: 3px; }
+[dir="rtl"] :is(.clients-modal__label, .clients-modal__close) { letter-spacing: 0; font-size: 13px; }
+/* Kurdish and Arabic headlines: Noto Kufi Black, as on the rest of the site */
+[dir="rtl"] .clients-modal .clients-modal__title { font: 900 20px/1.5 'Noto Kufi Arabic', sans-serif; }
+
+/* the tiles: five across, filling the screen */
 .clients-modal__grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 14px;
+    flex: 1; display: grid; gap: 12px;
+    grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(150px, 1fr);
 }
 .clients-modal__tile {
-    display: flex; flex-direction: column; align-items: center; gap: 10px;
-    padding: 22px 12px 18px;
-    border-radius: 16px;
-    background: linear-gradient(165deg, rgba(255,255,255,.09), rgba(255,255,255,.03) 55%, rgba(245,197,24,.06));
-    border: 1px solid rgba(255,255,255,.16);
-    border-top-color: rgba(255,255,255,.3);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
-    transition: border-color .25s, transform .25s var(--ease-out);
-    opacity: 0; transform: translateY(16px);
+    position: relative; overflow: hidden; isolation: isolate;
+    display: flex; flex-direction: column; justify-content: flex-end; gap: 4px;
+    min-width: 0; padding: 14px 16px; border-radius: 20px;
+    transition: transform .35s cubic-bezier(.16,1,.3,1), box-shadow .3s;
 }
-.clients-modal__tile .client-logo__sub { white-space: normal; }
-.clients-modal.open .clients-modal__tile {
-    animation: tilePop .5s var(--ease-out) both;
-    animation-delay: calc(.12s + var(--i) * 45ms);
+.clients-modal__tile:hover { transform: translateY(-3px); box-shadow: var(--cm-shadow), inset 0 0 0 1.5px var(--cm-gold); }
+/* the light that follows the pointer across the glass (script.js) */
+.clients-modal__tile::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.4), transparent 60%);
 }
-@keyframes tilePop { to { opacity: 1; transform: none; } }
-.clients-modal__tile:hover { border-color: rgba(245,197,24,.45); transform: translateY(-3px); }
-.clients-modal__tile:hover .client-logo__name { color: var(--gold); }
+html[data-theme="dark"] .clients-modal__tile::after { background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(232,184,52,.16), transparent 60%); }
+.clients-modal__tile:hover::after { opacity: 1; }
+.clients-modal__code { position: absolute; top: 14px; inset-inline-start: 16px; font-size: 11px; font-weight: 500; letter-spacing: .08em; color: var(--cm-sub); font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+/* the logo in the middle of the pane, in the words' colour */
+.clients-modal__tile .client-logo__mark { box-sizing: content-box; margin: auto; padding: 26px 0 12px; max-width: 70%; flex: none; color: var(--cm-ink); transition: transform .5s cubic-bezier(.16,1,.3,1); }
+.clients-modal__tile svg.client-logo__mark { width: 56px; height: 56px; }
+.clients-modal__tile .client-logo__mark--img { width: auto; height: auto; max-height: 56px; object-fit: contain; }
+.clients-modal__tile:hover .client-logo__mark { transform: scale(1.06); }
+html:not([data-theme="dark"]) .clients-modal__tile .client-logo__mark--img { filter: brightness(0); opacity: .88; }
+.clients-modal__tile svg.client-logo__mark [stroke="#fff"] { stroke: currentColor; }
+.clients-modal__tile svg.client-logo__mark [fill="#fff"] { fill: currentColor; }
+.clients-modal .clients-modal__tile .client-logo__name:not(#_) {
+    margin-top: 14px; font: 400 22px/1 'Bebas Neue', 'Noto Kufi Arabic', sans-serif; letter-spacing: .01em;
+    text-transform: none; color: var(--cm-ink); white-space: normal;
+}
+.clients-modal .clients-modal__tile .client-logo__sub:not(#_) { font-size: 11px; font-weight: 500; letter-spacing: .06em; color: var(--cm-sub); white-space: normal; }
+.clients-modal .clients-modal__tile:hover .client-logo__name:not(#_) { color: var(--cm-gold-text); }
+[dir="rtl"] .clients-modal .clients-modal__tile .client-logo__sub:not(#_) { letter-spacing: 0; font-size: 12.5px; }
+
+/* where the browser cannot blur, or the visitor asks for less transparency, the glass turns solid */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .clients-modal { --cm-glass: #F2EEE6; --cm-glass-strong: #E6E0D4; }
+    html[data-theme="dark"] .clients-modal { --cm-glass: #1D1A17; --cm-glass-strong: #24221F; }
+}
+@media (prefers-reduced-transparency: reduce) {
+    .clients-modal { --cm-glass: #F2EEE6; --cm-glass-strong: #E6E0D4; }
+    html[data-theme="dark"] .clients-modal { --cm-glass: #1D1A17; --cm-glass-strong: #24221F; }
+}
+
+@keyframes cmIn { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+.clients-modal.open .clients-modal__head { animation: cmIn .5s cubic-bezier(.16,1,.3,1) both; }
+.clients-modal.open .clients-modal__tile { animation: cmIn .55s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(.06s + var(--i, 0) * 30ms); }
+
+@media (max-width: 1100px) { .clients-modal__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+    .clients-modal__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(140px, auto); gap: 10px; }
+    .clients-modal__head { position: sticky; top: 0; z-index: 2; gap: 10px; padding-inline-start: 16px; }
+    [dir="rtl"] .clients-modal__head { padding-inline: 7px 16px; }
+    .clients-modal__label, .clients-modal__count { display: none; }
+    .clients-modal .clients-modal__title { padding-inline-start: 0; border: 0; font-size: 22px; }
+    .clients-modal__tile { padding: 12px 13px; border-radius: 16px; }
+    .clients-modal__code { top: 12px; inset-inline-start: 13px; }
+    .clients-modal__tile .client-logo__mark--img { max-height: 40px; }
+    .clients-modal .clients-modal__tile .client-logo__name:not(#_) { font-size: 19px; }
+}
 @media (prefers-reduced-motion: reduce) {
-    .clients-modal::before { animation: none; }
-    .clients-modal.open .clients-modal__tile { animation: none; opacity: 1; transform: none; }
-    .clients-modal__panel { transition: none; }
+    .clients-modal, .clients-modal.open { transition: none; }
+    .clients-modal.open :is(.clients-modal__head, .clients-modal__tile) { animation: none; }
+    .clients-modal__tile, .clients-modal__tile .client-logo__mark { transition: none; }
 }
 
 /* ---- Scroll Reveal -------------------------------------- */
