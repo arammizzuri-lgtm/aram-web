@@ -12,9 +12,10 @@
     $lang = site_lang();
     $second = $lang === 'ar' ? 'ar' : 'ku';
     $pageCount = $projects->filter(fn ($p) => $p->hasPage())->count();
-    // map-only projects, and any still without a photo, have no tile; the keys
-    // are kept so data-index still lines up with the viewer
-    $cards = $projects->reject(fn ($p) => $p->map_only || ! $p->coverThumbUrl());
+    // map-only projects, ones kept off the homepage, and any still without a
+    // photo have no tile; the keys are kept so data-index still lines up with
+    // the viewer
+    $cards = $projects->reject(fn ($p) => $p->map_only || $p->on_home === false || ! $p->coverThumbUrl());
     $newest = fn ($list) => $list->sortByDesc(fn ($p) => (int) $p->endYear())->values();
     $usedCats = $cards->flatMap(fn ($p) => $p->categoryKeys())->unique();
     $cats = collect([['all', bival('filter_all'), $cards]])

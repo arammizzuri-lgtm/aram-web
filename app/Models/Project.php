@@ -41,7 +41,7 @@ class Project extends Model
         'desc', 'desc_ku', 'narrative', 'narrative_ku', 'materials',
         'related', 'imgs', 'cover', 'cover_x', 'cover_y',
         'compare_before', 'compare_after', 'media',
-        'sort_order', 'is_published', 'map_only',
+        'sort_order', 'is_published', 'map_only', 'on_home',
         'callouts', 'photo_rooms', 'voice_en', 'voice_ku', 'sections',
     ];
 
@@ -62,6 +62,7 @@ class Project extends Model
         'sections' => 'array',
         'is_published' => 'boolean',
         'map_only' => 'boolean',
+        'on_home' => 'boolean',
         'sort_order' => 'integer',
         'lat' => 'float',
         'lng' => 'float',
