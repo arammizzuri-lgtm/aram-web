@@ -96,13 +96,14 @@ class ProjectForm
                         ->options(fn () => Status::options())->required()->native(false)
                         ->helperText('Manage the list under Portfolio → Projects → Statuses.'),
                     Select::make('size')
-                        ->label('Tile size on the projects page')
+                        ->label('Tile size')
                         ->options([
-                            'default' => 'Default — 1 × 1',
+                            'default' => 'Auto — the homepage rows pick by its place',
+                            'small' => 'Small — 1 × 1',
                             'large' => 'Large, featured — 2 × 2',
-                            'wide' => 'Wide — 1 × 2',
+                            'wide' => 'Wide — 2 × 1',
                         ])->default('default')->required()->native(false)
-                        ->helperText('Its tile on the /projects wall. Keep most Default, a few Large, fewer still Wide. On the homepage a tile\'s size comes from its place on the rows: move it under Portfolio → Project grid.'),
+                        ->helperText('Its tile on the homepage rows and the /projects wall (where Auto is 1 × 1). Easiest to set on Portfolio → Project grid, where you see the rows.'),
                     TextInput::make('num')
                         ->label('Display number')->maxLength(10)
                         // Pre-filled with the next number in upload order, so the

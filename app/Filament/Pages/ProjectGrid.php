@@ -18,15 +18,15 @@ use UnitEnum;
  *
  * Since the 2026 redesign the homepage lays every project on three rows that
  * drift sideways (home/brand-projects + public/brand.js). A tile's footprint
- * is no longer the project's own: it comes from its place in the row, by the
- * rhythm below, so moving a project is what makes it big or small there.
- * Above the rows sit the category words, the first five categories in use.
- * Dragging a tile rewrites `sort_order`; nothing else is touched. The tile
- * size chosen on a project still shapes its tile on the /projects wall.
+ * is the size chosen on the project (Small, Wide, Large), or on Auto, the one
+ * its place in the row gives by the rhythm below. Above the rows sit the
+ * category words, the first five categories in use. Dragging a tile rewrites
+ * `sort_order`, the size buttons `size` (which also shapes the /projects wall);
+ * nothing else is touched.
  */
 class ProjectGrid extends Page
 {
-    /** Small, Large (2×2) or Wide (2×1) by place in the row — the SIZES list in public/brand.js. */
+    /** An Auto tile's size by its place in the row: Small, Large (2×2), Wide (2×1) — SIZES in public/brand.js. */
     public const RHYTHM = ['S', 'S', 'S', 'L', 'S', 'W', 'S', 'S', 'L', 'S', 'S', 'W'];
 
     protected string $view = 'filament.pages.project-grid';
@@ -84,6 +84,7 @@ class ProjectGrid extends Page
                 'id' => $project->id,
                 'name' => $project->name,
                 'num' => $project->num,
+                'size' => in_array($project->size, Project::SIZES, true) ? $project->size : 'default',
                 'meta' => collect([$project->cityLabel('en'), $project->endYear()])->filter()->implode(' · '),
                 'cover' => $project->coverThumbUrl(),
                 'position' => $project->coverPosition(),
@@ -116,27 +117,36 @@ class ProjectGrid extends Page
     }
 
     /**
-     * Persist a rearranged row.
+     * Persist a rearranged row and its tile sizes.
      *
-     * @param  array<int, int|string|array{id: int|string}>  $order  project ids, first tile first
+     * @param  array<int, array{id: int|string, size?: string}>  $layout  first tile first
      */
-    public function saveLayout(array $order): void
+    public function saveLayout(array $layout): void
     {
-        $ids = collect($order)->map(fn ($t) => (int) (is_array($t) ? ($t['id'] ?? 0) : $t))
-            ->filter()->unique()->values()->all();
+        $sizes = [];
+        foreach ($layout as $tile) {
+            $id = (int) ($tile['id'] ?? 0);
+            if ($id > 0) {
+                // never trust a size posted from the browser
+                $sizes[$id] = in_array($tile['size'] ?? null, Project::SIZES, true) ? $tile['size'] : 'default';
+            }
+        }
 
-        if ($ids === []) {
+        if ($sizes === []) {
             return;
         }
 
         // through the base query, so a rearrange never re-runs every project's save hooks
-        Project::applyOrder($ids);
+        Project::applyOrder(array_keys($sizes));
+        foreach ($sizes as $id => $size) {
+            Project::query()->whereKey($id)->toBase()->update(['size' => $size]);
+        }
 
         $this->loadGrid();
 
         Notification::make()->success()
-            ->title('Order saved')
-            ->body('The homepage rows now run in this order.')
+            ->title('Grid saved')
+            ->body('The homepage rows now run in this order, at these sizes.')
             ->send();
     }
 }

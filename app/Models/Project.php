@@ -25,7 +25,8 @@ class Project extends Model
      * Tile footprints on the public bento grid, which flows into three rows:
      * default = 1x1, wide = two columns, large = two columns by two rows.
      */
-    public const SIZES = ['default', 'wide', 'large'];
+    /** a tile's size; 'default' = Auto (the homepage rows pick by place, 1×1 on /projects) */
+    public const SIZES = ['default', 'small', 'wide', 'large'];
 
     /**
      * What more a project's page can be built from, below its story: chapters

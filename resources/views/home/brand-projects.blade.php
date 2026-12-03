@@ -73,7 +73,7 @@
                         $name = bi($project->name, $project->name_ku, $project->name_ar);
                         $desc = \Illuminate\Support\Str::limit(trim(strip_tags((string) $project->tr('desc'))), 170);
                     @endphp
-                    <article class="pgc" data-index="{{ $i }}" data-category="{{ $project->category }}" data-categories="{{ implode(' ', $project->categoryKeys()) }}" data-name="{{ $project->name }}" data-search="{{ $project->searchText() }}">
+                    <article class="pgc" data-index="{{ $i }}" data-size="{{ $project->size }}" data-category="{{ $project->category }}" data-categories="{{ implode(' ', $project->categoryKeys()) }}" data-name="{{ $project->name }}" data-search="{{ $project->searchText() }}">
                         <div class="bp__box">
                             <div class="bp__ph"><img src="{{ $project->coverThumbUrl() }}" alt="{{ $name }}" loading="lazy" decoding="async" draggable="false" style="object-position: {{ $project->coverPosition() }}"></div>
                             <div class="bp__info{{ $project->lat && $project->lng ? '' : ' no-map' }}">

@@ -2,18 +2,19 @@
     Project Grid: the homepage's Selected Work (design 11, 2026-12-02).
 
     The rows below copy `.bp__g` in public/brand.css: three rows, dense column
-    flow, cells 3 : 2, and every tile's footprint taken from its place by the
-    rhythm in ProjectGrid::RHYTHM (= SIZES in public/brand.js). Keep them in
+    flow, cells 3 : 2, and every tile's footprint the
+    size chosen on the project, or on Auto its place by the rhythm in
+    ProjectGrid::RHYTHM (= SIZES in public/brand.js). Keep them in
     step, or this preview stops telling the truth.
 
-    Everything is client-side until "Save order", so dragging is instant and a
+    Everything is client-side until "Save grid", so dragging is instant and a
     mis-drag costs nothing. wire:ignore keeps Livewire from patching the DOM out
     from under Alpine mid-drag.
 --}}
 <x-filament-panels::page>
 
     <style>
-        .amg { --amg-cell: 132px; --amg-row: 88px; --amg-gap: 8px; }
+        .amg { --amg-cell: 144px; --amg-row: 96px; --amg-gap: 8px; }
         .amg__words { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .4rem 1.6rem; padding: 1.1rem 1.3rem; }
         .amg__word { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
         .amg__w { font: 400 2rem/.9 'Bebas Neue', sans-serif; letter-spacing: .01em; color: transparent; -webkit-text-stroke: 1px var(--am-ink); }
@@ -54,10 +55,18 @@
         .amg__t--L .amg__name { font: 400 22px/1 'Bebas Neue', sans-serif; letter-spacing: .01em; }
         .amg__meta { font-size: 11px; color: rgba(255,255,255,.7); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .amg__t:not(.amg__t--L) .amg__meta { display: none; }
-        .amg__tools { position: absolute; top: 6px; inset-inline-end: 6px; z-index: 4; display: flex; gap: 3px; opacity: 0; transition: opacity .15s; }
-        .amg__t:hover .amg__tools, .amg__t:focus-within .amg__tools { opacity: 1; }
+        .amg__tools, .amg__mvs { position: absolute; z-index: 4; display: flex; gap: 3px; opacity: 0; transition: opacity .15s; }
+        .amg__tools { top: 6px; inset-inline-end: 6px; padding: 2px; border-radius: 8px; background: rgba(22,20,18,.6); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+        .amg__mvs { top: 32px; inset-inline-start: 6px; flex-direction: column; }
+        .amg__t:hover :is(.amg__tools, .amg__mvs), .amg__t:focus-within :is(.amg__tools, .amg__mvs) { opacity: 1; }
+        .amg__sz { font: 700 10px/1 'Montserrat', sans-serif; padding: 4px 5px; border-radius: 6px; cursor: pointer; color: rgba(242,239,232,.8); background: none; border: 0; }
+        .amg__sz:hover { color: #fff; background: rgba(255,255,255,.12); }
+        .amg__sz.is-on { background: #E8B834; color: #1D1A17; }
         .amg__mv { font-size: 11px; font-weight: 700; line-height: 1; padding: 4px 6px; border-radius: 6px; cursor: pointer; color: #F2EFE8; background: rgba(22,20,18,.6); border: 1px solid rgba(255,255,255,.2); }
         .amg__mv:hover { background: #E8B834; border-color: #E8B834; color: #1D1A17; }
+        /* a size picked by hand, not by the rhythm: a gold pin by the number */
+        .amg__t.is-set .amg__pos::after { content: ""; width: 5px; height: 5px; margin-inline-start: 4px; border-radius: 50%; background: currentColor; }
+        .amg__t.is-set .amg__pos { display: flex; align-items: center; }
         .amg__again { grid-row: 1 / span 3; display: grid; place-items: center; writing-mode: vertical-rl; font: 600 11px/1 'Montserrat', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--am-sub); border-inline-start: 1px dashed var(--am-edge); padding-inline-start: 4px; }
         .amg__empty { padding: 2rem; color: var(--am-sub); font-size: 14px; }
         /* a phone: the words in a short run, and no hover to show the buttons (touch cannot drag) */
@@ -95,15 +104,16 @@
 
         <div class="amg__bar">
             <p class="amg__hint">
-                <b>Drag a tile</b> to move it; tile <b>1</b> is the first visitors see. A tile's size comes from its <b>place</b> on the rows, not the project:
+                <b>Drag a tile</b> to move it; tile <b>1</b> is the first visitors see. Point at a tile to pick its size:
+                <b>A</b> Auto (its place on the rows decides), <b>S</b> small, <b>W</b> wide, <b>L</b> large
                 <span class="amg__key"><i>small</i><i class="is-W">wide</i><i class="is-L">large</i></span>.
-                So to feature a project, move it onto a gold number. <b>⇤ ⇥</b> send a tile to the start or the end.
+                <b>⇤ ⇥</b> send a tile to the start or the end. The size also shapes its tile on the /projects page.
             </p>
             <div class="amg__actions">
                 <span class="amg__dirty" x-show="dirty" x-cloak>Not saved</span>
                 <x-filament::button color="gray" x-on:click="reset()" x-bind:disabled="!dirty">Reset</x-filament::button>
                 <x-filament::button x-on:click="save()" x-bind:disabled="!dirty || saving">
-                    <span x-text="saving ? 'Saving…' : 'Save order'"></span>
+                    <span x-text="saving ? 'Saving…' : 'Save grid'"></span>
                 </x-filament::button>
             </div>
         </div>
@@ -112,7 +122,7 @@
             <div class="amg__rows" @dragover.prevent>
                 <template x-for="(tile, index) in tiles" :key="tile.id">
                     <article class="amg__t"
-                             :class="['amg__t--' + size(index), dragIndex === index ? 'is-dragging' : '']"
+                             :class="['amg__t--' + size(index, tile), tile.size !== 'default' ? 'is-set' : '', dragIndex === index ? 'is-dragging' : '']"
                              draggable="true"
                              :title="tile.name + (tile.meta ? ' · ' + tile.meta : '')"
                              @dragstart="start(index, $event)"
@@ -126,7 +136,12 @@
                             <div class="amg__name" x-text="tile.name"></div>
                             <div class="amg__meta" x-text="tile.meta"></div>
                         </div>
-                        <div class="amg__tools">
+                        <div class="amg__tools" role="group" aria-label="Tile size">
+                            <template x-for="opt in sizes" :key="opt.value">
+                                <button type="button" class="amg__sz" :class="tile.size === opt.value ? 'is-on' : ''" :title="opt.title" :aria-pressed="tile.size === opt.value" @click.stop="setSize(tile, opt.value)" x-text="opt.label"></button>
+                            </template>
+                        </div>
+                        <div class="amg__mvs">
                             <button type="button" class="amg__mv" title="Send to the start" @click.stop="move(index, 0)">⇤</button>
                             <button type="button" class="amg__mv" title="Send to the end" @click.stop="move(index, tiles.length - 1)">⇥</button>
                         </div>
@@ -137,7 +152,7 @@
                     <span class="amg__again">and again</span>
                 </template>
                 <template x-for="(tile, n) in tiles.slice(0, 4)" :key="'c' + tile.id">
-                    <article class="amg__t is-copy" :class="'amg__t--' + size(tiles.length + n)" aria-hidden="true">
+                    <article class="amg__t is-copy" :class="'amg__t--' + size(tiles.length + n, tile)" aria-hidden="true">
                         <img class="amg__img" :src="tile.cover" :style="'object-position:' + tile.position" alt="">
                     </article>
                 </template>
@@ -178,8 +193,21 @@
                 dirty: false,
                 saving: false,
 
-                // the homepage repeats short lists up to twelve tiles, so the rhythm runs on from where they end
-                size(n) { return rhythm[n % rhythm.length]; },
+                sizes: [
+                    { value: 'default', label: 'A', title: 'Auto: its place on the rows decides' },
+                    { value: 'small', label: 'S', title: 'Small: one cell' },
+                    { value: 'wide', label: 'W', title: 'Wide: two cells across' },
+                    { value: 'large', label: 'L', title: 'Large: two by two' },
+                ],
+
+                // a chosen size wins; Auto follows the rhythm, which runs on past the end as the homepage repeats short lists
+                size(n, tile) { return { small: 'S', wide: 'W', large: 'L' }[tile.size] || rhythm[n % rhythm.length]; },
+
+                setSize(tile, size) {
+                    if (tile.size === size) return;
+                    tile.size = size;
+                    this.dirty = true;
+                },
 
                 start(index, event) {
                     this.dragIndex = index;
@@ -214,7 +242,7 @@
                 async save() {
                     this.saving = true;
                     try {
-                        await this.$wire.saveLayout(this.tiles.map(t => t.id));
+                        await this.$wire.saveLayout(this.tiles.map(t => ({ id: t.id, size: t.size })));
                         this.saved = JSON.parse(JSON.stringify(this.tiles));
                         this.dirty = false;
                     } finally {
