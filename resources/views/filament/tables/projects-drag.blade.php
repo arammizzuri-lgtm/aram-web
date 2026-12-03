@@ -26,24 +26,24 @@
         cursor: grab; touch-action: none;
         transition: color .15s ease, background-color .15s ease, transform .15s ease;
     }
-    .am-drag-handle:hover { color: rgba(245, 197, 24, .95); background: rgba(245, 197, 24, .1); }
+    .am-drag-handle:hover { color: rgba(232,184,52, .95); background: rgba(232,184,52, .1); }
     .am-drag-handle:active { cursor: grabbing; transform: scale(.94); }
 
     /* The row you have picked up — lifts off the table. */
     tr.fi-ta-row.am-chosen {
         position: relative; z-index: 20;
-        background: rgba(245, 197, 24, .06) !important;
-        box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(245, 197, 24, .35);
+        background: rgba(232,184,52, .06) !important;
+        box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(232,184,52, .35);
         border-radius: .6rem;
     }
-    tr.fi-ta-row.am-chosen .am-drag-handle { color: #f5c518; }
+    tr.fi-ta-row.am-chosen .am-drag-handle { color: #E8B834; }
 
     /* The gap that opens where the row will land. */
     tr.fi-ta-row.am-ghost { opacity: 0; }
     tr.fi-ta-row.am-ghost td {
         background:
-            linear-gradient(rgba(245, 197, 24, .12), rgba(245, 197, 24, .12));
-        box-shadow: inset 0 0 0 1px rgba(245, 197, 24, .35);
+            linear-gradient(rgba(232,184,52, .12), rgba(232,184,52, .12));
+        box-shadow: inset 0 0 0 1px rgba(232,184,52, .35);
     }
 
     /* While a drag is in flight, mute the rest so the eye follows the row. */

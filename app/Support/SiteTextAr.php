@@ -61,7 +61,6 @@ class SiteTextAr
             'ui_scroll'      => 'مرّر للأسفل',
             'ui_clock_city'  => 'أربيل',
             'stat_projects'  => 'مشروع',
-            'stat_clients'   => 'عميل',
             'stat_cities'    => 'مدينة',
             'stat_countries' => 'دولة',
             'stat_area'      => 'م² مصمَّمة',
@@ -73,16 +72,10 @@ class SiteTextAr
             // Hero
             'hero_eyebrow'     => 'أربيل · كوردستان · تأسس ٢٠٢٢',
             'hero_headline'    => 'عمارة تحفظ هوية المكان',
-            'hero_houses'      => 'بيوت · تصاميم داخلية · مبانٍ تجارية',
             'hero_sub'         => 'منازل وتصاميم داخلية ومبانٍ تجارية في أنحاء كوردستان، بتصميم آرام مزوري وتنفيذ ديهات.',
             'hero_cta'         => 'شاهد المشاريع',
             'hero_slide'       => 'الصورة {n}',
 
-            // The Record (stats band)
-            'statbar_label' => 'السجلّ',
-            'statbar_title' => 'قوّتنا، <em>بالأرقام.</em>',
-            'statbar_sub'   => "أعمالنا حتى الآن، بالأرقام — مصمَّمة في أنحاء إقليم كوردستان، وفي إسبانيا.",
-            'statbar_swipe' => 'اسحب لمزيد من الأرقام',
 
             // Map
             'map_label'        => 'أين نبني',
@@ -113,14 +106,7 @@ class SiteTextAr
             'pg_label'           => 'أعمال مختارة',
             'pg_title'           => 'المشاريع',
             'filter_all'         => 'الكل',
-            'filter_residential' => 'سكني',
-            'filter_commercial'  => 'تجاري',
-            'filter_hospitality' => 'ضيافة',
-            'filter_mixeduse'    => 'متعدد الاستخدامات',
-            'filter_cultural'    => 'ثقافي',
-            'filter_urban'       => 'تخطيط عمراني',
             'pg_view_project'    => 'عرض المشروع',
-            'pg_all'             => 'جميع المشاريع',
             'pg_show_all'        => 'اعرض المشاريع كلها',
             'pg_empty'           => 'لا توجد مشاريع تطابق اختيارك.',
             'pg_search'          => 'ابحث في المشاريع',
@@ -217,8 +203,6 @@ class SiteTextAr
             'overlay_plot'     => 'مساحة القطعة',
 
             // Project page
-            'pp_status'         => 'الحالة',
-            'pp_category'       => 'الفئة',
             'pp_materials'      => 'المواد',
             'pp_material_more'  => 'شاهد جميع المشاريع الـ{n} المبنية بها',
             'pp_voice_title'    => 'استمع إلى المعماري',
@@ -688,7 +672,6 @@ class SiteTextAr
             'landmarks_back'       => 'خريطة التراث',
             'landmarks_prev'       => 'السابق',
             'landmarks_next'       => 'التالي',
-            'landmarks_photo_soon' => 'الصورة قريباً',
             'landmarks_by'         => 'من اختيار آرام مزوري وتقديمه، معماري في أربيل',
             'landmarks_cta'        => 'تبني على هذه الأرض اليوم؟',
             'landmarks_cta_btn'    => 'تحدّث مع المكتب',
@@ -698,7 +681,6 @@ class SiteTextAr
             'landmarks_related_default'  => 'تابع إلى',
             'landmarks_timeline_default' => 'الخط الزمني',
             'landmarks_gallery_default'  => 'بالصور',
-            'landmarks_stats_default'    => 'في لمحة',
             'landmarks_where'            => 'أين يقع',
             'landmarks_unesco_inscribed' => 'أُدرج على قائمة التراث العالمي عام {y}',
             'landmarks_unesco_criteria'  => 'المعايير {c}',
@@ -707,7 +689,6 @@ class SiteTextAr
             'landmarks_before'           => 'قبل',
             'landmarks_after'            => 'بعد',
             'landmarks_compare_hint'     => 'اسحب للمقارنة',
-            'landmarks_point_hint'       => 'المس رقماً على الصورة',
             'landmarks_tq_label'         => 'كيف بُني',
             'landmarks_tq_replay'        => 'أعد العرض',
             'landmarks_photo'            => 'تصوير',
@@ -725,7 +706,6 @@ class SiteTextAr
             'landmarks_collection'       => 'المجموعة',
             'landmarks_explore'          => 'استكشف الخريطة',
             // Client review page
-            'review_label'       => 'آرام مزوري للعمارة',
             'review_greeting'    => 'عزيزي {name}،',
             'review_title'       => 'كيف كانت تجربة البناء معنا؟',
             'review_intro'       => 'شكراً لثقتك بنا في {project}. بضع كلمات صادقة منك تساعد عائلات أخرى على الاختيار بثقة. لن يستغرق الأمر سوى دقيقتين.',
@@ -765,7 +745,6 @@ class SiteTextAr
             'partners_join_btn' => 'قدّم طلب شراكة',
             'partners_all'      => 'شاهد كل الشركاء',
             'partners_home_text'=> 'الموردون والعلامات التجارية والحِرفيون الذين يقفون خلف مشاريعنا.',
-            'partners_open'     => 'افتح',
             'partners_together' => 'مشاريع مشتركة',
             'partners_call'     => 'اتصال',
             'partners_whatsapp' => 'واتساب',
@@ -793,9 +772,7 @@ class SiteTextAr
             'partners_f_big'       => 'حجم هذه الصورة أكبر من ٤ ميغابايت.',
 
             // Footer
-            'footer_logo'    => 'آرام مزوري',
             'footer_tagline' => 'عمارة · أربيل · كوردستان',
-            'footer_cta'     => 'لنتحدث عن مشروعك',
             'footer_sub_label' => 'ابقَ على تواصل',
             'footer_sub_title' => 'المجلة',
             'footer_sub_text'  => 'مقالات عن العمارة الكوردية وأخبار مواقعنا، مرة في الشهر تقريباً.',

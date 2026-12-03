@@ -14,14 +14,14 @@
         .tk-count--late b { color: #ff7a85; }
         .tk-switch { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.05); }
         .tk-switch button { padding: 6px 16px; border-radius: 999px; font-size: .82rem; color: #b8b8b8; }
-        .tk-switch button.is-on { background: #F5C518; color: #111; font-weight: 600; }
+        .tk-switch button.is-on { background: #E8B834; color: #111; font-weight: 600; }
 
         .tk-chip { --c: #9a9a9a; display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 999px; font-size: .68rem; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
         .tk-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; padding-inline-end: 26px; }
         .tk-quick { position: relative; }
-        .tk-quick > svg { position: absolute; top: 12px; inset-inline-start: 14px; width: 18px; height: 18px; color: #F5C518; pointer-events: none; }
+        .tk-quick > svg { position: absolute; top: 12px; inset-inline-start: 14px; width: 18px; height: 18px; color: #E8B834; pointer-events: none; }
         .tk-quick input { width: 100%; padding: 10px 14px; padding-inline-start: 42px; border-radius: 12px; font-size: .9rem; color: #f0f0f0; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
-        .tk-quick input:focus { outline: none; border-color: rgba(245,197,24,.6); background: rgba(255,255,255,.06); }
+        .tk-quick input:focus { outline: none; border-color: rgba(232,184,52,.6); background: rgba(255,255,255,.06); }
         .tk-quick input::placeholder { color: #777; }
         .tk-quick__preview, .tk-quick__help { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 7px 4px 0; font-size: .76rem; color: #8d8d8d; }
         .tk-quick__preview b { font-size: .84rem; font-weight: 600; color: #f0f0f0; }
@@ -33,7 +33,7 @@
         .tk-filter__all { color: #b8b8b8; background: rgba(255,255,255,.05); }
         .tk-filter__all.is-on { background: #e8e8e8; color: #111; font-weight: 600; }
         .tk-filter .tk-filter__edit { margin-inline-start: auto; color: #8d8d8d; font-size: .74rem; }
-        .tk-filter .tk-filter__edit:hover { color: #F5C518; }
+        .tk-filter .tk-filter__edit:hover { color: #E8B834; }
 
         .tk-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
         .tk-col { border-radius: 14px; background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06); padding: 10px; }
@@ -47,18 +47,18 @@
         .tk-card--low::before { background: #5aa9e6; }
         .tk-card.sortable-ghost { opacity: .35; }
         .tk-card--done { opacity: .62; }
-        .tk-card--pinned { border-color: rgba(245,197,24,.4); }
+        .tk-card--pinned { border-color: rgba(232,184,52,.4); }
         .tk-pin { position: absolute; top: 8px; inset-inline-end: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: #5f5f5f; }
         .tk-pin svg { width: 15px; height: 15px; }
-        .tk-pin:hover, .tk-card--pinned .tk-pin { color: #F5C518; }
+        .tk-pin:hover, .tk-card--pinned .tk-pin { color: #E8B834; }
         .tk-card__title { display: block; width: 100%; padding-inline-end: 26px; text-align: start; font-size: .9rem; line-height: 1.35; font-weight: 500; color: #f0f0f0; }
-        .tk-card__title:hover { color: #F5C518; }
+        .tk-card__title:hover { color: #E8B834; }
         .tk-card--done .tk-card__title { text-decoration: line-through; text-decoration-color: rgba(255,255,255,.35); }
         .tk-card__place { margin-top: 3px; font-size: .74rem; color: #8d8d8d; }
         .tk-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: .72rem; color: #8d8d8d; }
         .tk-left { padding: 2px 8px; border-radius: 999px; font-weight: 600; font-size: .72rem; }
         .tk-left--danger { background: rgba(206,17,38,.18); color: #ff7a85; }
-        .tk-left--warning { background: rgba(245,197,24,.16); color: #F5C518; }
+        .tk-left--warning { background: rgba(232,184,52,.16); color: #E8B834; }
         .tk-left--info { background: rgba(90,169,230,.15); color: #8cc6f2; }
         .tk-left--gray { background: rgba(255,255,255,.07); color: #b5b5b5; }
         .tk-tag { padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.05); }
@@ -72,7 +72,7 @@
         .tk-steps .is-done { color: #7d7d7d; text-decoration: line-through; }
         .tk-moves { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
         .tk-moves button { padding: 3px 10px; border-radius: 999px; font-size: .72rem; color: #c8c8c8; border: 1px solid rgba(255,255,255,.12); }
-        .tk-moves button:hover { border-color: #F5C518; color: #F5C518; }
+        .tk-moves button:hover { border-color: #E8B834; color: #E8B834; }
         .tk-moves .tk-done { border-color: rgba(46,158,99,.6); color: #6fd39b; }
         .tk-moves .tk-timer { display: inline-flex; align-items: center; gap: 5px; color: #b8b8b8; font-variant-numeric: tabular-nums; }
         .tk-timer svg { width: 10px; height: 10px; }
@@ -86,8 +86,8 @@
         .tk-count--timing span { color: #6fd39b; font-weight: 600; }
         @keyframes tk-blink { 50% { opacity: .25; } }
         @media (prefers-reduced-motion: reduce) { .tk-count--timing i { animation: none; } }
-        .tk-count--streak { border-color: rgba(245,197,24,.4); background: rgba(245,197,24,.07); }
-        .tk-count--streak b { color: #F5C518; margin-inline-start: 2px; }
+        .tk-count--streak { border-color: rgba(232,184,52,.4); background: rgba(232,184,52,.07); }
+        .tk-count--streak b { color: #E8B834; margin-inline-start: 2px; }
         /* today cleared: a burst in the flag's colours, falling once */
         .tk-confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
         .tk-confetti i { position: absolute; top: -14px; width: 8px; height: 13px; border-radius: 2px; animation: tk-fall 2.6s cubic-bezier(.25,.6,.45,1) forwards; }
@@ -96,13 +96,13 @@
         .tk-file { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
         .tk-file img { width: 100%; height: 100%; object-fit: cover; }
         .tk-file--doc { font-size: .66rem; font-weight: 700; color: #ff9aa3; }
-        .tk-file:hover { border-color: #F5C518; }
+        .tk-file:hover { border-color: #E8B834; }
         .tk-focus .tk-file { width: 64px; height: 64px; }
         .tk-cam { position: relative; display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; color: #8d8d8d; cursor: pointer; }
         .tk-cam svg { width: 15px; height: 15px; }
         .tk-cam input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-        .tk-cam:hover, .tk-cam:focus-within { color: #F5C518; }
-        .tk-cam:focus-within { outline: 2px solid rgba(245,197,24,.6); }
+        .tk-cam:hover, .tk-cam:focus-within { color: #E8B834; }
+        .tk-cam:focus-within { outline: 2px solid rgba(232,184,52,.6); }
         .tk-cam.is-busy { opacity: .45; pointer-events: none; }
         .tk-focus .tk-cam { padding: 9px 12px; }
         .tk-focus .tk-cam svg { width: 20px; height: 20px; }
@@ -120,14 +120,14 @@
         .tl-head .tl-track { height: 22px; border-bottom: 1px solid rgba(255,255,255,.08); }
         .tl-tick { position: absolute; top: 2px; font-size: .68rem; color: #7a7a7a; white-space: nowrap; transform: translateX(-50%); }
         .tl-tick:first-child { transform: none; }
-        .tl-now { position: absolute; top: -4px; bottom: -4px; width: 2px; background: rgba(245,197,24,.55); }
-        .tl-head .tl-now::after { content: 'Today'; position: absolute; top: 0; left: 5px; font-size: .68rem; font-weight: 600; color: #F5C518; }
+        .tl-now { position: absolute; top: -4px; bottom: -4px; width: 2px; background: rgba(232,184,52,.55); }
+        .tl-head .tl-now::after { content: 'Today'; position: absolute; top: 0; left: 5px; font-size: .68rem; font-weight: 600; color: #E8B834; }
         .tl-group { margin: 14px 0 4px; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: #9a9a9a; }
         .tl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; font-size: .82rem; color: #dcdcdc; }
-        .tl-name:hover { color: #F5C518; }
+        .tl-name:hover { color: #E8B834; }
         .tl-bar { position: absolute; top: 5px; height: 16px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.18); }
         .tl-bar--danger { background: rgba(206,17,38,.7); }
-        .tl-bar--warning { background: rgba(245,197,24,.75); }
+        .tl-bar--warning { background: rgba(232,184,52,.75); }
         .tl-bar--info { background: rgba(90,169,230,.65); }
         .tl-bar--done { background: rgba(46,158,99,.45); }
         .tl-fill { position: absolute; inset: 0 auto 0 0; background: rgba(255,255,255,.28); }
@@ -150,7 +150,7 @@
         .tk-focus .tk-moves button { padding: 9px 16px; font-size: .85rem; }
 
         /* the busy meter: up to half a day (or week), up to full, more than fits */
-        .busy-1 { --b: #9c8a3c; } .busy-2 { --b: #F5C518; } .busy-3 { --b: #ff7a85; }
+        .busy-1 { --b: #9c8a3c; } .busy-2 { --b: #E8B834; } .busy-3 { --b: #ff7a85; }
         .tk-count--busy { border-color: rgba(206,17,38,.55); background: rgba(206,17,38,.12); }
         .tk-count--busy b { font-size: .82rem; color: #ff7a85; }
         .tk-count--busy:hover { border-color: #ff7a85; }
@@ -166,22 +166,22 @@
         .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
         .cal-head h2 { min-width: 9.5em; text-align: center; font-size: 1rem; font-weight: 600; color: #f0f0f0; }
         .cal-head button { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 10px; border-radius: 9px; font-size: 1.1rem; color: #c8c8c8; background: rgba(255,255,255,.05); }
-        .cal-head button:hover { color: #F5C518; }
+        .cal-head button:hover { color: #E8B834; }
         .cal-head .cal-head__today { margin-inline-start: auto; font-size: .78rem; }
         .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
         .cal-wd { padding: 2px 6px; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: #7a7a7a; }
         .cal-day { min-height: 104px; padding: 6px; border-radius: 9px; background: rgba(255,255,255,.03); display: flex; flex-direction: column; gap: 4px; }
         .cal-day.is-out { opacity: .45; }
-        .cal-day.is-today { box-shadow: inset 0 0 0 1px rgba(245,197,24,.7); }
+        .cal-day.is-today { box-shadow: inset 0 0 0 1px rgba(232,184,52,.7); }
         .cal-day__n { font-size: .78rem; color: #a8a8a8; font-variant-numeric: tabular-nums; }
-        .cal-day__n em { margin-inline-start: 6px; font-style: normal; font-size: .68rem; font-weight: 600; color: #F5C518; }
+        .cal-day__n em { margin-inline-start: 6px; font-style: normal; font-size: .68rem; font-weight: 600; color: #E8B834; }
         .cal-day__wd, .cal-day__m { display: none; }
         .cal-list { flex: 1; display: grid; gap: 3px; align-content: start; min-height: 30px; }
         .cal-task { display: block; width: 100%; overflow: hidden; padding: 3px 6px; border-radius: 6px; text-align: start; white-space: nowrap; text-overflow: ellipsis; font-size: .72rem; line-height: 1.35; color: #e2e2e2; background: rgba(255,255,255,.07); border-inline-start: 3px solid rgba(255,255,255,.25); cursor: grab; }
         .cal-task b { font-weight: 600; color: #9a9a9a; }
-        .cal-task:hover { color: #F5C518; }
+        .cal-task:hover { color: #E8B834; }
         .cal-task--danger { border-inline-start-color: #CE1126; background: rgba(206,17,38,.14); }
-        .cal-task--warning { border-inline-start-color: #F5C518; }
+        .cal-task--warning { border-inline-start-color: #E8B834; }
         .cal-task--info { border-inline-start-color: #5aa9e6; }
         .cal-task.is-done { opacity: .5; text-decoration: line-through; border-inline-start-color: #2e9e63; }
         .cal-task.sortable-ghost { opacity: .35; }
@@ -215,7 +215,7 @@
         box.className = 'tk-confetti';
         for (let i = 0; i < 80; i++) {
             const bit = document.createElement('i');
-            bit.style.cssText = `left:${Math.random() * 100}%;background:${['#F5C518', '#CE1126', '#007A3D', '#ffffff'][i % 4]};animation-delay:${Math.random() * .5}s;--x:${(Math.random() - .5) * 220}px;--r:${Math.random() * 900 - 450}deg`;
+            bit.style.cssText = `left:${Math.random() * 100}%;background:${['#E8B834', '#CE1126', '#007A3D', '#ffffff'][i % 4]};animation-delay:${Math.random() * .5}s;--x:${(Math.random() - .5) * 220}px;--r:${Math.random() * 900 - 450}deg`;
             box.append(bit);
         }
         document.body.append(box);

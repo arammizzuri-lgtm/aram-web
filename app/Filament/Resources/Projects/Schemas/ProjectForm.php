@@ -96,13 +96,13 @@ class ProjectForm
                         ->options(fn () => Status::options())->required()->native(false)
                         ->helperText('Manage the list under Portfolio → Projects → Statuses.'),
                     Select::make('size')
-                        ->label('Card size on grid')
+                        ->label('Tile size on the projects page')
                         ->options([
                             'default' => 'Default — 1 × 1',
                             'large' => 'Large, featured — 2 × 2',
                             'wide' => 'Wide — 1 × 2',
                         ])->default('default')->required()->native(false)
-                        ->helperText('Its tile on the homepage grid and on the projects page wall. Keep most projects Default, a few Large, and fewer still Wide.'),
+                        ->helperText('Its tile on the /projects wall. Keep most Default, a few Large, fewer still Wide. On the homepage a tile\'s size comes from its place on the rows: move it under Portfolio → Project grid.'),
                     TextInput::make('num')
                         ->label('Display number')->maxLength(10)
                         // Pre-filled with the next number in upload order, so the

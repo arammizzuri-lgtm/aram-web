@@ -11,10 +11,10 @@
         background: #141416;
     }
     .cvp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .cvp-thumb:hover { border-color: rgba(245,197,24,0.5); }
-    .cvp-thumb.is-cover { border-color: #F5C518; box-shadow: 0 0 0 2px rgba(245,197,24,0.25); }
+    .cvp-thumb:hover { border-color: rgba(232,184,52,0.5); }
+    .cvp-thumb.is-cover { border-color: #E8B834; box-shadow: 0 0 0 2px rgba(232,184,52,0.25); }
     .cvp-badge {
-        position: absolute; left: 4px; bottom: 4px; background: #F5C518; color: #111;
+        position: absolute; left: 4px; bottom: 4px; background: #E8B834; color: #111;
         font-size: 0.6rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; letter-spacing: .02em;
     }
     .cvp-stage {
@@ -26,7 +26,7 @@
     .cvp-dot {
         position: absolute; width: 18px; height: 18px; transform: translate(-50%, -50%);
         border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,0.5), 0 0 8px rgba(0,0,0,.6);
-        background: rgba(245,197,24,0.85); pointer-events: none;
+        background: rgba(232,184,52,0.85); pointer-events: none;
     }
     .cvp-readout { margin-top: 0.5rem; font-size: 0.78rem; color: #9aa0a6; font-variant-numeric: tabular-nums; }
     .cvp-readout b { color: #e6e6e6; }
@@ -34,7 +34,7 @@
         margin-left: 0.6rem; background: none; border: 1px solid rgba(255,255,255,0.15);
         color: #c8c8c8; border-radius: 0.4rem; padding: 0.2rem 0.55rem; font-size: 0.72rem; cursor: pointer;
     }
-    .cvp-reset:hover { border-color: #F5C518; color: #F5C518; }
+    .cvp-reset:hover { border-color: #E8B834; color: #E8B834; }
 </style>
 
 <script>

@@ -67,6 +67,7 @@
         const box = bp.querySelector('.bp__search');
         const q = box.querySelector('input');
         const phone = () => window.matchMedia('(max-width: 759px)').matches;
+        // a tile's footprint by its place on the rows; the admin's Project grid copies it (ProjectGrid::RHYTHM)
         const SIZES = ['S', 'S', 'S', 'L', 'S', 'W', 'S', 'S', 'L', 'S', 'S', 'W'];
         // the ٠–٩ a Kurdish or Arabic phone types read as 0–9, like the search on /projects
         const norm = s => s.trim().toLowerCase().replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776);

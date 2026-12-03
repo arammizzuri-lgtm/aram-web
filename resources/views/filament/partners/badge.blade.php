@@ -18,7 +18,7 @@
                       style="width:100%;font:12px/1.5 ui-monospace,Consolas,monospace;padding:10px;border-radius:8px;border:1px solid rgba(127,127,127,.3);background:rgba(127,127,127,.08);color:inherit;resize:none;">{{ $code }}</textarea>
             <button type="button"
                     x-on:click="navigator.clipboard.writeText($refs.code.value).then(() => { copied = true; setTimeout(() => copied = false, 1800) })"
-                    style="margin-top:10px;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;background:#F5C518;color:#0b0b0b;border:0;cursor:pointer;">
+                    style="margin-top:10px;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;background:#E8B834;color:#0b0b0b;border:0;cursor:pointer;">
                 <span x-show="!copied">Copy badge code</span><span x-show="copied" x-cloak>✓ Copied</span>
             </button>
         </div>

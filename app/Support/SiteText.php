@@ -63,7 +63,6 @@ class SiteText
                 'ui_scroll'      => ['Scroll hint', 'Scroll', 'بۆ خوارەوە'],
                 'ui_clock_city'  => ['Hero clock — city', 'Erbil', 'هەولێر'],
                 'stat_projects'  => ['Stat label — Projects', 'Projects', 'پرۆژە'],
-                'stat_clients'   => ['Stat label — Clients', 'Clients', 'کڕیار'],
                 'stat_cities'    => ['Stat label — Cities', 'Cities', 'شار'],
                 'stat_countries' => ['Stat label — Countries', 'Countries', 'وڵات'],
                 'stat_area'      => ['Stat label — Area', 'm² Designed', 'م² دیزاینکراو'],
@@ -79,17 +78,9 @@ class SiteText
             'Hero' => [
                 'hero_eyebrow'      =>['Eyebrow', 'Erbil · Kurdistan · Est. 2022', 'هەولێر · کوردستان · دامەزراوە ٢٠٢٢'],
                 'hero_headline'     => ['Headline', 'Architecture that keeps the identity of a place', 'تەڵارسازییەک کە ناسنامەی شوێن دەپارێزێت', 'area'],
-                'hero_houses'       => ['The three houses of the mark (separate with ·)', 'Homes · Interiors · Commercial buildings', 'خانوو · دیزاینی ناوەوە · بینای بازرگانی'],
                 'hero_sub'          => ['Subtitle', 'Homes, interiors and commercial buildings across Kurdistan, designed by Aram Mizuri and built with Dehat.', 'خانوو، ناوەوە و بینای بازرگانی لە سەرانسەری کوردستان، بە دیزاینی ئارام مزووری و بنیاتنان لەگەڵ دێهات.', 'area'],
                 'hero_cta'          => ['Second button (to the projects)', 'See projects', 'پرۆژەکان ببینە'],
                 'hero_slide'        => ['A slide’s dot (for screen readers; {n} is its number)', 'Slide {n}', 'وێنەی {n}'],
-            ],
-
-            'The Record (stats band)' => [
-                'statbar_label' => ['Section label', 'The Record', 'تۆمارەکە'],
-                'statbar_title' => ['Title (allows <em>)', 'Strength, <em>in numbers.</em>', 'هێز، <em>بە ژمارە.</em>', 'area'],
-                'statbar_sub'   => ["Subtitle", "The work so far, in figures — designed across the Kurdistan Region, and in Spain.", "کارەکانمان تا ئێستا، بە ژمارە — دیزاینکراو لە سەرانسەری هەرێمی کوردستان و ئیسپانیا.", 'area'],
-                'statbar_swipe' => ['Mobile swipe hint', 'swipe for more figures', 'ڕایبکێشە بۆ ژمارەی زیاتر'],
             ],
 
             'Map' => [
@@ -125,14 +116,7 @@ class SiteText
                 'pg_label'           => ['Section label', 'Selected Work', 'کارە هەڵبژێردراوەکان'],
                 'pg_title'           => ['Title', 'Projects', 'پرۆژەکان'],
                 'filter_all'         => ['Filter — All', 'All', 'هەمووی'],
-                'filter_residential' => ['Filter — Residential', 'Residential', 'نیشتەجێبوون'],
-                'filter_commercial'  => ['Filter — Commercial', 'Commercial', 'بازرگانی'],
-                'filter_hospitality' => ['Filter — Hospitality', 'Hospitality', 'میوانپەروەری'],
-                'filter_mixeduse'    => ['Filter — Mixed-Use', 'Mixed-Use', 'تێکەڵ'],
-                'filter_cultural'    => ['Filter — Cultural', 'Cultural', 'کولتووری'],
-                'filter_urban'       => ['Filter — Master Planning', 'Master Planning', 'شارستانی'],
                 'pg_view_project'    => ['Card CTA', 'View Project', 'بینینی پرۆژە'],
-                'pg_all'             => ['Link to the projects page (beside the title)', 'All projects', 'هەموو پرۆژەکان'],
                 'pg_show_all'        => ['Homepage — the button under the cards (no number: the map above counts map-only projects too; {n} still works)', 'Show all projects', 'هەموو پرۆژەکان ببینە'],
                 'pg_empty'           => ['Empty state', 'No projects match your criteria.', 'هیچ پرۆژەیەک لەگەڵ داواکارییەکەت ناگونجێت.'],
                 'pg_search'          => ['Search box (for screen readers)', 'Search projects', 'گەڕان لە پرۆژەکان'],
@@ -239,8 +223,6 @@ class SiteText
             // A project's own page (/projects/…). Its spec labels are the
             // overlay's above, so the two always name things the same way.
             'Project page' => [
-                'pp_status'       => ['Spec — Status', 'Status', 'دۆخ'],
-                'pp_category'     => ['Spec — Category', 'Category', 'پۆل'],
                 'pp_materials'    => ['Materials heading', 'Materials', 'کەرەستەکان'],
                 'pp_material_more' => ['A material other projects share — hint ({n} = how many projects)', 'See all {n} projects built with it', 'بینینی هەموو ئەو {n} پرۆژەیەی بەم کەرەستەیە دروستکراون'],
                 'pp_voice_title'  => ['The architect’s voice note — heading', 'Hear the architect', 'گوێ لە تەڵارسازەکە بگرە'],
@@ -746,7 +728,6 @@ class SiteText
                 'landmarks_back'      => ['Back to the map', 'The heritage map', 'نەخشەی میرات'],
                 'landmarks_prev'      => ['Previous landmark', 'Previous', 'پێشوو'],
                 'landmarks_next'      => ['Next landmark', 'Next', 'دواتر'],
-                'landmarks_photo_soon'=> ['A landmark with no photograph yet', 'Photograph coming', 'وێنە بەم زووانە'],
                 'landmarks_by'        => ['Signature', 'Chosen and introduced by Aram Mizuri, architect in Erbil', 'هەڵبژاردن و ناساندنی ئارام مزووری، تەلارساز لە هەولێر'],
                 'landmarks_cta'       => ['Closing question', 'Building on this ground today?', 'ئەمڕۆ لەسەر ئەم خاکە بنیات دەنێیت؟'],
                 'landmarks_cta_btn'   => ['Closing button', 'Talk to the studio', 'لەگەڵ ستۆدیۆ قسە بکە'],
@@ -757,7 +738,6 @@ class SiteText
                 'landmarks_related_default' => ['Related landmarks — default heading', 'Go on to', 'بڕۆ بۆ'],
                 'landmarks_timeline_default'=> ['Timeline — default heading', 'Timeline', 'هێڵی کات'],
                 'landmarks_gallery_default' => ['Gallery — default heading', 'In pictures', 'بە وێنە'],
-                'landmarks_stats_default'   => ['Figures — default heading', 'At a glance', 'بە کورتی'],
                 'landmarks_where'           => ['Map — default heading', 'Where it is', 'لە کوێیە'],
                 'landmarks_unesco_inscribed'=> ['UNESCO — inscribed in {y}', 'Inscribed on the World Heritage List in {y}', 'لە ساڵی {y} لە لیستی میراتی جیهانی تۆمارکرا'],
                 'landmarks_unesco_criteria' => ['UNESCO — criteria {c}', 'Criteria {c}', 'پێوەرەکان {c}'],
@@ -766,7 +746,6 @@ class SiteText
                 'landmarks_before'          => ['Before / after — before', 'Before', 'پێشتر'],
                 'landmarks_after'           => ['Before / after — after', 'After', 'دواتر'],
                 'landmarks_compare_hint'    => ['Before / after — hint', 'Drag to compare', 'ڕایبکێشە بۆ بەراوردکردن'],
-                'landmarks_point_hint'      => ['Annotated photograph — hint', 'Tap a number on the photograph', 'دەست لە ژمارەیەک لەسەر وێنەکە بدە'],
                 'landmarks_tq_label'        => ['How it was built — small label (and the heading, when none is written)', 'How it was built', 'چۆن دروستکراوە'],
                 'landmarks_tq_replay'       => ['How it was built — play the steps again', 'Play again', 'دووبارە پیشانی بدەوە'],
                 'landmarks_photo'           => ['Photo credit prefix', 'Photo', 'وێنە'],
@@ -790,7 +769,6 @@ class SiteText
             // link made under Clients → Review links. {name} and {project} are
             // filled in for each client.
             'Client review page' => [
-                'review_label'      => ['Small label', 'Aram Mizuri Architecture', 'ستۆدیۆی تەلارسازیی ئارام مزووری'],
                 'review_greeting'   => ['Greeting, {name}', 'Dear {name},', '{name}ی ئازیز،'],
                 'review_title'      => ['Title', 'How was building with us?', 'کارکردن لەگەڵمان چۆن بوو؟'],
                 'review_intro'      => ['Introduction, with a project — {project}', 'Thank you for trusting us with {project}. A few honest words from you help other families choose with confidence. It takes two minutes.', 'سوپاس بۆ متمانەت بە ئێمە بۆ {project}. چەند وشەیەکی ڕاستگۆیانەی تۆ یارمەتی خێزانەکانی تر دەدات بە دڵنیاییەوە هەڵبژێرن. تەنها دوو خولەک دەخایەنێت.', 'area'],
@@ -857,7 +835,6 @@ class SiteText
                 'partners_join_btn' => ['Closing button — opens the application form', 'Apply to become a partner', 'داوای بوون بە هاوبەش بکە'],
                 'partners_all'      => ['Homepage — link to the page', 'See all partners', 'هەموو هاوبەشەکان ببینە'],
                 'partners_home_text'=> ['Homepage — line under the title', 'The suppliers, brands and craftspeople behind our projects.', 'ئەو دابینکەر، براند و وەستایانەی لە پشت پرۆژەکانمانن.', 'area'],
-                'partners_open'     => ['Logo wall — open a partner (for screen readers)', 'Open', 'بیکەرەوە'],
                 'partners_together' => ['Partner — projects done together', 'Projects together', 'پرۆژە هاوبەشەکان'],
                 'partners_call'     => ['Partner — call button', 'Call', 'پەیوەندی'],
                 'partners_whatsapp' => ['Partner — WhatsApp button', 'WhatsApp', 'واتسئاپ'],
@@ -886,9 +863,7 @@ class SiteText
             ],
 
             'Footer' => [
-                'footer_logo'    => ['Logo text', 'ARAM MIZURI', 'ئارام مزووری'],
                 'footer_tagline' => ['Tagline', 'Architecture · Erbil · Kurdistan', 'تەڵارسازی · هەولێر · کوردستان'],
-                'footer_cta'     => ['The big line at the top (links to Contact)', 'Let’s talk about your project', 'با باسی پرۆژەکەت بکەین'],
                 'footer_sub_label' => ['Journal sign-up — small label', 'Stay in touch', 'پەیوەندیمان پێوە بکە'],
                 'footer_sub_title' => ['Journal sign-up — heading', 'Journal', 'ڕۆژنامە'],
                 'footer_sub_text'  => ['Journal sign-up — line under the heading', 'Essays on Kurdish architecture and news from our sites, about once a month.', 'وتار لەسەر تەڵارسازیی کوردی و هەواڵی کارگەکانمان، نزیکەی مانگی جارێک.'],

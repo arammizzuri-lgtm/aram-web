@@ -6,7 +6,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <style>
-    .amp-wrap { --amp-gold: #F5C518; }
+    .amp-wrap { --amp-gold: #E8B834; }
     .amp-search { display: flex; gap: 0.5rem; margin-bottom: 0.6rem; }
     .amp-search input {
         flex: 1; background: rgba(255,255,255,0.04);
@@ -15,8 +15,8 @@
     }
     .amp-search input:focus { border-color: var(--amp-gold); }
     .amp-search button {
-        background: rgba(245,197,24,0.14); color: var(--amp-gold);
-        border: 1px solid rgba(245,197,24,0.35); border-radius: 0.5rem;
+        background: rgba(232,184,52,0.14); color: var(--amp-gold);
+        border: 1px solid rgba(232,184,52,0.35); border-radius: 0.5rem;
         padding: 0 0.9rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
         white-space: nowrap;
     }
@@ -99,7 +99,7 @@
                         draggable: true,
                         icon: L.divIcon({
                             className: 'amp-pin',
-                            html: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 23s7-7.6 7-13A7 7 0 1 0 5 10c0 5.4 7 13 7 13z" fill="#F5C518" stroke="#111" stroke-width="1.2"/><circle cx="12" cy="10" r="2.7" fill="#111"/></svg>',
+                            html: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 23s7-7.6 7-13A7 7 0 1 0 5 10c0 5.4 7 13 7 13z" fill="#E8B834" stroke="#111" stroke-width="1.2"/><circle cx="12" cy="10" r="2.7" fill="#111"/></svg>',
                             iconSize: [30, 30], iconAnchor: [15, 29],
                         }),
                     }).addTo(this.map);

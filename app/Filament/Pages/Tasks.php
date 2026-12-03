@@ -71,7 +71,7 @@ class Tasks extends Page
 
     public const LABEL_COLOURS = [
         'blue' => '#5aa9e6', 'green' => '#3fbf7f', 'orange' => '#e8833a', 'purple' => '#a585ec',
-        'pink' => '#e86aa6', 'teal' => '#2bb3a6', 'yellow' => '#F5C518', 'gray' => '#9a9a9a',
+        'pink' => '#e86aa6', 'teal' => '#2bb3a6', 'yellow' => '#E8B834', 'gray' => '#9a9a9a',
     ];
 
     /** Until the studio sets its own. A label's key stays when it is renamed, so its tasks keep it. */

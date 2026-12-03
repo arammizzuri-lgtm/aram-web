@@ -38,8 +38,8 @@ class VisitsChart extends ChartWidget
             'datasets' => [[
                 'label' => 'Visitors',
                 'data' => array_values($series),
-                'borderColor' => '#F5C518',
-                'backgroundColor' => 'rgba(245, 197, 24, 0.12)',
+                'borderColor' => '#E8B834',
+                'backgroundColor' => 'rgba(232,184,52, 0.12)',
                 'fill' => true,
                 'tension' => 0.35,
                 'pointRadius' => 0,

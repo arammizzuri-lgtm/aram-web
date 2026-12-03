@@ -6,7 +6,7 @@
         .bk__table td:last-child, .bk__table th:last-child { text-align: end; }
         .bk__muted { color: rgba(255,255,255,.5); }
         .bk__steps { margin: 0; padding-inline-start: 1.25rem; line-height: 1.7; font-size: .875rem; color: rgba(255,255,255,.8); }
-        .bk__steps code { font-size: .8125rem; color: #F5C518; }
+        .bk__steps code { font-size: .8125rem; color: #E8B834; }
     </style>
 
     <x-filament::section heading="Taken before each deploy"

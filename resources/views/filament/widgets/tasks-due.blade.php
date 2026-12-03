@@ -10,12 +10,12 @@
         .aram-tasks__list { margin-top: .8rem; display: grid; gap: .35rem; }
         .aram-tasks__item { display: flex; align-items: center; gap: .7rem; padding: .5rem .2rem; border-top: 1px solid rgba(255,255,255,.05); text-decoration: none; }
         .aram-tasks__title { flex: 1; min-width: 0; font-size: .86rem; color: #e2e2e2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .aram-tasks__pin { display: inline-block; width: 13px; height: 13px; margin-inline-end: .4rem; vertical-align: -1px; color: #F5C518; }
+        .aram-tasks__pin { display: inline-block; width: 13px; height: 13px; margin-inline-end: .4rem; vertical-align: -1px; color: #E8B834; }
         .aram-tasks__title small { margin-inline-start: .4rem; color: #858585; }
-        .aram-tasks__item:hover .aram-tasks__title { color: #f5c518; }
+        .aram-tasks__item:hover .aram-tasks__title { color: #E8B834; }
         .aram-tasks__left { flex: none; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; background: rgba(255,255,255,.07); color: #b5b5b5; }
         .aram-tasks__left--danger { background: rgba(206,17,38,.18); color: #ff7a85; }
-        .aram-tasks__left--warning { background: rgba(245,197,24,.16); color: #f5c518; }
+        .aram-tasks__left--warning { background: rgba(232,184,52,.16); color: #E8B834; }
         .aram-tasks__left--info { background: rgba(90,169,230,.15); color: #8cc6f2; }
     </style>
     <div class="aram-card">

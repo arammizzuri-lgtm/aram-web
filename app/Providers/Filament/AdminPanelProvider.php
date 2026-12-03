@@ -35,9 +35,9 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 /**
  * The Aram Mizuri studio admin panel.
  *
- * Mounted at a secret path, dark by default, and themed with the Kurdistan
- * flag palette (gold / red / green) so it feels like part of the brand rather
- * than a generic dashboard. Public registration is intentionally NOT enabled —
+ * Mounted at a secret path, dark, and in the 2026 brand: panes of glass over a
+ * Night ground, brand gold, Bebas headlines (filament/brand-css), with the
+ * flag red and green kept for danger and success. Public registration is intentionally NOT enabled —
  * the only accounts are the admin users created from the CLI.
  */
 class AdminPanelProvider extends PanelProvider
@@ -52,11 +52,12 @@ class AdminPanelProvider extends PanelProvider
             ->profile(isSimple: false)
             ->brandName('Aram Mizuri Studio')
             ->favicon(asset('herosun.png'))
-            ->font('Inter')
+            ->font('Montserrat')
             ->defaultThemeMode(ThemeMode::Dark)
             ->darkMode(isForced: true)
             ->colors([
-                'primary' => Color::hex('#F5C518'), // Kurdistan gold
+                'primary' => Color::hex('#E8B834'), // brand gold (v1.5)
+                'gray' => Color::Stone,             // warm greys, as Walnut and Night
                 'danger' => Color::hex('#CE1126'), // Kurdistan red
                 'success' => Color::hex('#007A3D'), // Kurdistan green
                 'warning' => Color::hex('#C9A000'), // gold (dim)
@@ -97,7 +98,7 @@ class AdminPanelProvider extends PanelProvider
             // added to a phone's home screen, the admin opens like an app — on Today, full screen, dark
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString(
                 '<link rel="manifest" href="'.route('filament.studio-aks-panel.app-manifest').'">'
-                .'<meta name="theme-color" content="#0b0b0b">'
+                .'<meta name="theme-color" content="#12100E">'
                 .'<meta name="apple-mobile-web-app-capable" content="yes">'
                 .'<meta name="apple-mobile-web-app-status-bar-style" content="black">'
                 .'<meta name="apple-mobile-web-app-title" content="Studio Tasks">'
@@ -110,8 +111,8 @@ class AdminPanelProvider extends PanelProvider
                 'start_url' => 'tasks?show=today',
                 'scope' => './',
                 'display' => 'standalone',
-                'background_color' => '#0b0b0b',
-                'theme_color' => '#0b0b0b',
+                'background_color' => '#12100E',
+                'theme_color' => '#12100E',
                 'icons' => [
                     ['src' => asset('studio-icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png'],
                     ['src' => asset('studio-icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'],
