@@ -124,6 +124,22 @@ export function relayout(page, id, isPdf = () => false) {
     return p;
 }
 
+// ── The studio's logo versions: brand.logos[lang][ground], ground 'light' (white, paper) or 'dark' ──
+export const LOGO_LANGS = [['en', 'English'], ['ku', 'Kurdish']];
+/**
+ * The logo for a page ground in the presentation's logo language: that version, else the other
+ * language's for the same ground (both drawn in their own colours), else the single logo, recoloured when it is "one colour".
+ */
+export function studioLogo(brand, lang, dark) {
+    const v = brand.logos || {}, ground = dark ? 'dark' : 'light', other = lang === 'ku' ? 'en' : 'ku';
+    const own = (v[lang === 'ku' ? 'ku' : 'en'] || {})[ground] || (v[other] || {})[ground];
+    if (own) return { hash: own, mono: false };
+    return brand.logo ? { hash: brand.logo, mono: brand.logoMono !== false } : null;
+}
+/** Every logo the branding holds, to prepare before drawing and to keep out of the picture lists. */
+export const brandLogos = (brand) => [brand.logo, ...LOGO_LANGS.flatMap(([l]) => Object.values((brand.logos || {})[l] || {})),
+    ...(brand.partners || []).map((p) => p.logo)].filter(Boolean);
+
 // ── The words the pages print themselves, in the presentation's language ──
 export const LANGS = [['en', 'English'], ['ku', 'Kurdish (Sorani)'], ['ar', 'Arabic']];
 const WORDS = {
@@ -219,6 +235,7 @@ export function normalize(doc, presets = []) {
     doc.theme = resolveTheme(doc.theme, presets);
     doc.info = { plotUnit: 'm²', builtUnit: 'm²', ...obj(doc.info) };
     doc.partner = doc.partner || null;
+    doc.logoLang = doc.logoLang === 'ku' ? 'ku' : 'en';
     doc.watermark = { on: false, text: 'Client review copy', ...obj(doc.watermark) };
     doc.lang = LANG_AT[doc.lang] ? doc.lang : 'en';
     // where the site is: its pin, its plot's corners ([lat, lng] each, optional) and the places around it

@@ -13,6 +13,7 @@ use App\Models\RoomDrawing;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -410,5 +411,36 @@ class PresentationsTest extends TestCase
         $this->get('/b/'.$page->id)->assertRedirect(url('/ku/projects/garden-villa').'?utm_source=board');   // the same phone, at a site board
         $this->assertSame('presentation', \App\Support\TrafficSource::classify(null, null, 'presentation'));
         $this->assertSame('Presentations (QR)', \App\Support\TrafficSource::label('presentation'));
+    }
+
+    public function test_a_page_takes_the_logo_version_for_its_ground_and_language_with_fallbacks(): void
+    {
+        // the pages are drawn in the browser: run the editor's own rule (public/js/presentations/model.js) in Node
+        $script = <<<'JS'
+            import { studioLogo, brandLogos } from './public/js/presentations/model.js';
+            const full = { logo: 'one', logoMono: true, logos: { en: { light: 'en-l', dark: 'en-d' }, ku: { light: 'ku-l', dark: 'ku-d' } } };
+            const kuOnlyDark = { logo: 'one', logoMono: false, logos: { ku: { dark: 'ku-d' } } };
+            const old = { logo: 'one' };
+            console.log(JSON.stringify({
+                enLight: studioLogo(full, 'en', false), kuDark: studioLogo(full, 'ku', true),
+                otherLang: studioLogo(kuOnlyDark, 'en', true), single: studioLogo(kuOnlyDark, 'en', false),
+                old: studioLogo(old, undefined, true), none: studioLogo({}, 'en', false),
+                all: brandLogos({ ...full, partners: [{ logo: 'p' }] }),
+            }));
+            JS;
+        $run = Process::path(base_path())->input($script)->run(['node', '--input-type=module']);
+        if (! $run->successful() && str_contains($run->errorOutput(), 'not recognized')) {
+            $this->markTestSkipped('Node is not installed.');
+        }
+        $this->assertTrue($run->successful(), $run->errorOutput());
+        $r = json_decode($run->output(), true);
+
+        $this->assertSame(['hash' => 'en-l', 'mono' => false], $r['enLight']);     // its own version, as drawn
+        $this->assertSame(['hash' => 'ku-d', 'mono' => false], $r['kuDark']);
+        $this->assertSame(['hash' => 'ku-d', 'mono' => false], $r['otherLang']);   // no English one: the Kurdish one for that ground
+        $this->assertSame(['hash' => 'one', 'mono' => false], $r['single']);       // none for that ground: the single logo, in its colours when not "one colour"
+        $this->assertSame(['hash' => 'one', 'mono' => true], $r['old']);           // a branding from before the versions works as it did
+        $this->assertNull($r['none']);
+        $this->assertSame(['one', 'en-l', 'en-d', 'ku-l', 'ku-d', 'p'], $r['all']);
     }
 }

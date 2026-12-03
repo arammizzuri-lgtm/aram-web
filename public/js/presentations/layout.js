@@ -6,9 +6,9 @@
 // gap; a long title is set smaller). Anything can still be moved, resized,
 // restyled or hidden: those choices are kept per element in page.ov[key] and
 // applied here.
-import { MM, LAYOUTS, LOW_PPI, pageSize, structure, tokens, fillTokens, fontKey, sourceSize, scaleLabel, parseScale, isDivider, word, fmtDate, toNum, fmtNum, areaTotals } from '@pm/model';
+import { MM, LAYOUTS, LOW_PPI, studioLogo, pageSize, structure, tokens, fillTokens, fontKey, sourceSize, scaleLabel, parseScale, isDivider, word, fmtDate, toNum, fmtNum, areaTotals } from '@pm/model';
 import { layoutText } from '@pm/text';
-import { Q, world, latLng, onMap, inside, scaleBar, mapStyle, TILESETS, distance, fmtDistance, fmtCoords } from '@pm/map';
+import { Q, world, latLng, onMap, inside, scaleBar, mapStyle, TILESETS, distance, fmtDistance, fmtCoords, luminance } from '@pm/map';
 
 // Type roles — sizes in points on A4, scaled up for larger pages.
 const ROLES = {
@@ -150,8 +150,9 @@ export function layoutPage(doc, index, env) {
         if (ovOf(key).hide) return 0;
         const b = boxOf(key, box);
         const partner = o.partner === false ? null : (env.brand.partners || []).find((p) => p.id === doc.partner);
+        const tint = ovOf(key).color || o.color || fg;
         const list = [
-            env.brand.logo && { hash: env.brand.logo, mono: env.brand.logoMono !== false },
+            studioLogo(env.brand, doc.logoLang, luminance(tint) > 0.5),   // light ink means a dark ground
             partner && partner.logo && { hash: partner.logo, mono: partner.mono !== false },
         ].filter(Boolean).map((l) => ({ ...l, w: b.h * env.logoRatio(l.hash) }));
         if (!list.length) return 0;
@@ -162,7 +163,7 @@ export function layoutPage(doc, index, env) {
         const y = b.y + (b.h - h) / 2;
         list.forEach((l, i) => {
             if (i) items.push({ t: 'line', x1: x - gap * sc / 2, y1: y - h * 0.08, x2: x - gap * sc / 2, y2: y + h * 1.08, color: o.color || muted, lw: 0.5 });
-            items.push({ t: 'logo', key, x, y, w: l.w * sc, h, hash: l.hash, color: l.mono ? ovOf(key).color || o.color || fg : null });
+            items.push({ t: 'logo', key, x, y, w: l.w * sc, h, hash: l.hash, color: l.mono ? tint : null });
             x += (l.w + gap) * sc;
         });
         frames[key] = { ...b, kind: 'logo' };

@@ -15,7 +15,7 @@ export const TILESETS = {
     voyager: { max: 18, px: 512, credit: '© OpenStreetMap contributors © CARTO', short: '© OpenStreetMap © CARTO' },
     satellite: { max: 19, px: 256, credit: 'Imagery © Esri, Maxar, Earthstar Geographics', short: '© Esri, Maxar' },
 };
-const luminance = (c) => { const n = parseInt(String(c).slice(1, 7), 16) || 0; return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+export const luminance = (c) => { const n = parseInt(String(c).slice(1, 7), 16) || 0; return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
 /** The tiles a look uses: the template's — a light street map, or a dark one on a dark template —, the coloured one, or the photograph. */
 export function mapStyle(look, theme) {
     if (look === 'colour') return 'voyager';

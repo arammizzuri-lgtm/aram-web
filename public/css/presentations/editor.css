@@ -215,6 +215,13 @@ progress { width: 100%; height: 6px; accent-color: var(--gold); }
 .pm-brandprev .pm-page { box-shadow: 0 6px 30px rgba(0, 0, 0, .45); }
 .pm-logo { display: flex; gap: 10px; align-items: center; }
 .pm-logo img, .pm-logo span { height: 44px; max-width: 210px; object-fit: contain; background: #fff; border-radius: 6px; padding: 8px 12px; color: #777; font-size: 11px; display: grid; place-items: center; }
+.pm-logovars { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px 8px; align-items: center; }
+.pm-logovars small { color: var(--quiet); font-size: 11px; }
+.pm-logovar { position: relative; height: 52px; border-radius: 6px; }
+.pm-logovar.is-light { background: #fff; } .pm-logovar.is-dark { background: #141414; border: 1px solid var(--line); }
+.pm-logovar > button:first-child { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; height: 100%; display: grid; place-items: center; padding: 8px 12px; font-size: 11px; color: #888; }
+.pm-logovar img { max-width: 100%; max-height: 34px; object-fit: contain; }
+.pm-logovar .pm-x { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; }
 .pm-partner { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
 .pm-preset { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .pm-preset span { flex: 1; } .pm-preset small { color: var(--quiet); }

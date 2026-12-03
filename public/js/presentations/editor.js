@@ -2,7 +2,7 @@
 // panes — pages on the left, the page being worked on in the middle, its
 // settings on the right (panels.js). The document is saved as it changes.
 import { html, render, useState, useEffect, useRef } from 'htm-preact';
-import { normalize, starterPages, newPage, slot, uid, clone, LAYOUTS, SECTIONS, structure, resolveTheme, isDivider, sourceSize, relayout, sectionName } from '@pm/model';
+import { normalize, brandLogos, LOGO_LANGS, starterPages, newPage, slot, uid, clone, LAYOUTS, SECTIONS, structure, resolveTheme, isDivider, sourceSize, relayout, sectionName } from '@pm/model';
 import { initText, ensureFonts } from '@pm/text';
 import { layoutPage, fontsOf } from '@pm/layout';
 import { PageView, createMedia } from '@pm/view';
@@ -47,7 +47,7 @@ function lay(i, edit = true) {
     const d = S.doc;
     if (sigDoc !== d) {
         sigDoc = d;
-        sig = JSON.stringify([d.theme, d.info, d.size, d.orient, d.partner, d.watermark, d.lang, d.site, d.revisions, d.pages.length,
+        sig = JSON.stringify([d.theme, d.info, d.size, d.orient, d.partner, d.logoLang, d.watermark, d.lang, d.site, d.revisions, d.pages.length,
             d.pages.map((p) => (isDivider(p) ? p.title : p.layout === 'drawing' || p.layout === 'sheet' ? [p.title, p.drawing, p.images[0]] : 0))]);
     }
     const p = d.pages[i], id = `${p.id}|${edit}`, key = `${i}|${JSON.stringify(p)}|${sig}`;
@@ -621,6 +621,7 @@ function BrandPage() {
             <div class="pm-brandprev">
                 <div class="pm-seg">${[['minimal-white', 'On white'], ['editorial', 'On paper'], ['dark-portfolio', 'On dark']].map(([id, l]) => html`<button type="button" class=${theme === id ? 'is-on' : ''} onClick=${() => setTheme(id)}>${l}</button>`)}</div>
                 ${S.doc.pages.map((_, i) => { const L = lay(i, false); return html`<${PageView} lay=${L} scale=${Math.min(1, 520 / L.w)} media=${media} />`; })}
+                <div class="pm-seg">${LOGO_LANGS.map(([l, name]) => html`<button type="button" class=${S.doc.logoLang === l ? 'is-on' : ''} onClick=${() => { S.doc = { ...S.doc, logoLang: l }; refresh(); }}>Logo in ${name}</button>`)}</div>
                 <label class="pm-tg"><input type="checkbox" checked=${!!S.doc.partner} onChange=${(e) => { S.doc = { ...S.doc, partner: e.target.checked ? ((S.brand.partners || [])[0] || {}).id || null : null }; refresh(); }} /><span>Show a partner's logo in this sample</span></label>
             </div>
         </div>
@@ -655,7 +656,7 @@ function App() {
     hist.stack = [S.doc]; hist.i = 0;
     await Promise.all([
         ensureFonts(fontsOf(S.doc)).catch(() => {}),
-        media.prepare([S.brand.logo, ...(S.brand.partners || []).map((p) => p.logo)]),
+        media.prepare(brandLogos(S.brand)),
     ]);
     if (fresh) dirty();   // the starter pages are the presentation now
     draw();

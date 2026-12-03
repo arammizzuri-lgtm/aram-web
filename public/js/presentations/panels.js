@@ -2,7 +2,7 @@
 // (add a page, upload, pick an image, preview, export, branding).
 // Everything here reads and changes the app through `app` (editor.js).
 import { html, useState, useEffect, useRef, useMemo } from 'htm-preact';
-import { LAYOUTS, TEXT_LABELS, SECTIONS, INFO, AREA_UNITS, FONTS, THEMES, PRESETS, LOW_PPI, PAGE_MM, COVER_STYLES, DIVIDER_STYLES, LANGS,
+import { LAYOUTS, TEXT_LABELS, SECTIONS, INFO, AREA_UNITS, FONTS, THEMES, PRESETS, LOW_PPI, PAGE_MM, COVER_STYLES, DIVIDER_STYLES, LANGS, LOGO_LANGS, brandLogos,
     newPage, slot, uid, clone, resolveTheme, pageSize, mm, isoName, parseRange, fileName, bytes, sourceSize, structure, relayout, sectionName, nextRevision, fmtDate,
     word, toNum, fmtNum, areaTotals } from '@pm/model';
 import { ROLE_NAMES, layoutPage } from '@pm/layout';
@@ -41,7 +41,7 @@ const Dialog = ({ title, onClose, children, wide, foot }) => html`<div class="pm
 // a page that is added is added empty.
 const SAMPLE_TITLE = { drawing: 'Ground Floor Plan', 'two-up': 'Exterior Views', grid: 'Exterior Views', materials: 'Materials & Finishes', 'image-caption': 'Title' };
 function pictures(S) {
-    const logos = new Set([S.brand.logo, ...(S.brand.partners || []).map((p) => p.logo)]);
+    const logos = new Set(brandLogos(S.brand));
     const ready = [...S.assets.values()].filter((a) => !logos.has(a.hash) && (a.meta.previews || []).length);
     return {
         renders: ready.filter((a) => a.kind === 'image').map((a) => ({ asset: a.hash, page: 0 })),
@@ -386,6 +386,10 @@ export function ProjectTab({ app }) {
             <p class="pm-note">The words the pages print themselves — “Client”, “Scale”, “Contents”, the dates — in this language. What you write is printed as you write it, so write the project’s details in it too. The layouts stay as they are, left to right.</p>
         <//>
         <${Revisions} app=${app} />
+        <${Group} title="Logo">
+            <${Field} label="Your logo in" hint="Its version for white and paper pages or for dark ones is chosen by each page's ground. Versions are kept under Branding.">
+                <${Seg} value=${S.doc.logoLang} on=${(v) => app.commit((d) => { d.logoLang = v; })} options=${LOGO_LANGS} /><//>
+        <//>
         <${Group} title="Collaboration">
             <${Field} label="Partner's logo beside yours" hint="For projects done together — on the cover and the closing page. Partners are kept under Branding.">
                 <${Select} value=${S.doc.partner || ''} on=${(v) => app.commit((d) => { d.partner = v || null; })} options=${[['', 'None — only your logo'], ...(S.brand.partners || []).map((p) => [p.id, p.name])]} /><//>
@@ -955,7 +959,11 @@ export function BrandPanel({ app }) {
             app.addAsset(asset);
             await app.media.prepare([asset.hash]);
             const where = slotRef.current;
-            set((x) => { if (where === 'studio') x.logo = asset.hash; else x.partners.find((p) => p.id === where).logo = asset.hash; });
+            set((x) => {
+                if (where === 'studio') x.logo = asset.hash;
+                else if (where.startsWith('v:')) { const [, l, g] = where.split(':'); x.logos = { ...x.logos, [l]: { ...(x.logos || {})[l], [g]: asset.hash } }; }
+                else x.partners.find((p) => p.id === where).logo = asset.hash;
+            });
         } catch (err) { alert(err.message); } finally { setBusy(''); }
     }
     const choose = (where) => { slotRef.current = where; input.current.click(); };
@@ -968,6 +976,17 @@ export function BrandPanel({ app }) {
             <${Field} label="Logo" hint="A dark logo on a white or clear ground works best: it is recoloured to suit light and dark pages.">
                 <div class="pm-logo">${logo(b.logo)}<${Btn} kind="is-sm" on=${() => choose('studio')}>${busy || 'Replace…'}<//></div><//>
             <${Toggle} label="One colour — recolour it to suit each page" value=${b.logoMono !== false} on=${(v) => set((x) => { x.logoMono = v; })} />
+            <${Field} label="Versions for each ground" hint="Optional. A page uses the version for its ground — white and paper, or dark — in the language each presentation picks (Project → Logo), as drawn. Missing one? The other language's is used, then the logo above.">
+                <div class="pm-logovars">
+                    <span></span><small>White & paper</small><small>Dark</small>
+                    ${LOGO_LANGS.map(([l, name]) => html`<small>${name}</small>${['light', 'dark'].map((g) => {
+                        const h = ((b.logos || {})[l] || {})[g];
+                        return html`<div class=${`pm-logovar is-${g}`}>
+                            <button type="button" title=${h ? 'Replace' : 'Upload'} onClick=${() => choose(`v:${l}:${g}`)}>${h ? html`<img src=${app.media.url(h, 'preview')} alt="" />` : '+ Upload'}</button>
+                            ${h && html`<button type="button" class="pm-x" title="Remove" onClick=${() => set((x) => { delete x.logos[l][g]; })}>×</button>`}
+                        </div>`;
+                    })}`)}
+                </div><//>
             <${Field} label="Address"><${Text} area=${2} value=${b.address} on=${(v) => set((x) => { x.address = v; })} /><//>
             <div class="pm-2"><${Field} label="Phone"><${Text} dir="ltr" value=${b.phone} on=${(v) => set((x) => { x.phone = v; })} /><//>
             <${Field} label="E-mail"><${Text} dir="ltr" value=${b.email} on=${(v) => set((x) => { x.email = v; })} /><//></div>
