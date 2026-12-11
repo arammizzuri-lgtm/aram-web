@@ -52,11 +52,17 @@
         <header class="ja-head">
             <p class="jr-post__meta">
                 <span>{{ $kind }}</span>
+                @if (filled($essay->extra('byline')))
+                    <span>· {{ $essay->extra('byline') }}</span>
+                @endif
                 <span>· <time datetime="{{ $essay->date->toDateString() }}">{{ site_date($essay->date, $lang) }}</time></span>
             </p>
             <h1 class="jr-post__title"{{ text_dir($headline) }}>{{ $headline }}</h1>
             @if (filled($essay->tr('summary')))
                 <p class="ja-head__lead"{{ text_dir($essay->tr('summary')) }}>{{ $essay->tr('summary') }}</p>
+            @endif
+            @if (filled($essay->extra('credit')))
+                <div class="ja-head__credit">{!! \App\Models\Landmark::rich($essay->extra('credit')) !!}</div>
             @endif
             @if ($count !== false)
                 @include('heritage.blocks.count', ['d' => $sections[$count]['data'], 'n' => $count])

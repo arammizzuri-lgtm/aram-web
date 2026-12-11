@@ -66,10 +66,12 @@ for (const [y, v] of sp.levels || []) {
   text.push([r1(X(LX) - t * 1.4), r1(Y(y) - fs8 * .35), 'p-note', v, 'end']);
 }
 for (const [x, y, v] of sp.rooms || []) text.push([X(x), Y(y), 'p-room', v, 'middle']);
-// a 5 m scale bar under the drawing
+// a 5 m scale bar under the drawing (none on a detail: scale: false)
 const SB = 500, sy = Y(y0) + fs8 * 2.4, sx = X(x0);
+if (sp.scale !== false) {
 d.scale = 'M' + sx + ' ' + sy + 'H' + r1(sx + SB); for (let i = 0; i <= 5; i++) d.scale += 'M' + r1(sx + i * 100) + ' ' + r1(sy - fs8 * (i % 5 ? .25 : .4)) + 'V' + r1(sy + fs8 * (i % 5 ? .25 : .4));
 text.push([sx, r1(sy + fs8 * 1.4), 'p-note', '0', 'middle'], [r1(sx + SB), r1(sy + fs8 * 1.4), 'p-note', '5 m', 'middle']);
+}
 const mg = fs8 * 1.5, L = Math.min(X(x0), r1(X(LX) - fs8 * 3)) - mg, T = Y(y1) - mg, R = X(x1) + mg, B = sy + fs8 * 2.4;
 const out = { vb: [r1(L), r1(T), r1(R - L), r1(B - T)], fs: fs8, W: r1(R - L), H: r1(B - T), north: null, np: [0, 0], nr: 0, wallH: 0, d, court: '', title: [r1(R), r1(B)], text, areas: [] };
 fs.mkdirSync(HERE + 'out', { recursive: true });

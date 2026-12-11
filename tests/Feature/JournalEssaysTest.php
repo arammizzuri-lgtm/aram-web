@@ -170,22 +170,32 @@ class JournalEssaysTest extends TestCase
         $feed = simplexml_load_string($res->getContent());
         $this->assertNotFalse($feed);
         $titles = array_map(fn ($e) => (string) $e->title, iterator_to_array($feed->entry, false));
-        $this->assertSame(['Roof slab cast', 'The courtyard house across Kurdistan: Erbil, Sulaimani, Amed and Amedi', 'Staying cool without machines: the old house in section',
+        $this->assertSame(["Why Kurdistan's power problem will not be solved without insulation", 'Roof slab cast', 'The courtyard house across Kurdistan: Erbil, Sulaimani, Amed and Amedi', 'Staying cool without machines: the old house in section',
             'Building with earth', 'The Qaysari: Erbil’s covered bazaar, in plan and section', 'The houses of the Citadel, in plan, section and elevation'], $titles);   // the draft left out
-        $this->assertSame('The last pour & the first rain.', (string) $feed->entry[0]->summary);
-        $this->assertSame('2026-11-30T00:00:00+00:00', (string) $feed->updated);
+        $this->assertSame('The last pour & the first rain.', (string) $feed->entry[1]->summary);
+        $this->assertSame('2026-12-11T00:00:00+00:00', (string) $feed->updated);
 
         $ar = simplexml_load_string($this->get('/ar/journal/feed')->assertOk()->getContent());
-        $this->assertSame(url('/ar/journal/qaysari-bazaar'), (string) $ar->entry[4]->link['href']);
-        $this->assertSame('القيصرية: سوق أربيل المسقوف، مسقطًا ومقطعًا', (string) $ar->entry[4]->title);
+        $this->assertSame(url('/ar/journal/qaysari-bazaar'), (string) $ar->entry[5]->link['href']);
+        $this->assertSame('القيصرية: سوق أربيل المسقوف، مسقطًا ومقطعًا', (string) $ar->entry[5]->title);
 
         $this->assertFalse(Essay::slugIsFree('feed'));
+    }
+
+    public function test_the_insulation_essay_is_aram_mizuri_research_with_its_credit_and_one_minute_scenes(): void
+    {
+        $this->get('/journal/insulation-and-the-grid')->assertOk()
+            ->assertSee('ARAM MIZURI RESEARCH')
+            ->assertSee('href="https://www.instagram.com/theurbanistkrd/"', false)
+            ->assertSee('data-explainer', false)
+            ->assertSee('style="--w: 56%"', false);   // 4,200 of 7,500 MW
+        $this->get('/ku/journal/insulation-and-the-grid')->assertSee('لێکۆڵینەوەی ئارام مزووری');
     }
 
     public function test_every_drawing_an_essay_shows_has_its_walls(): void
     {
         $files = Drawing::files();
-        $this->assertSame(['citadel-drawings' => 18, 'cooling-drawings' => 1, 'kurdistan-drawings' => 3, 'qaysari-drawings' => 8], array_map('count', $files));
+        $this->assertSame(['citadel-drawings' => 18, 'cooling-drawings' => 1, 'energy-drawings' => 2, 'kurdistan-drawings' => 3, 'qaysari-drawings' => 8], array_map('count', $files));
         foreach (Drawing::code() as $key => $dwg) {
             $this->assertStringStartsWith('M', $dwg['d']['wall'], $key);
             // the box round what is built, which the journal card frames by

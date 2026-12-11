@@ -73,6 +73,8 @@ class EssayForm
                             TextInput::make('extras.code')->label('Sheet code')->maxLength(40)->placeholder('CH-01 — CH-08'),
                         ]),
                     Section::make('At the end, and for search engines')->columnSpanFull()->collapsible()->collapsed()->schema([
+                        LandmarkForm::tri('extras.byline', 'Byline, beside the date', help: 'e.g. ARAM MIZURI RESEARCH'),
+                        LandmarkForm::tri('extras.credit', 'Credit, under the summary', true, 2, '**bold**, [a link](https://…).'),
                         LandmarkForm::tri('extras.link', 'A button at the end'),
                         Grid::make(2)->schema([
                             TextInput::make('extras.link_url')->label('Where it leads')->maxLength(300)
@@ -179,6 +181,21 @@ class EssayForm
                         ]),
                     ])->collapsible()->collapsed(fn (?array $state) => filled($state))->reorderableWithButtons()->cloneable()->blockNumbers(false)
                         ->blockPickerColumns(2)->addActionLabel('Add a part'),
+                ]),
+
+            Block::make('explainer')->label(fn (?array $state) => 'In one minute · '.count($state['scenes'] ?? []).' scenes')
+                ->icon(Heroicon::OutlinedPlayCircle)->schema([
+                    $tri('heading', 'Heading'),
+                    $list('scenes', 'Scenes, played one after another', [
+                        TextInput::make('value')->label('Big figure')->maxLength(40)->placeholder('7,500'),
+                        $tri('unit', 'Its unit', help: 'e.g. MW'),
+                        $tri('text', 'In plain words', true, 2),
+                        $list('bars', 'Bars to compare (optional)', [
+                            $tri('label', 'What it is'),
+                            TextInput::make('v')->label('Number, for the length')->numeric()->required(),
+                            TextInput::make('show')->label('As written')->maxLength(30)->placeholder('7,500 MW'),
+                        ], 'Add a bar', 'label'),
+                    ], 'Add a scene', 'text'),
                 ]),
 
             Block::make('plates')->label(fn (?array $state) => 'Plates · '.count($state['plates'] ?? []).(filled($state['heading_en'] ?? null) ? ' · '.$state['heading_en'] : ''))

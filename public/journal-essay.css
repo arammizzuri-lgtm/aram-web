@@ -355,3 +355,41 @@ html[dir="rtl"] .jg-word__ku, html[dir="rtl"] .jg-word__lat { text-align: right;
     html.ja-printing .ja-plate__foot { grid-area: foot; display: flex; justify-content: space-between; gap: 6mm; padding: 2.5mm 6mm; border-top: .3mm solid #222;
         font-size: 7.5pt; letter-spacing: .08em; color: #333; }
 }
+
+/* ── The credit under an essay's summary, and "In one minute" (heritage/blocks/explainer) ── */
+.ja-head__credit p { margin-top: 14px; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.ja-head__credit a { color: var(--gold-text); }
+.ja-ex { margin: clamp(48px, 7vw, 88px) 0; padding: clamp(24px, 4vw, 48px); border-radius: 14px; background: #101010; color: #f4efe6; }
+.ja-ex__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ja-ex__h { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); font-weight: 500; }
+.ja-ex__play { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: none; color: inherit; cursor: pointer; display: grid; place-items: center; }
+.ja-ex__play span { width: 10px; height: 12px; border-inline: 3px solid currentColor; box-sizing: border-box; }
+.ja-ex.is-paused .ja-ex__play span { border: 0; width: 0; height: 0; border-block: 6px solid transparent; border-inline-start: 10px solid currentColor; }
+[dir="rtl"] .ja-ex.is-paused .ja-ex__play span { transform: scaleX(-1); }
+.ja-ex__scenes { list-style: none; margin: 0; padding: 0; }
+.ja-ex__scene + .ja-ex__scene { margin-top: 40px; padding-top: 40px; border-top: 1px solid rgba(255,255,255,.12); }
+.ja-ex__big { margin-top: 18px; font-family: var(--font-display, 'Bebas Neue', sans-serif); font-size: clamp(56px, 9vw, 110px); line-height: .95; color: var(--gold); }
+.ja-ex__big small { font-size: .32em; letter-spacing: .08em; color: rgba(244,239,230,.7); }
+.ja-ex__text { max-width: 34em; margin-top: 14px; font-size: clamp(18px, 1.8vw, 24px); font-weight: 300; line-height: 1.5; }
+[dir="rtl"] .ja-ex__text { line-height: 1.9; }
+.ja-ex__bars { display: grid; gap: 12px; max-width: 640px; margin-top: 26px; }
+.ja-ex__bar dt { font-size: 13px; color: rgba(244,239,230,.75); }
+.ja-ex__bar dd { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.ja-ex__bar i { display: block; flex: none; height: 12px; width: calc(var(--w) * .78); border-radius: 6px; background: var(--gold); }
+.ja-ex__bar:nth-child(even) i { background: rgba(244,239,230,.55); }
+.ja-ex__bar span { font-size: 14px; font-weight: 500; white-space: nowrap; }
+.ja-ex__dots { display: none; }
+/* playing: one scene at a time, the next fading in, its bars growing */
+.ja-ex.is-live .ja-ex__scenes { display: grid; }
+.ja-ex.is-live .ja-ex__scene { grid-area: 1 / 1; margin: 0; padding: 0; border: 0; opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity .6s, transform .6s, visibility 0s .6s; }
+.ja-ex.is-live .ja-ex__scene.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity .6s, transform .6s; }
+.ja-ex.is-live .ja-ex__bar i { width: 0; transition: width 1.2s cubic-bezier(.2,.7,.2,1) .35s; }
+.ja-ex.is-live .is-on .ja-ex__bar i { width: calc(var(--w) * .78); }
+.ja-ex.is-live .ja-ex__dots { display: flex; gap: 6px; margin-top: 28px; }
+.ja-ex__dots button { flex: 1; height: 18px; padding: 0; border: 0; background: none; cursor: pointer; }
+.ja-ex__dots i { display: block; height: 3px; border-radius: 2px; background: rgba(255,255,255,.2); overflow: hidden; }
+.ja-ex__dots i::after { content: ''; display: block; height: 100%; width: 0; background: var(--gold); }
+.ja-ex__dots .is-done i::after { width: 100%; }
+.ja-ex__dots [aria-selected="true"] i::after { animation: ja-ex-fill var(--ex-dur, 6s) linear forwards; }
+.ja-ex.is-paused .ja-ex__dots [aria-selected="true"] i::after { animation-play-state: paused; }
+@keyframes ja-ex-fill { to { width: 100%; } }

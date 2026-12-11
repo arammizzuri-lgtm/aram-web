@@ -152,6 +152,31 @@
         seen.observe(fig || tq);
     });
 
+    /* ── "In one minute": scenes play one after another while in view ── */
+    document.querySelectorAll('[data-explainer]').forEach(box => {
+        const scenes = box.querySelectorAll('.ja-ex__scene'), dots = box.querySelectorAll('[data-ex-go]');
+        if (reduce || scenes.length < 2) return;   // all of them, one under another
+        const DUR = 6000;
+        let i = 0, timer = null, seen = false, paused = false;
+        box.style.setProperty('--ex-dur', DUR / 1000 + 's');
+        box.classList.add('is-live');
+        const show = k => {
+            i = (k + scenes.length) % scenes.length;
+            scenes.forEach((s, j) => s.classList.toggle('is-on', j === i));
+            dots.forEach((d, j) => { d.toggleAttribute('aria-selected', j === i); if (j === i) d.setAttribute('aria-selected', 'true'); d.classList.toggle('is-done', j < i); });
+            const d = dots[i]; if (d) { const b = d.firstElementChild; b.replaceWith(b.cloneNode(true)); }   // restart its bar
+            clearTimeout(timer);
+            if (seen && !paused) timer = setTimeout(() => show(i + 1), DUR);
+        };
+        const pause = p => { paused = p; box.classList.toggle('is-paused', p); clearTimeout(timer); if (!p && seen) timer = setTimeout(() => show(i + 1), DUR); };
+        dots.forEach((d, j) => d.addEventListener('click', () => show(j)));
+        box.querySelector('[data-ex-toggle]')?.addEventListener('click', () => pause(!paused));
+        new IntersectionObserver(es => {
+            const vis = es[0].isIntersecting;
+            if (vis && !seen) { seen = true; show(0); } else if (!vis) clearTimeout(timer); else if (!paused) show(i);
+        }, { threshold: 0.45 }).observe(box);
+    });
+
     /* ── The lightbox ───────────────────────────────────────────────── */
     const dlg = document.getElementById('lmLightbox');
     const links = Array.from(document.querySelectorAll('a[data-lightbox]'));
