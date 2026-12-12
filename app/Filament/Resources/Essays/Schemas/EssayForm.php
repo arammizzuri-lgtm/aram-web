@@ -198,6 +198,11 @@ class EssayForm
                     ], 'Add a scene', 'text'),
                 ]),
 
+            // its figures, calculator and texts are code (public/journal-solar.js); the block only says where they go
+            Block::make('solar')->label('Solar: figures and calculator')->icon(Heroicon::OutlinedSun)->schema([
+                Hidden::make('v')->default(1),
+            ]),
+
             Block::make('plates')->label(fn (?array $state) => 'Plates · '.count($state['plates'] ?? []).(filled($state['heading_en'] ?? null) ? ' · '.$state['heading_en'] : ''))
                 ->icon(Heroicon::OutlinedRectangleGroup)->schema([
                     $tri('heading', 'Heading'),
