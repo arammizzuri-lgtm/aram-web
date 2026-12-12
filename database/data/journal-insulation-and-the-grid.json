@@ -800,6 +800,36 @@
   {
    "type": "chapter",
    "data": {
+    "style": "text",
+    "heading_en": "A call to act: insulation as the rule, not the exception",
+    "heading_ku": "بانگەوازێک بۆ کردار: عەزل وەک یاسا، نەک وەک بژاردە",
+    "heading_ar": "دعوة إلى الفعل: العزل قاعدةً لا استثناءً",
+    "parts": [
+     {
+      "type": "paragraphs",
+      "data": {
+       "text_en": "Everything in this research points to one decision, and it is not ours to make alone. We respectfully, and urgently, call on the Kurdistan Regional Government, the Ministry of Construction and Housing and the Kurdistan Engineers Union to make thermal insulation a legal requirement. From now on, no new house or building should receive a permit, or pass its final inspection, unless its roof, its external walls and its windows meet a set standard of insulation.\n\nThis is not a question of comfort or taste. Every uninsulated house built today will waste electricity for fifty years or more, on a grid that already cannot meet its winter peak. When a house holds its heat, the family pays less every month. The government spends less on fuel and subsidy for power it produces only to lose through walls and roofs. And the megawatts saved become power for factories, hospitals and the homes still waiting for a steady supply. Money that now leaks out through our buildings would return to citizens and to the public budget, to be spent on the roads, schools and networks this country still needs.\n\nWhat we ask is practical, and other countries already do it. Write minimum insulation values into the building code for roofs, walls, ground floors and windows. Check them on the drawings when the permit is issued, and on site before the plaster closes the walls. Train engineers and contractors through the Union. Support the families who insulate the houses they already live in, with loans or a lower tariff. A clear rule also gives local factories a reason to make insulation panels here, and brings the jobs that come with them.",
+       "text_ku": "هەموو ئەم توێژینەوەیە ئاماژە بۆ یەک بڕیار دەکات، و ئەو بڕیارە تەنها بە دەستی ئێمە نییە. بە ڕێزەوە، و بە پەلە، داوا لە حکومەتی هەرێمی کوردستان، وەزارەتی ئاوەدانکردنەوە و نیشتەجێکردن و سەندیکای ئەندازیارانی کوردستان دەکەین کە عەزلی گەرمی بکەنە مەرجێکی یاسایی. لەمەودوا، هیچ خانوو و بینایەکی نوێ نابێت مۆڵەتی بیناسازی وەربگرێت، یان لە پشکنینی کۆتایی دەربچێت، ئەگەر سەربان و دیوارە دەرەکییەکان و پەنجەرەکانی بەپێی ستانداردێکی دیاریکراوی عەزل نەبن.\n\nئەمە پرسی ئاسوودەیی یان سەلیقە نییە. هەر خانوویەکی بێ عەزل کە ئەمڕۆ دروست دەکرێت، بۆ پەنجا ساڵ و زیاتر کارەبا بە فیڕۆ دەدات، لەسەر تۆڕێک کە ئێستاش ناتوانێت لوتکەی زستان دابین بکات. کاتێک خانوویەک گەرمییەکەی ڕادەگرێت، خێزانەکە هەموو مانگێک کەمتر دەدات. حکومەت کەمتر لە سووتەمەنی و پاڵپشتی خەرج دەکات بۆ کارەبایەک کە بەرهەمی دەهێنێت تەنها بۆ ئەوەی لە ڕێگەی دیوار و سەربانەوە لەدەستی بدات. و ئەو مێگاواتانەی پاشەکەوت دەکرێن دەبنە کارەبا بۆ کارگە و نەخۆشخانە و ئەو ماڵانەی هێشتا چاوەڕێی کارەبای بەردەوامن. ئەو پارەیەی ئێستا لە ڕێگەی بیناکانمانەوە بە فیڕۆ دەچێت، دەگەڕێتەوە بۆ هاووڵاتیان و بۆ بودجەی گشتی، تا لە ڕێگا و قوتابخانە و ئەو تۆڕانەدا خەرج بکرێت کە وڵاتەکەمان هێشتا پێویستی پێیانە.\n\nئەوەی داوای دەکەین کردەییە، و وڵاتانی تر پێشتر جێبەجێیان کردووە. کەمترین بەهای عەزل لە کۆدی بیناسازیدا بنووسرێت بۆ سەربان و دیوار و نهۆمی سەر زەوی و پەنجەرە. لە کاتی دانی مۆڵەتدا لەسەر نەخشەکان پشکنینیان بۆ بکرێت، و لە شوێنی کاریش پێش ئەوەی گەچ دیوارەکان داپۆشێت. ئەندازیاران و بەڵێندەران لە ڕێگەی سەندیکاوە ڕاهێنانیان پێ بکرێت. ئەو خێزانانەش پاڵپشتی بکرێن کە ئەو خانووانە عەزل دەکەن کە ئێستا تێیدا دەژین، بە قەرز یان بە نرخێکی کەمتری کارەبا. یاسایەکی ڕوون هەروەها هۆکارێک دەداتە کارگە ناوخۆییەکان بۆ ئەوەی پانێڵی عەزل لێرە بەرهەم بهێنن، و ئەو هەلی کارانەش دەهێنێت کە لەگەڵیدا دێن.",
+       "text_ar": "كل ما في هذا البحث يشير إلى قرار واحد، وهو ليس قرارنا وحدنا. ندعو، باحترام وبإلحاح، حكومة إقليم كوردستان ووزارة الإعمار والإسكان ونقابة مهندسي كوردستان إلى جعل العزل الحراري شرطاً قانونياً. من الآن فصاعداً، لا ينبغي أن يحصل أي بيت أو مبنى جديد على إجازة البناء، أو أن يجتاز الفحص النهائي، ما لم يستوفِ سقفه وجدرانه الخارجية ونوافذه معياراً محدداً للعزل.\n\nليست هذه مسألة راحة أو ذوق. كل بيت غير معزول يُبنى اليوم سيهدر الكهرباء خمسين عاماً أو أكثر، على شبكة لا تقدر أصلاً على تلبية ذروة الشتاء. حين يحتفظ البيت بحرارته، تدفع الأسرة أقل كل شهر. وتنفق الحكومة أقل على الوقود والدعم لكهرباء تنتجها فقط لتضيع عبر الجدران والسقوف. وتصبح الميغاواطات الموفَّرة طاقةً للمصانع والمستشفيات والبيوت التي ما زالت تنتظر تغذية مستقرة. والمال الذي يتسرّب اليوم من مبانينا سيعود إلى المواطنين وإلى الميزانية العامة، ليُنفق على الطرق والمدارس والشبكات التي ما زالت بلادنا بحاجة إليها.\n\nما نطلبه عملي، وتطبّقه بلدان أخرى بالفعل. أن تُكتب قيم دنيا للعزل في كود البناء للسقوف والجدران والطوابق الأرضية والنوافذ. وأن تُدقَّق في المخططات عند منح الإجازة، وفي الموقع قبل أن تغطي اللياسة الجدران. وأن يُدرَّب المهندسون والمقاولون عبر النقابة. وأن تُدعم الأسر التي تعزل البيوت التي تسكنها اليوم، بالقروض أو بتعرفة أخفض. والقاعدة الواضحة تمنح المصانع المحلية أيضاً سبباً لإنتاج ألواح العزل هنا، وتجلب معها فرص العمل."
+      }
+     },
+     {
+      "type": "quote",
+      "data": {
+       "text_en": "As architect Aram Mizuri, I see every day how much a building decides about the life inside it. A power station can add supply; only the building can stop the waste. I hope our government and the Engineers Union will take this step now, while most of the houses our cities will stand on are still to be built.",
+       "text_ku": "من وەک تەلارساز ئارام مزووری، هەموو ڕۆژێک دەبینم بینایەک چەندە بڕیار لەسەر ئەو ژیانە دەدات کە تێیدایە. وێستگەی کارەبا دەتوانێت کارەبا زیاد بکات؛ بەڵام تەنها بیناکە دەتوانێت ڕێگە لە بە فیڕۆدان بگرێت. هیوادارم حکومەتەکەمان و سەندیکای ئەندازیاران ئێستا ئەم هەنگاوە بنێن، لە کاتێکدا زۆربەی ئەو خانووانەی شارەکانمان لەسەریان دەوەستن هێشتا دروست نەکراون.",
+       "text_ar": "بصفتي المعماري آرام مزوري، أرى كل يوم كم يقرّر المبنى في الحياة التي تجري داخله. محطة الكهرباء تستطيع أن تزيد الإمداد؛ أما وقف الهدر فلا يقدر عليه إلا المبنى. آمل أن تتخذ حكومتنا ونقابة المهندسين هذه الخطوة الآن، ما دامت معظم البيوت التي ستقوم عليها مدننا لم تُبنَ بعد.",
+       "cite_en": "Aram Mizuri · Architect",
+       "cite_ku": "ئارام مزووری · تەلارساز",
+       "cite_ar": "آرام مزوري · معماري"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "chapter",
+   "data": {
     "style": "sources",
     "heading_en": "Sources",
     "heading_ku": "سەرچاوەکان",
