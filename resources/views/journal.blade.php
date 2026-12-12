@@ -81,7 +81,8 @@
                             {{-- an essay: its cover photograph, or a sheet of its own drawings (journal/cover) --}}
                             @php
                                 $essay = $entry['essay'];
-                                $src = $essay->imageUrl('md');
+                                // no photograph: a card picture of its own, if the essay has one (images/journal/{slug}-cover.jpg)
+                                $src = $essay->imageUrl('md') ?: (is_file(public_path($f = 'images/journal/'.$essay->slug.'-cover.jpg')) ? asset($f).'?v='.filemtime(public_path($f)) : null);
                                 [$plan, $sec] = $src ? [null, null] : [\App\Models\Drawing::resolve($essay->extras['cover_plan'] ?? null), \App\Models\Drawing::resolve($essay->extras['cover_section'] ?? null)];
                             @endphp
                             <a class="jr-card" href="{{ $essay->url() }}">
