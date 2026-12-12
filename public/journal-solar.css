@@ -128,3 +128,8 @@
 .sol svg [fill="#5A5650"] { fill: var(--smoke); fill-opacity: .4; }
 .sol svg text[fill="#E8B834"] { fill: var(--gold-text); }
 .sol svg [fill="#0B0B0C"] { fill: var(--limestone); }
+
+/* the opening story: short paragraphs, its question on a gold rule */
+.lm-body .sol > section.intro { margin-top: clamp(24px, 3vw, 40px); }
+.sol .intro p { font-size: 18px; margin: 0 0 14px; }
+.sol .intro p.q { border-inline-start: 2px solid var(--gold-text); padding-inline-start: 16px; font-weight: 500; color: var(--walnut); }

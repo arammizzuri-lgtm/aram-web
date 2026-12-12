@@ -170,7 +170,7 @@ class JournalEssaysTest extends TestCase
         $feed = simplexml_load_string($res->getContent());
         $this->assertNotFalse($feed);
         $titles = array_map(fn ($e) => (string) $e->title, iterator_to_array($feed->entry, false));
-        $this->assertSame(['The sun on our roofs: what solar really costs a family in Kurdistan, and how fast it pays back', "Why Kurdistan's power problem will not be solved without insulation", 'Roof slab cast', 'The courtyard house across Kurdistan: Erbil, Sulaimani, Amed and Amedi', 'Staying cool without machines: the old house in section',
+        $this->assertSame(['Which is cheaper: electricity from Runaki and the generator, or making it from the sun?', "Why Kurdistan's power problem will not be solved without insulation", 'Roof slab cast', 'The courtyard house across Kurdistan: Erbil, Sulaimani, Amed and Amedi', 'Staying cool without machines: the old house in section',
             'Building with earth', 'The Qaysari: Erbil’s covered bazaar, in plan and section', 'The houses of the Citadel, in plan, section and elevation'], $titles);   // the draft left out
         $this->assertSame('The last pour & the first rain.', (string) $feed->entry[2]->summary);
         $this->assertSame('2026-12-12T00:00:00+00:00', (string) $feed->updated);
@@ -185,10 +185,10 @@ class JournalEssaysTest extends TestCase
     public function test_the_solar_essay_draws_its_figures_and_calculator_in_every_language(): void
     {
         $this->get('/journal/solar-on-our-roofs')->assertOk()
-            ->assertSee('The sun on our roofs', false)->assertSee('id="myForm"', false)->assertSee('journal-solar.js', false)
+            ->assertSee('Which is cheaper', false)->assertSee('id="myForm"', false)->assertSee('journal-solar.js', false)
             ->assertSee('ARAM MIZURI RESEARCH');
-        $this->get('/ku/journal/solar-on-our-roofs')->assertOk()->assertSee('خۆر لەسەر بانەکانمان');
-        $this->get('/ar/journal/solar-on-our-roofs')->assertOk()->assertSee('الشمس على أسطحنا');
+        $this->get('/ku/journal/solar-on-our-roofs')->assertOk()->assertSee('کارەبای پرۆژەی ڕووناکی و مۆلیدە');
+        $this->get('/ar/journal/solar-on-our-roofs')->assertOk()->assertSee('أيهما أرخص');
         $this->get('/journal')->assertSee('/images/journal/solar-on-our-roofs-cover.jpg', false);
     }
 

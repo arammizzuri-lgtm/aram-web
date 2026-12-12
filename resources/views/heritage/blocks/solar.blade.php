@@ -2,6 +2,8 @@
      (its texts and model live there; the admin holds the essay's title, summary and card). --}}
 <link rel="stylesheet" href="{{ asset('journal-solar.css') }}?v={{ filemtime(public_path('journal-solar.css')) }}">
 <div class="sol" id="essay">
+  <section class="wrap ja-text intro" id="intro"></section>
+
   <div class="minute">
     <div class="wide">
       <p class="k" data-t="minK"></p>
@@ -12,6 +14,7 @@
   <section class="wrap ja-text" id="buy">
     <h2 class="ja-h" data-t="s0h"></h2>
     <p data-t="s0p"></p>
+    <p data-t="s0p2"></p>
     <figure class="chart reveal">
       <p class="k" data-t="c0k"></p><h3 data-t="c0h"></h3>
       <div class="seg" id="buyHome"><button data-h="small" aria-pressed="false" data-t="hSmall"></button><button data-h="medium" aria-pressed="false" data-t="hMed"></button><button data-h="large" aria-pressed="true" data-t="hLarge"></button></div>
@@ -47,6 +50,8 @@
   <section class="wrap ja-text">
     <h2 class="ja-h" data-t="s3h"></h2>
     <p data-t="s3p1"></p>
+    <p data-t="s3p1b"></p>
+    <p data-t="s3p1c"></p>
     <p data-t="s3p2"></p>
     <figure class="chart reveal">
       <p class="k" data-t="c3k"></p><h3 data-t="c3h"></h3>
