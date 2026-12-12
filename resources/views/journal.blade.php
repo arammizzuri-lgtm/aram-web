@@ -50,10 +50,10 @@
         @if ($entries->isEmpty())
             <p class="jr-empty">{{ bival('journal_empty') }}</p>
         @else
-            {{-- newest first; the first entry set large --}}
+            {{-- newest first; each entry a long card on Limestone: its picture, then the words with a foot line --}}
             <ol class="jr-list">
                 @foreach ($entries as $i => $entry)
-                    <li class="jr-item{{ $i === 0 ? ' jr-item--lead' : '' }}">
+                    <li class="jr-item">
                         @isset($entry['post'])
                             @php $post = $entry['post']; @endphp
                             <a class="jr-card" href="{{ $post->journalUrl() }}">
@@ -62,15 +62,20 @@
                                         <img src="{{ $src }}" alt="" loading="{{ $i < 3 ? 'eager' : 'lazy' }}" decoding="async">
                                     @endif
                                 </span>
+                                <span class="jr-card__body">
                                 <span class="jr-card__meta">
                                     <time datetime="{{ $post->date->toDateString() }}">{{ site_date($post->date, $lang) }}</time>
                                     <span class="jr-card__project"><bdi>{{ $post->project->tr('name') }}</bdi></span>
                                 </span>
                                 <span class="jr-card__title" dir="auto">{{ $post->title($lang) ?: $post->project->tr('name') }}</span>
                                 @if (filled($post->note($lang)))
-                                    <span class="jr-card__note" dir="auto">{{ \Illuminate\Support\Str::limit($post->note($lang), 160) }}</span>
+                                    <span class="jr-card__note" dir="auto">{{ \Illuminate\Support\Str::limit($post->note($lang), 220) }}</span>
                                 @endif
-                                <span class="jr-card__read">{{ bival('journal_read') }} <span class="pp-arrow" aria-hidden="true">→</span></span>
+                                <span class="jr-card__foot">
+                                    <span class="jr-card__facts"><bdi>{{ $post->project->tr('name') }}</bdi></span>
+                                    <span class="jr-card__read">{{ bival('journal_read') }} <span class="pp-arrow" aria-hidden="true">→</span></span>
+                                </span>
+                                </span>
                             </a>
                         @else
                             {{-- an essay: its cover photograph, or a sheet of its own drawings (journal/cover) --}}
@@ -91,15 +96,20 @@
                                         @endif
                                     </span>
                                 @endif
+                                <span class="jr-card__body">
                                 <span class="jr-card__meta">
                                     <time datetime="{{ $essay->date->toDateString() }}">{{ site_date($essay->date, $lang) }}</time>
                                     <span class="jr-card__project">{{ bi('Essay', 'وتار', 'مقال') }}</span>
                                 </span>
                                 <span class="jr-card__title"{{ text_dir($essay->tr('title')) }}>{{ $essay->tr('title') }}</span>
                                 @if (filled($essay->tr('summary')))
-                                    <span class="jr-card__note"{{ text_dir($essay->tr('summary')) }}>{{ \Illuminate\Support\Str::limit($essay->tr('summary'), 160) }}</span>
+                                    <span class="jr-card__note"{{ text_dir($essay->tr('summary')) }}>{{ \Illuminate\Support\Str::limit($essay->tr('summary'), 220) }}</span>
                                 @endif
-                                <span class="jr-card__read">{{ bival('journal_read') }} <span class="pp-arrow" aria-hidden="true">→</span></span>
+                                <span class="jr-card__foot">
+                                    <span class="jr-card__facts">{{ $essay->extra('note') }}</span>
+                                    <span class="jr-card__read">{{ bival('journal_read') }} <span class="pp-arrow" aria-hidden="true">→</span></span>
+                                </span>
+                                </span>
                             </a>
                         @endisset
                     </li>

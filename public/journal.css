@@ -66,26 +66,34 @@
 .jg-ill .jg-lbl text { fill: var(--gold-text); stroke: none; font-family: var(--font-ku); font-size: 14px; letter-spacing: 0; text-anchor: middle; direction: rtl; }
 .jr-empty { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) 120px; color: var(--muted); font-size: 16px; }
 
-/* the entries: the newest across two columns, the rest three to a row */
+/* the entries: one long card each on a Limestone panel, the picture on one side, the words and a foot line on the other */
 .jr-list {
     list-style: none; max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(72px, 12vh, 128px);
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3vw, 44px) clamp(18px, 2vw, 28px);
+    display: grid; gap: clamp(16px, 2vw, 22px);
 }
-.jr-item--lead { grid-column: span 2; grid-row: span 2; }
-.jr-card { display: flex; flex-direction: column; gap: 8px; height: 100%; }
-.jr-card__img { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 4px; background: var(--panel); margin-bottom: 8px; }
-.jr-item--lead .jr-card__img { aspect-ratio: 16 / 10; }
-.jr-card__img img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s var(--ease-out); }
+.jr-card { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); background: var(--limestone); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.jr-card__img { display: block; position: relative; height: 100%; min-height: 340px; overflow: hidden; background: var(--panel); }
+.jr-card__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s var(--ease-out); }
 .jr-card:hover .jr-card__img img { transform: scale(1.04); }
+.jr-card__body { display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: clamp(24px, 3vw, 40px); }
 .jr-card__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-text); }
 [dir="rtl"] .jr-card__meta { letter-spacing: 0; font-size: 13px; }
 .jr-card__project { color: var(--faint); }
-.jr-card__title { font-size: 20px; font-weight: 300; line-height: 1.3; color: var(--walnut); transition: color .25s; }
-.jr-item--lead .jr-card__title { font-size: clamp(26px, 2.6vw, 38px); font-weight: 200; }
+.jr-card__title { font-size: clamp(24px, 2.4vw, 34px); font-weight: 200; line-height: 1.15; letter-spacing: -.015em; color: var(--walnut); transition: color .25s; }
+[dir="rtl"] .jr-card__title { letter-spacing: 0; line-height: 1.5; font-weight: 400; }
 .jr-card:hover .jr-card__title { color: var(--gold-text); }
-.jr-card__note { font-size: 14px; font-weight: 300; line-height: 1.7; color: var(--muted); }
-.jr-card__read { margin-top: auto; padding-top: 6px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-text); }
+.jr-card__note { font-size: 15px; font-weight: 300; line-height: 1.7; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+[dir="rtl"] .jr-card__note { font-size: 16px; line-height: 1.95; }
+.jr-card__foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.jr-card__facts { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+[dir="rtl"] .jr-card__facts { letter-spacing: 0; font-size: 13px; }
+.jr-card__read { flex: none; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-text); }
 [dir="rtl"] .jr-card__read { letter-spacing: 0; font-size: 13px; }
+@media (max-width: 760px) {
+    .jr-card { grid-template-columns: 1fr; }
+    .jr-card__img { height: auto; min-height: 0; aspect-ratio: 16 / 10; }
+    .jr-card__body { padding: 20px; }
+}
 
 /* ---- one entry --------------------------------------------- */
 .jr-post { max-width: 980px; margin: 0 auto; padding: clamp(112px, 15vh, 156px) var(--gutter) clamp(72px, 12vh, 128px); }
@@ -125,18 +133,15 @@
 .jr-post__back a:hover { color: var(--gold-text); }
 [dir="rtl"] .jr-post__back a { letter-spacing: 0; font-size: 14px; }
 
-@media (max-width: 900px) {
-    .jr-list { grid-template-columns: 1fr 1fr; }
-    .jr-item--lead { grid-column: 1 / -1; grid-row: auto; }
-}
 @media (max-width: 560px) {
-    .jr-list { grid-template-columns: 1fr; }
     .jr-photos--2, .jr-photos--3 { grid-template-columns: 1fr; }
     .jr-build__step a { grid-template-columns: 1fr; gap: 4px; }
 }
 
 /* an essay's card: its cover is a drawing sheet of its own plans and sections, gold on the dark panel (journal/cover) */
-.jr-card__img--plan { border: 1px solid var(--line); background: var(--plaster); }
+.jr-card__img--plan { background: var(--plaster); border-inline-end: 1px solid var(--line); }
+.jr-card__img--plan .jr-cover { position: absolute; inset: 0; }
+@media (max-width: 760px) { .jr-card__img--plan { border-inline-end: 0; border-bottom: 1px solid var(--line); } }
 .jr-cover { display: block; width: 100%; height: 100%; font-family: inherit; transition: transform 1.1s var(--ease-out); }
 .jr-card:hover .jr-cover { transform: scale(1.03); }
 .jr-cover path { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
