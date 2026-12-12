@@ -71,7 +71,7 @@ class HeritageTest extends TestCase
         $this->assertSame(['gobekli-tepe'], $l->fresh()->old_slugs);
 
         $this->get('/kurdistan-heritage/gire-mirazan')->assertOk()
-            ->assertSee('images/heritage/og/gobekli-tepe-en.jpg', false);   // its share picture, made under the old address
+            ->assertSee('images/heritage/og/gire-mirazan-en.jpg', false);   // its share picture, under the address it has on the live site
         $this->get('/kurdistan-heritage/gobekli-tepe')->assertRedirect(url('/kurdistan-heritage/gire-mirazan'))->assertStatus(301);
         $this->get('/ku/kurdistan-heritage/gobekli-tepe')->assertRedirect(url('/ku/kurdistan-heritage/gire-mirazan'));
         $this->get('/kurdistan-heritage/no-such-place')->assertNotFound();

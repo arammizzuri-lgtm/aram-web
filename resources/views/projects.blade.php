@@ -21,7 +21,7 @@
     $brand = trim(explode('|', bival('seo_title'))[0]);
     $title = bival('pj_title').' — '.$brand;
     $description = \Illuminate\Support\Str::limit(bival('pj_intro'), 160);
-    $ogImage = $projects->first()?->socialImageUrl() ?? asset('og-image.jpg').'?v='.filemtime(public_path('og-image.jpg'));
+    $ogImage = share_card('/projects');
     $count = fn (int $n) => $n === 1 ? bival('pj_count_one') : str_replace('{n}', (string) $n, bival('pj_count'));
     // what the address asks for: a category, a status and a search, together
     $fits = fn ($p) => ($type === '' || in_array($type, $p->categoryKeys(), true))

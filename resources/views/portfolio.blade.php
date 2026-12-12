@@ -4,7 +4,7 @@
     $isKu = site_rtl();   // right to left: Kurdish or Arabic
     $seoTitle = bival('seo_title');
     $seoDescription = bival('seo_description');
-    $ogImage = asset('og-image.jpg').'?v='.filemtime(public_path('og-image.jpg'));
+    $ogImage = share_card('/');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ site_lang() }}" dir="{{ $isKu ? 'rtl' : 'ltr' }}">

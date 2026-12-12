@@ -14,7 +14,7 @@
 <meta property="og:title" content="{{ $title }}">
 <meta property="og:description" content="{{ $description }}">
 <meta property="og:url" content="{{ site_url($path) }}">
-<meta property="og:image" content="{{ $image ?? asset('og-image.jpg').'?v='.filemtime(public_path('og-image.jpg')) }}">
+<meta property="og:image" content="{{ $image ?? share_card($path) }}">
 <meta name="twitter:card" content="summary_large_image">
 @if (! empty($schema))
     <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>

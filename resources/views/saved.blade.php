@@ -17,7 +17,7 @@
     // A shared list's link preview names what is in it, over the first one's cover.
     $ogTitle = $names->isNotEmpty() ? \Illuminate\Support\Str::limit($names->take(3)->implode(' · '), 90).' — '.$brand : $title;
     $ogDescription = \Illuminate\Support\Str::limit(bival('saved_intro_shared').' '.$names->implode(' · '), 160);
-    $ogImage = $projects->first()?->socialImageUrl() ?? asset('og-image.jpg').'?v='.filemtime(public_path('og-image.jpg'));
+    $ogImage = share_card('/saved', $projects->first()?->socialImageUrl());
 
     $waText = str_replace('{url}', $listUrl, bival('saved_wa_text'));
 @endphp

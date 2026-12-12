@@ -913,8 +913,18 @@ class Project extends Model
             return null;
         }
 
+        // the lettering too: a new name or kind makes a new card
         return 'projects/og/'.pathinfo($cover, PATHINFO_FILENAME)
-            .'-'.($this->cover_x ?? 50).'-'.($this->cover_y ?? 50).'.jpg';
+            .'-'.($this->cover_x ?? 50).'-'.($this->cover_y ?? 50).'-'.substr(md5(implode('|', $this->socialCardText())), 0, 8).'.jpg';
+    }
+
+    /** @return array{0: string, 1: string, 2: string} the title, kicker and address on this project's link preview */
+    private function socialCardText(): array
+    {
+        $kind = array_filter(['Project', $this->categoryLabelsIn('en')[0] ?? null, $this->tr('location', 'en')]);
+
+        return [(string) $this->tr('name', 'en'), implode(' · ', $kind),
+            preg_replace('#^https?://(www\.)?#', '', rtrim(config('app.url'), '/')).'/projects/'.$this->slug];
     }
 
     /**
@@ -934,7 +944,7 @@ class Project extends Model
         $lg = self::variantRel($cover, 'lg');
         $source = $lg !== null && $disk->exists($lg) ? $lg : $cover;
         if ($disk->exists($source)) {
-            ProjectImage::socialCard($disk->path($source), $disk->path($rel), (int) ($this->cover_x ?? 50), (int) ($this->cover_y ?? 50));
+            ProjectImage::socialCard($disk->path($source), $disk->path($rel), (int) ($this->cover_x ?? 50), (int) ($this->cover_y ?? 50), ...$this->socialCardText());
         }
     }
 

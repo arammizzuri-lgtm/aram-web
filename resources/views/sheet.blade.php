@@ -24,7 +24,7 @@
     $plainTitle = trim(preg_replace('/\s+/u', ' ', strip_tags(preg_replace('/<br\s*\/?>/i', ' ', bival($titleKey)))));
     $pageTitle = $plainTitle.' — '.$brand;
     $description = \Illuminate\Support\Str::limit(bival($introKey), 160);
-    $ogImage = asset('og-image.jpg').'?v='.filemtime(public_path('og-image.jpg'));
+    $ogImage = share_card('/'.$sheet);
     $v = fn (string $f) => asset($f).'?v='.filemtime(public_path($f));
 @endphp
 <!DOCTYPE html>

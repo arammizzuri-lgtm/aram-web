@@ -9,7 +9,7 @@
     $description = \Illuminate\Support\Str::limit(bival('careers_seo_desc'), 200);
     $faq = collect(range(1, 4))->map(fn ($i) => [bival("careers_faq{$i}_q"), bival("careers_faq{$i}_a")])
         ->filter(fn ($qa) => filled($qa[0]) && filled($qa[1]))->values();
-    $ogImage = asset('og-image.jpg').'?v='.filemtime(public_path('og-image.jpg'));
+    $ogImage = share_card('/careers');
 
     // Each open position as a JobPosting, so it can appear in Google's job search.
     $employment = ['full-time' => 'FULL_TIME', 'part-time' => 'PART_TIME', 'internship' => 'INTERN', 'contract' => 'CONTRACTOR'];

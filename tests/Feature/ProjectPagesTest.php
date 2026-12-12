@@ -99,8 +99,8 @@ class ProjectPagesTest extends TestCase
 
         $project = $this->project(['imgs' => ['projects/house.jpg'], 'cover_x' => 50, 'cover_y' => 20]);
 
-        $card = 'projects/og/house-50-20.jpg';
-        $this->assertTrue(Storage::disk('public')->exists($card));
+        $card = collect(Storage::disk('public')->files('projects/og'))->first(fn ($f) => str_starts_with($f, 'projects/og/house-50-20-'));
+        $this->assertNotNull($card);
         [$w, $h, $type] = getimagesize(Storage::disk('public')->path($card));
         $this->assertSame([1200, 630, IMAGETYPE_JPEG], [$w, $h, $type]);
 
@@ -111,7 +111,11 @@ class ProjectPagesTest extends TestCase
         // moving the focal point makes a new card under a new address, so the
         // platforms that cache previews pick up the change
         $project->update(['cover_y' => 70]);
-        $this->assertTrue(Storage::disk('public')->exists('projects/og/house-50-70.jpg'));
+        $this->assertNotEmpty(array_filter(Storage::disk('public')->files('projects/og'), fn ($f) => str_starts_with($f, 'projects/og/house-50-70-')));
+        // and so does renaming it: the name is on the card
+        $project->update(['name' => 'Another house']);
+        $project->socialImageUrl();
+        $this->assertCount(3, Storage::disk('public')->files('projects/og'));
     }
 
     public function test_the_homepage_is_kurdish_under_ku_and_links_to_project_pages(): void

@@ -167,10 +167,13 @@ class ProjectImage
      * letting each platform do it keeps the subject in frame: left to
      * themselves they cut from the centre, which takes the top off a tower.
      *
+     * With a $title it is dressed as the site's other link previews (tools/og/cards.mjs): a dark fade at the
+     * foot, the studio's lockup top-left, the kicker in gold, the title in Bebas and the address under it.
+     *
      * @param  int  $focalX  focal point across, in % (0 = left edge)
      * @param  int  $focalY  focal point down, in % (0 = top edge)
      */
-    public static function socialCard(string $srcAbs, string $destAbs, int $focalX = 50, int $focalY = 50): bool
+    public static function socialCard(string $srcAbs, string $destAbs, int $focalX = 50, int $focalY = 50, ?string $title = null, string $kicker = '', string $address = ''): bool
     {
         if (! is_file($srcAbs) || ! function_exists('imagecreatefromstring') || ! function_exists('imagejpeg')) {
             return false;
@@ -203,6 +206,9 @@ class ProjectImage
         imagefill($dst, 0, 0, imagecolorallocate($dst, 9, 9, 9));
         imagecopyresampled($dst, $src, 0, 0, $cx, $cy, self::SOCIAL_W, self::SOCIAL_H, $cw, $ch);
         imagedestroy($src);
+        if (filled($title)) {
+            self::dressCard($dst, $title, $kicker, $address);
+        }
 
         @mkdir(dirname($destAbs), 0775, true);
         imageinterlace($dst, true);   // progressive: the preview sharpens as it arrives
@@ -210,5 +216,86 @@ class ProjectImage
         imagedestroy($dst);
 
         return (bool) $ok;
+    }
+
+    /** The lettering of a link preview card (see socialCard), drawn on the 1200 x 630 picture. */
+    private static function dressCard(\GdImage $im, string $title, string $kicker, string $address): void
+    {
+        $fonts = public_path('fonts/presentations/');
+        if (! function_exists('imagettftext') || ! is_file($fonts.'bebas-400.ttf') || ! is_file(public_path('fonts/montserrat-600.ttf'))) {
+            return;
+        }
+        // the fade: Night at .9 at the foot, .25 at 55% up, .35 at the top (as linear-gradient(to top, ...))
+        for ($y = 0; $y < self::SOCIAL_H; $y++) {
+            $t = 1 - $y / self::SOCIAL_H;   // 0 at the foot, 1 at the top
+            $o = $t < .45 ? .9 - (.9 - .25) * $t / .45 : .25 + .1 * ($t - .45) / .55;
+            imageline($im, 0, $y, self::SOCIAL_W, $y, imagecolorallocatealpha($im, 11, 11, 12, (int) round(127 * (1 - $o))));
+        }
+        $logo = public_path('images/brand/lockup-en-plaster.webp');
+        if (function_exists('imagecreatefromwebp') && is_file($logo) && ($l = @imagecreatefromwebp($logo))) {
+            $w = 330;
+            $h = (int) round(imagesy($l) * $w / imagesx($l));
+            imagecopyresampled($im, $l, 56, 52, 0, 0, $w, $h, imagesx($l), imagesy($l));
+            imagedestroy($l);
+        }
+        $plaster = imagecolorallocate($im, 242, 238, 230);
+        $gold = imagecolorallocate($im, 232, 184, 52);
+        $dim = imagecolorallocatealpha($im, 242, 238, 230, 38);
+        // the brand's faces: Montserrat (made from the site's own woff2) and Bebas Neue
+        $text = public_path('fonts/montserrat-500.ttf');
+        $label = public_path('fonts/montserrat-600.ttf');
+        $bebas = $fonts.'bebas-400.ttf';
+        // GD sizes are points at 96 dpi: px * .75. The title steps down until it fits in two lines of 980px.
+        $title = mb_strtoupper($title);
+        for ($px = 96; $px >= 56; $px -= 4) {
+            $lines = self::wrap($bebas, $px * .75, $title, 980);
+            if (count($lines) <= 2) {
+                break;
+            }
+        }
+        $lines = array_slice($lines, 0, 2);
+        $base = self::SOCIAL_H - 52;
+        if ($address !== '') {
+            self::tracked($im, 12.75, 56, $base, $dim, $text, $address, 1.3);
+            $base -= 17 + 26;
+        }
+        foreach (array_reverse($lines) as $line) {
+            imagettftext($im, $px * .75, 0, 54, $base, $plaster, $bebas, $line);
+            $base -= (int) round($px * .95);
+        }
+        if ($kicker !== '') {
+            self::tracked($im, 13.5, 56, $base - 8, $gold, $label, mb_strtoupper($kicker), 4);
+        }
+    }
+
+    /** @return array<int, string> the words of $text in lines no wider than $max px */
+    private static function wrap(string $font, float $size, string $text, int $max): array
+    {
+        $lines = [''];
+        foreach (preg_split('/\s+/u', trim($text)) as $word) {
+            $try = trim(end($lines).' '.$word);
+            $box = imagettfbbox($size, 0, $font, $try);
+            if ($box[2] - $box[0] > $max && end($lines) !== '') {
+                $lines[] = $word;
+            } else {
+                $lines[count($lines) - 1] = $try;
+            }
+        }
+
+        return $lines;
+    }
+
+    /** Text with letter spacing (GD has none of its own): one character at a time, $gap px apart. */
+    private static function tracked(\GdImage $im, float $size, int $x, int $y, int $color, string $font, string $text, float $gap): void
+    {
+        // each letter where the run before it ends (its true advance, kerning included), plus the gaps so far
+        $chars = mb_str_split($text);
+        foreach ($chars as $i => $ch) {
+            $before = implode('', array_slice($chars, 0, $i));
+            $box = $before === '' ? [0, 0, 0] : imagettfbbox($size, 0, $font, $before.'|');
+            $bar = imagettfbbox($size, 0, $font, '|');
+            $adv = $before === '' ? 0 : ($box[2] - $box[0]) - ($bar[2] - $bar[0]);
+            imagettftext($im, $size, 0, (int) round($x + $adv + $i * $gap), $y, $color, $font, $ch);
+        }
     }
 }

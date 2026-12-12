@@ -12,7 +12,7 @@
     $brand = trim(explode('|', bival('seo_title'))[0]);
     $title = bival('est_title').' — '.$brand;
     $description = \Illuminate\Support\Str::limit(bival('est_intro'), 160);
-    $ogImage = asset('og-image.jpg').'?v='.filemtime(public_path('og-image.jpg'));
+    $ogImage = share_card('/estimate');
     $query = request()->getQueryString();
     $fill = fn (string $key, array $with) => str_replace(array_keys($with), array_values($with), bival($key));
 

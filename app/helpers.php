@@ -116,6 +116,23 @@ if (! function_exists('site_url')) {
     }
 }
 
+if (! function_exists('share_card')) {
+    /**
+     * The picture a shared link to this page previews with, in the current language: its card made by
+     * tools/og/cards.mjs (public/images/og/<path>-<lang>.jpg), else $fallback, else the site's default card.
+     */
+    function share_card(string $path, ?string $fallback = null): string
+    {
+        $key = trim($path, '/') === '' ? 'home' : str_replace('/', '-', trim($path, '/'));
+        $file = 'images/og/'.$key.'-'.site_lang().'.jpg';
+        if (is_file(public_path($file))) {
+            return asset($file).'?v='.filemtime(public_path($file));
+        }
+
+        return $fallback ?: asset('og-image.jpg').'?v='.filemtime(public_path('og-image.jpg'));
+    }
+}
+
 if (! function_exists('carto_tiles')) {
     /**
      * Leaflet URL template for a CARTO raster basemap style, carrying the

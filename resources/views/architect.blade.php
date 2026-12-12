@@ -9,7 +9,7 @@
     $title = strip_tags(bival('arch_seo_title'));
     $description = \Illuminate\Support\Str::limit(trim(strip_tags(bival('arch_seo_description'))), 160);
     $portrait = Architect::portrait();
-    $ogImage = $portrait ?: asset('og-image.jpg').'?v='.filemtime(public_path('og-image.jpg'));
+    $ogImage = share_card('/aram-mizuri', $portrait);
 
     $bio = Architect::bio($lang);
     $figures = array_filter(Architect::rows('arch_figures', 2, $lang), fn ($f) => $f[0] !== '');
