@@ -9,14 +9,16 @@ const TIERS = [[400,72],[400,108],[400,175],[400,265],[1e9,350]];
 // large = the GIZ 2025 quote (Offer 3) with panels at today's usual 650 W / $100; small and medium scaled from the same unit prices (inverter prices estimated)
 const PANEL = 100, BATT = 1300, BATT_KWH = 5.1, REPL_FACTOR = 0.78;   // battery and inverter replaced in year 12 at 78% of today's price
 // inverter and installation follow the panel count: 5 → 5 kW $500, 8 → 8 kW $650, 10 → 10 kW $800, then +1 kW / +$60 a panel
+// inverter: the smallest common size that takes the panels (650 W each); installation grows with the panel count
+const INVERTERS = [[5, 500], [6, 550], [8, 650], [10, 800], [12, 950], [15, 1200], [20, 1500]];
 function system(panels, batts) {
-  const inv = panels <= 5 ? 5 : panels <= 8 ? 8 : panels, invPrice = panels <= 5 ? 500 : panels <= 8 ? 650 : 800 + (panels - 10) * 60,
-        install = panels <= 5 ? 500 : 600 + Math.max(0, panels - 10) * 20;
-  return { panels, batts, inv, invPrice, kw: panels * 0.65, parts: [panels * PANEL, invPrice, batts * BATT, install] };
+  const need = panels * 0.65, [inv, invPrice] = INVERTERS.find(([kw]) => kw >= need) || [Math.ceil(need), Math.ceil(need) * 75];
+  return { panels, batts, inv, invPrice, kw: need, parts: [panels * PANEL, invPrice, batts * BATT, 400 + 25 * panels] };
 }
-const HOMES = { small:  { scale: .45, amps: 4, ...system(5, 1) },
-                medium: { scale: .7,  amps: 6, ...system(8, 1) },
-                large:  { scale: 1,   amps: 8, ...system(10, 2) } };
+// the usual Erbil family of each size: its panels and batteries, its monthly Runaki bill (IQD) and generator amperes
+const HOMES = { small:  { bill: 50000,  amps: 4,  ...system(8, 1) },
+                medium: { bill: 100000, amps: 8,  ...system(14, 1) },
+                large:  { bill: 200000, amps: 12, ...system(20, 2) } };
 function bill(k) { let t = 0; for (const [size, p] of TIERS) { const x = Math.min(k, size); t += x * p; k -= x; if (k <= 0) break; } return t; }
 function prod(kw) { return SHAPE.map(s => kw * YIELD * s); }
 const NOBATT_SELF = 0.5;   // without a battery about half the output is used in the home by day
@@ -37,7 +39,7 @@ function runCfg(c) {
 }
 function run(home, src, priceMul = 1, batt = true) {
   const h = HOMES[home];
-  return runCfg({ gridUse: src === 'gen' ? null : USE.map(u => u * h.scale), genMonth: src === 'grid' ? 0 : h.amps * AMP,
+  return runCfg({ gridUse: src === 'gen' ? null : useFromBill(h.bill), genMonth: src === 'grid' ? 0 : h.amps * AMP,
                   sys: batt ? h : { ...h, batts: 0, parts: [...h.parts.slice(0, 2), 0, h.parts[3]] }, priceMul });
 }
 // a monthly Runaki bill (IQD) → the family's monthly use, shaped like the Erbil year
@@ -46,9 +48,9 @@ function useFromBill(iqd) {
   let lo = 0, hi = 20; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; USE.reduce((a, u) => a + bill(u * m), 0) / 12 < iqd ? lo = m : hi = m; }
   return USE.map(u => u * lo);
 }
-console.assert(Math.round(run('large', 'grid').save1) === 744, 'grid model changed: 6.5 kW, 1,520 IQD');
-console.assert(Math.round(run('large', 'gen').save1) === Math.round(8 * 17500 * 12 / 1520), 'generator case drifted');
-console.assert(Math.round(useFromBill(run('large', 'grid').gridBill * FX / 12)[6]) === 1700, 'bill → use inversion drifted');
+console.assert(Math.round(run('large', 'gen').save1) === Math.round(12 * 17500 * 12 / 1520), 'generator case drifted');
+console.assert(Math.round(run('medium', 'grid').gridBill * FX / 12 / 1000) === 100 && system(20, 2).parts.join() === '2000,1200,2600,900', 'homes drifted');
+console.assert(Math.round(useFromBill(USE.reduce((a, u) => a + bill(u), 0) / 12)[6]) === 1700, 'bill → use inversion drifted');
 
 /* ---------- text ---------- */
 const T = {
@@ -59,19 +61,19 @@ en: { dir: 'ltr', loc: 'en-US',
   by: 'Aram Mizuri · Architect', date: 'December 2026', read: '8 min read',
   minK: 'In one minute',
   tiles: [['1,440', 'kWh', 'what one kilowatt of panels makes in a year in Erbil, after dust'],
-          ['$5,000', '', 'a typical family system: 6.5 kW of panels and a 10 kWh lithium battery'],
+          ['$5,000', '', 'a typical large-family system: {kw} kW of panels and {battKwh} kWh of lithium batteries'],
           ['{pay}', 'yrs', 'to earn its price back for a large family paying Runaki and a generator, as most homes do — about {payGrid} years on Runaki alone'],
           ['{y25}', '', 'left in the family’s pocket after 25 years, even after replacing the battery and inverter once']],
   s0h: 'What you buy, and where the money goes',
-  s0p: 'Our example, a large family, buys the kind of system Kurdistan installers quoted in 2025: ten panels on the roof, one inverter, two lithium batteries, and the work to put them up. Small and medium families usually buy one battery; large families, two. Choose a size to see every dollar. Prices change from month to month and from brand to brand, so read them as a guide to what you are paying for, not as a quote.',
+  s0p: 'Our example, a large family, buys the kind of system Kurdistan installers quoted in 2025: {panels} panels on the roof, one inverter, two lithium batteries, and the work to put them up. Small families usually fit 8 panels, medium families 14 and large families 20. Small and medium families usually buy one battery; large families, two. Choose a size to see every dollar. Prices change from month to month and from brand to brand, so read them as a guide to what you are paying for, not as a quote.',
   c0k: 'The bill of materials', c0h: 'A family system, item by item (USD)', bYes: 'With battery', bNo: 'Without battery', total: 'Total',
   items: [['Solar panels', '10 × 650 W (6.5 kW), $100 each', 800, 'Turn sunlight into electricity on the roof. They last 25 years or more.'],
           ['Hybrid inverter', '10 kW, one unit', 800, 'The brain of the system: turns the panels’ power into household current and decides what goes to the house, the battery or the grid.'],
           ['Lithium batteries', 'Two batteries, 10.2 kWh in all, $1,300 each', 2600, 'Store the daytime sun for the evening and for grid cuts. This is what lets the family cancel the generator.'],
           ['Installation', 'Frames, cables, protection and labour', 600, 'Mounting frames, cabling, breakers and earthing, fitted by the installer.']],
-  capNote: 'Breakdown: the large system is a 2025 Kurdistan quote in the GIZ study (Offer 3), with the panels updated to today’s usual 650 W at about $100 each; small and medium use the same unit prices, with inverter prices estimated. Prices have fallen since, and customs duty on solar equipment has been zero since October 2026.',
+  capNote: 'Breakdown: unit prices from a 2025 Kurdistan quote in the GIZ study (Offer 3), with the panels updated to today’s usual 650 W at about $100 each; inverter prices for each size estimated. Prices have fallen since, and customs duty on solar equipment has been zero since October 2026.',
   nbh: 'Without a battery',
-  nbp: 'A family can leave the batteries out and pay about $2,400 instead of $5,000. The panels then power the house only while the sun is up: the fridge, the air conditioners and the water pump run on the roof by day, and at night the house goes back to Runaki — and to the generator during cuts. Without a battery more of the midday sun goes unused and the generator cannot be cancelled, so the money comes back more slowly: in about {payNB} years for our family. Once net metering is in force the grid itself works as the battery — what the roof sends out by day is taken off what the house uses at night.',
+  nbp: 'A family can leave the batteries out and pay about {nbCost} instead of {cost}. The panels then power the house only while the sun is up: the fridge, the air conditioners and the water pump run on the roof by day, and at night the house goes back to Runaki — and to the generator during cuts. Without a battery more of the midday sun goes unused and the generator cannot be cancelled, so the money comes back more slowly: in about {payNB} years for our family. Once net metering is in force the grid itself works as the battery — what the roof sends out by day is taken off what the house uses at night.',
   qBatt: 'Battery', panelsSpec: '{n} × 650 W ({kw} kW), $100 each', invSpec: '{kw} kW hybrid, one unit', battSpec1: 'One battery, 5.1 kWh, $1,300', battSpecN: '{n} batteries, {kwh} kWh in all, $1,300 each',
   s1h: 'Three ways to pay for a kilowatt-hour',
   s1p: 'Most homes in the Region now pay for electricity twice. The Runaki grid bill comes in steps: 72 dinars a kilowatt-hour for the first 400 each month, rising to 350 dinars above 1,600. And to cover cuts in the grid, most families also keep their neighbourhood generator, paying by the ampere — around 17,500 dinars an ampere a month, whether the power is used or not. Rooftop solar has no monthly bill: you pay once, up front, and the panels work for twenty-five years. Spread over its life, a home system costs about 130 dinars a kilowatt-hour — less than the grid’s upper steps, and a fraction of what a generator costs for each unit actually used.',
@@ -79,12 +81,12 @@ en: { dir: 'ltr', loc: 'en-US',
   costLabels: ['Grid, first 400 kWh', 'Grid, 401–800', 'Grid, 801–1,200', 'Grid, 1,201–1,600', 'Grid, above 1,600', 'Neighbourhood generator', 'Your own roof (over 25 years)'],
   c1cap: 'Grid: Runaki residential tariff, May 2025. Generator: Enlil Center’s estimate per kWh actually used, scaled to 17,500 dinars an ampere. Solar: Enlil Center, over the system’s life (Oct 2026).',
   s2h: 'What the sun gives, month by month',
-  s2p: 'Erbil has some of the strongest sun in the region. A 6.5 kW system makes about 9,400 kWh a year: more than 1,100 a month in summer, when air conditioners push bills into the expensive steps, and around 400 in mid-winter. That match is why solar pays back faster here than in Europe — the sun is strongest exactly when electricity costs the most.',
-  c2k: 'A 6.5 kW roof in Erbil', c2h: 'Sun on the roof against a large family’s use (kWh a month)', lgSun: 'Made by the panels', lgUse: 'Used by the family',
+  s2p: 'Erbil has some of the strongest sun in the region. A {kw} kW system makes about {kwhYr} kWh a year: up to {kwhSum} a month in summer, when air conditioners push bills into the expensive steps, and around {kwhWin} in mid-winter. That match is why solar pays back faster here than in Europe — the sun is strongest exactly when electricity costs the most.',
+  c2k: 'A {kw} kW roof in Erbil', c2h: 'Sun on the roof against a large family’s use (kWh a month)', lgSun: 'Made by the panels', lgUse: 'Used by the family',
   months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
   c2cap: 'Output: PVGIS yield for Erbil (1,566.5 kWh per kW a year) less 8% for dust, spread by NASA POWER seasonal sun. Use: an illustrative Erbil family with air conditioning in summer and electric heating in winter.',
   s3h: 'When does the money come back?',
-  s3p1: 'We followed a large Erbil family that, like most homes, pays both. They use about 13,000 kWh a year from the grid — 1,700 a month in July and August — about {gridBill} a year on Runaki, and keep 8 amperes on the generator at 17,500 dinars each: another {genBill} a year. Together, {both} a year. With a 6.5 kW system and a 10 kWh battery that carries the house through grid cuts, they can cancel the generator, and the Runaki bill falls to about {after}. The system has paid for itself in about {pay} years. By year ten the family is about {y10} ahead; by year twenty-five about {y25} — after replacing the battery and inverter once, around year twelve.',
+  s3p1: 'We followed a large Erbil family that, like most homes, pays both. They use about {useYr} kWh a year from the grid — {usePeak} a month in July and August — about {gridBill} a year on Runaki, and keep {amps} amperes on the generator at 17,500 dinars each: another {genBill} a year. Together, {both} a year. With a {kw} kW system and {battKwh} kWh of batteries that carry the house through grid cuts, they can cancel the generator, and the Runaki bill falls to about {after}. The system has paid for itself in about {pay} years. By year ten the family is about {y10} ahead; by year twenty-five about {y25} — after replacing the battery and inverter once, around year twelve.',
   s3p2: 'A family on Runaki alone gets its money back in about {payGrid} years; a family on a generator alone in about {payGen} years. Paying both is what makes solar pay back so fast.',
   c3k: 'Twenty-five years', c3h: 'Money spent and returned, year by year (USD)', srcBoth: 'Runaki + generator', srcGrid: 'Runaki only', srcGen: 'Generator only',
   yrs: 'yrs', year: 'Year', afterY: 'After {n} years',
@@ -99,7 +101,7 @@ en: { dir: 'ltr', loc: 'en-US',
   c4cap: 'Estimates, not a quote. Ask a registered installer for a written price and a shade check of your roof.',
   honest: 'An honest note: solar pays back fastest in homes that use a lot of power or pay a generator. A small home on Runaki alone that stays inside the first and cheapest step (72 dinars) saves little, and its money can take fifteen years or more to come back. For those homes insulation comes first; a small system makes sense once net metering is in force.',
   s5h: 'Your bill, before and after', s5p: 'Without solar the family pays the generator every month of the year, on top of the grid. With panels and a battery the generator goes, and on the stepped tariff solar removes the most expensive kilowatt-hours first — so the saving is largest in summer.',
-  c5k: 'Large family on Runaki and a generator', c5h: 'Monthly spending on electricity (USD)', lgBefore: 'Runaki + generator, without solar', lgAfter: 'With 6.5 kW and a battery (generator cancelled)',
+  c5k: 'Large family on Runaki and a generator', c5h: 'Monthly spending on electricity (USD)', lgBefore: 'Runaki + generator, without solar', lgAfter: 'With {kw} kW and a battery (generator cancelled)',
   c5cap: 'Same family and system as above, first year. Power sent to the grid earns nothing until net metering is in force.',
   s6h: 'Four things that make it pay faster',
   four: [['Lower prices.', 'Equipment has fallen by about 40%. A standard 10-ampere home system cost $1,500–3,000 in early 2026, and in October 2026 Iraq’s cabinet approved zero customs duty on imported solar systems.'],
@@ -117,14 +119,14 @@ en: { dir: 'ltr', loc: 'en-US',
   apP: 'Kurdistan has the sun, the roofs and, now, a grid that can take power back. What it needs is rules. As Architect Aram Mizuri, I urge the Kurdistan Regional Government and the Ministry of Electricity to bring net metering into force without delay, to make interest-free loans for home solar easy to reach in every bank, to set standards and a register for installers, and to require new buildings to be solar-ready. Every roof that makes its own power is one less load on the grid in August, one less generator in the street, and money that stays with families.',
   quote: '“Every roof in Kurdistan is a small power station waiting to be switched on. Let us not leave our sunshine unused.”', cite: 'Aram Mizuri · Architect',
   asH: 'How we counted', srH: 'Sources',
-  assume: ['System: $5,000 for ten 650 W panels (6.5 kW), a 10 kW hybrid inverter, 10.2 kWh of lithium batteries and installation — a 2025 Kurdistan quote in the GIZ study, with the panels updated to today’s usual 650 W at about $100 each.',
+  assume: ['System: {cost} for {panels} panels of 650 W ({kw} kW), a {inv} kW hybrid inverter, {battKwh} kWh of lithium batteries and installation — unit prices from a 2025 Kurdistan quote in the GIZ study, with the panels updated to today’s usual 650 W at about $100 each.',
            'Output: 1,566.5 kWh per kW a year for Erbil (PVGIS), less 8% for dust; panels lose 0.5% a year.',
            '80% of the output is used in the home; nothing is paid for power exported to the grid.',
-           'Battery and inverter replaced once, in year 12, for 55% of the original price.',
+           'Battery and inverter replaced once, in year 12, at 78% of today’s price.',
            'Runaki tariffs of May 2025, held flat. If they rise as subsidies end, the savings grow.',
-           'Generator: 8 amperes at 17,500 dinars an ampere a month. With a 10 kWh battery the family cancels the generator subscription; the battery covers grid cuts.',
+           'Generator: {amps} amperes at 17,500 dinars an ampere a month. With {battKwh} kWh of batteries the family cancels the generator subscription; the battery covers grid cuts.',
            '1 USD = 1,520 IQD. Figures are rounded.',
-           'Without a battery: $2,400, half the output used in the home by day, the generator kept; the inverter is replaced in year 12.'] },
+           'Without a battery: {nbCost}, half the output used in the home by day, the generator kept; the inverter is replaced in year 12.'] },
 
 ku: { dir: 'rtl', loc: 'ar-IQ',
   kicker: 'لێکۆڵینەوەی ئارام مزووری · وزە · بەشی دووەم',
@@ -133,19 +135,19 @@ ku: { dir: 'rtl', loc: 'ar-IQ',
   by: 'ئارام مزووری · ئەندازیاری تەلارساز', date: 'کانوونی یەکەمی ٢٠٢٦', read: '٨ خولەک خوێندنەوە',
   minK: 'لە یەک خولەکدا',
   tiles: [['1440', 'kWh', 'ئەوەی یەک کیلۆوات پانێڵ لە ساڵێکدا لە هەولێر بەرهەمی دەهێنێت، دوای تۆز'],
-          ['$5000', '', 'سیستەمێکی ئاسایی خێزان: ٦٫٥ کیلۆوات پانێڵ و پاترییەکی لیسیۆمی ١٠ کیلۆوات‌کاتژمێر'],
+          ['$5000', '', 'سیستەمێکی ئاسایی خێزانێکی گەورە: {kw} کیلۆوات پانێڵ و {battKwh} کیلۆوات‌کاتژمێر پاتری لیسیۆم'],
           ['{pay}', 'ساڵ', 'تا نرخەکەی دەگەڕێتەوە بۆ خێزانێکی گەورە کە پارەی ڕووناکی و مۆلیدە دەدات، وەک زۆربەی ماڵەکان — نزیکەی {payGrid} ساڵ تەنها لەسەر ڕووناکی'],
           ['{y25}', '', 'ئەوەی دوای ٢٥ ساڵ لە گیرفانی خێزانەکەدا دەمێنێتەوە، تەنانەت دوای یەکجار گۆڕینی پاتری و ئینڤێرتەر']],
   s0h: 'چی دەکڕیت، و پارەکە بۆ کوێ دەچێت',
-  s0p: 'خێزانە نموونەییەکەمان، کە خێزانێکی گەورەیە، ئەو جۆرە سیستەمە دەکڕێت کە دامەزرێنەرانی کوردستان لە ٢٠٢٥دا نرخیان بۆ دانا: دە پانێڵ لەسەر بان، یەک ئینڤێرتەر، دوو پاتری لیسیۆم، و کاری دامەزراندنیان. خێزانە بچووک و مامناوەندەکان زۆرجار یەک پاتری دەکڕن؛ خێزانە گەورەکان دوو پاتری. قەبارەیەک هەڵبژێرە بۆ بینینی هەموو دۆلارێک. نرخەکان مانگ بە مانگ و لە براندێکەوە بۆ براندێکی تر دەگۆڕێن، بۆیە وەک ڕێنمایی بۆ ئەوەی پارە بۆ چی دەدەیت بیانخوێنەوە، نەک وەک نرخی فەرمی.',
+  s0p: 'خێزانە نموونەییەکەمان، کە خێزانێکی گەورەیە، ئەو جۆرە سیستەمە دەکڕێت کە دامەزرێنەرانی کوردستان لە ٢٠٢٥دا نرخیان بۆ دانا: {panels} پانێڵ لەسەر بان، یەک ئینڤێرتەر، دوو پاتری لیسیۆم، و کاری دامەزراندنیان. خێزانە بچووکەکان زۆرجار ٨ پانێڵ دادەنێن، مامناوەندەکان ١٤ و گەورەکان ٢٠. خێزانە بچووک و مامناوەندەکان زۆرجار یەک پاتری دەکڕن؛ خێزانە گەورەکان دوو پاتری. قەبارەیەک هەڵبژێرە بۆ بینینی هەموو دۆلارێک. نرخەکان مانگ بە مانگ و لە براندێکەوە بۆ براندێکی تر دەگۆڕێن، بۆیە وەک ڕێنمایی بۆ ئەوەی پارە بۆ چی دەدەیت بیانخوێنەوە، نەک وەک نرخی فەرمی.',
   c0k: 'لیستی کەلوپەل', c0h: 'سیستەمێکی خێزان، دانە بە دانە (دۆلار)', bYes: 'لەگەڵ پاتری', bNo: 'بەبێ پاتری', total: 'کۆی گشتی',
   items: [['پانێڵی خۆر', '١٠ × ٦٥٠ وات (٦٫٥ کیلۆوات)، هەریەکە ١٠٠ دۆلار', 800, 'تیشکی خۆر لەسەر بان دەکەن بە کارەبا. ٢٥ ساڵ یان زیاتر دەمێننەوە.'],
           ['ئینڤێرتەری هایبرید', '١٠ کیلۆوات، یەک دانە', 800, 'مێشکی سیستەمەکە: کارەبای پانێڵەکان دەکات بە کارەبای ماڵ و بڕیار دەدات چی بچێت بۆ ماڵ، پاتری یان تۆڕ.'],
           ['پاتری لیسیۆم', 'دوو پاتری، کۆی ١٠٫٢ کیلۆوات‌کاتژمێر، هەریەکە ١٬٣٠٠ دۆلار', 2600, 'خۆری ڕۆژ بۆ ئێوارە و بۆ کاتی بڕانی تۆڕ هەڵدەگرن. ئەمەیە کە ڕێگە بە خێزانەکە دەدات مۆلیدە هەڵبوەشێنێتەوە.'],
           ['دامەزراندن', 'چوارچێوە، کێبڵ، پاراستن و کرێی کار', 600, 'چوارچێوەی هەڵواسین، کێبڵکێشان، بڕەر و ئێرسکردن، لەلایەن دامەزرێنەرەوە.']],
-  capNote: 'دابەشکردن: سیستەمە گەورەکە نرخێکی ٢٠٢٥ی کوردستانە لە لێکۆڵینەوەی GIZ (پێشنیاری ٣)، بە نوێکردنەوەی پانێڵەکان بۆ ٦٥٠ واتی ئاسایی ئەمڕۆ بە نزیکەی ١٠٠ دۆلار؛ بچووک و مامناوەند هەمان نرخی یەکە بەکاردەهێنن، و نرخی ئینڤێرتەرەکانیان خەمڵێنراوە. لەو کاتەوە نرخەکان دابەزیون، و لە تشرینی یەکەمی ٢٠٢٦ەوە باجی گومرگی کەلوپەلی وزەی خۆر سفرە.',
+  capNote: 'دابەشکردن: نرخی یەکەکان لە نرخێکی ٢٠٢٥ی کوردستانە لە لێکۆڵینەوەی GIZ (پێشنیاری ٣)، بە نوێکردنەوەی پانێڵەکان بۆ ٦٥٠ واتی ئاسایی ئەمڕۆ بە نزیکەی ١٠٠ دۆلار؛ نرخی ئینڤێرتەری هەر قەبارەیەک خەمڵێنراوە. لەو کاتەوە نرخەکان دابەزیون، و لە تشرینی یەکەمی ٢٠٢٦ەوە باجی گومرگی کەلوپەلی وزەی خۆر سفرە.',
   nbh: 'بەبێ پاتری',
-  nbp: 'خێزانێک دەتوانێت پاترییەکان نەکڕێت و لە جیاتی ٥٬٠٠٠ دۆلار نزیکەی ٢٬٤٠٠ دۆلار بدات. ئەو کاتە پانێڵەکان تەنها تا خۆر هەبێت کارەبای ماڵ دەدەن: سەلاجە، فێنککەرەوەکان و پەمپی ئاو بە ڕۆژ لەسەر بانەکە کار دەکەن، و بە شەو ماڵەکە دەگەڕێتەوە سەر ڕووناکی — و لە کاتی بڕانیشدا سەر مۆلیدە. بەبێ پاتری بەشێکی زیاتری خۆری نیوەڕۆ بە فیڕۆ دەچێت و مۆلیدەکە هەڵناوەشێنرێتەوە، بۆیە پارەکە هێواشتر دەگەڕێتەوە: لە نزیکەی {payNB} ساڵدا بۆ خێزانەکەمان. کاتێک نێت میتەرینگ جێبەجێ بکرێت، تۆڕەکە خۆی وەک پاتری کار دەکات — ئەوەی بانەکە بە ڕۆژ دەینێرێت لەوەی ماڵەکە بە شەو بەکاری دەهێنێت دەبڕدرێت.',
+  nbp: 'خێزانێک دەتوانێت پاترییەکان نەکڕێت و لە جیاتی {cost} نزیکەی {nbCost} بدات. ئەو کاتە پانێڵەکان تەنها تا خۆر هەبێت کارەبای ماڵ دەدەن: سەلاجە، فێنککەرەوەکان و پەمپی ئاو بە ڕۆژ لەسەر بانەکە کار دەکەن، و بە شەو ماڵەکە دەگەڕێتەوە سەر ڕووناکی — و لە کاتی بڕانیشدا سەر مۆلیدە. بەبێ پاتری بەشێکی زیاتری خۆری نیوەڕۆ بە فیڕۆ دەچێت و مۆلیدەکە هەڵناوەشێنرێتەوە، بۆیە پارەکە هێواشتر دەگەڕێتەوە: لە نزیکەی {payNB} ساڵدا بۆ خێزانەکەمان. کاتێک نێت میتەرینگ جێبەجێ بکرێت، تۆڕەکە خۆی وەک پاتری کار دەکات — ئەوەی بانەکە بە ڕۆژ دەینێرێت لەوەی ماڵەکە بە شەو بەکاری دەهێنێت دەبڕدرێت.',
   qBatt: 'پاتری', panelsSpec: '{n} × ٦٥٠ وات ({kw} کیلۆوات)، هەریەکە ١٠٠ دۆلار', invSpec: 'هایبریدی {kw} کیلۆوات، یەک دانە', battSpec1: 'یەک پاتری، ٥٫١ کیلۆوات‌کاتژمێر، ١٬٣٠٠ دۆلار', battSpecN: '{n} پاتری، کۆی {kwh} کیلۆوات‌کاتژمێر، هەریەکە ١٬٣٠٠ دۆلار',
   s1h: 'سێ ڕێگە بۆ پارەدان بۆ کیلۆوات‌کاتژمێرێک',
   s1p: 'زۆربەی ماڵەکانی هەرێم ئێستا دوو جار پارەی کارەبا دەدەن. پسوولەی تۆڕی ڕووناکی بە پلەیە: ٧٢ دینار بۆ هەر کیلۆوات‌کاتژمێرێک بۆ یەکەم ٤٠٠ لە مانگێکدا، و تا ٣٥٠ دینار بەرز دەبێتەوە بۆ سەرووی ١٬٦٠٠. و بۆ پڕکردنەوەی بڕانی تۆڕ، زۆربەی خێزانەکان مۆلیدەی گەڕەکیشیان هێشتووەتەوە و بە ئەمپێر پارە دەدەن — نزیکەی ١٧٬٥٠٠ دینار بۆ هەر ئەمپێرێک لە مانگێکدا، کارەباکە بەکاربهێنن یان نا. وزەی خۆر پسوولەی مانگانەی نییە: یەکجار پارە دەدەیت و پانێڵەکان بیست و پێنج ساڵ کار دەکەن. ئەگەر تێچووەکەی بەسەر تەمەنیدا دابەش بکەین، سیستەمێکی ماڵ نزیکەی ١٣٠ دینار بۆ هەر کیلۆوات‌کاتژمێرێک تێدەچێت — کەمتر لە پلە بەرزەکانی تۆڕ، و بەشێکی بچووک لەوەی مۆلیدە بۆ هەر یەکەیەکی بەکارهاتوو وەری دەگرێت.',
@@ -153,13 +155,13 @@ ku: { dir: 'rtl', loc: 'ar-IQ',
   costLabels: ['تۆڕ، یەکەم ٤٠٠ کیلۆوات‌کاتژمێر', 'تۆڕ، ٤٠١ تا ٨٠٠', 'تۆڕ، ٨٠١ تا ١٬٢٠٠', 'تۆڕ، ١٬٢٠١ تا ١٬٦٠٠', 'تۆڕ، سەرووی ١٬٦٠٠', 'مۆلیدەی گەڕەک', 'بانی خۆت (لە ٢٥ ساڵدا)'],
   c1cap: 'تۆڕ: نرخی نیشتەجێبوونی ڕووناکی، ئایاری ٢٠٢٥. مۆلیدە: خەمڵاندنی سەنتەری ئینلیل بۆ هەر کیلۆوات‌کاتژمێرێکی بەکارهاتوو، گونجێنراو بۆ ١٧٬٥٠٠ دینار بۆ ئەمپێرێک. وزەی خۆر: سەنتەری ئینلیل، بەدرێژایی تەمەنی سیستەمەکە (تشرینی یەکەمی ٢٠٢٦).',
   s2h: 'خۆر مانگ بە مانگ چی دەدات',
-  s2p: 'هەولێر یەکێکە لە خۆرەتاوترین شوێنەکانی ناوچەکە. سیستەمێکی ٦٫٥ کیلۆوات نزیکەی ٩٬٤٠٠ کیلۆوات‌کاتژمێر لە ساڵێکدا بەرهەم دەهێنێت: زیاتر لە ١٬١٠٠ لە مانگێکدا لە هاویندا، کاتێک فێنککەرەوەکان پسوولە دەبەنە پلە گرانەکان، و نزیکەی ٤٠٠ لە ناوەڕاستی زستاندا. ئەم گونجانە هۆکاری ئەوەیە کە لێرە وزەی خۆر خێراتر لە ئەوروپا پارەکەی دەگەڕێتەوە — خۆر ڕێک لەو کاتەدا بەهێزترە کە کارەبا گرانترە.',
-  c2k: 'بانێکی ٦٫٥ کیلۆوات لە هەولێر', c2h: 'خۆری سەر بان بەرامبەر بەکارهێنانی خێزانێکی گەورە (کیلۆوات‌کاتژمێر لە مانگێکدا)', lgSun: 'بەرهەمی پانێڵەکان', lgUse: 'بەکارهێنانی خێزانەکە',
+  s2p: 'هەولێر یەکێکە لە خۆرەتاوترین شوێنەکانی ناوچەکە. سیستەمێکی {kw} کیلۆوات نزیکەی {kwhYr} کیلۆوات‌کاتژمێر لە ساڵێکدا بەرهەم دەهێنێت: تا {kwhSum} لە مانگێکدا لە هاویندا، کاتێک فێنککەرەوەکان پسوولە دەبەنە پلە گرانەکان، و نزیکەی {kwhWin} لە ناوەڕاستی زستاندا. ئەم گونجانە هۆکاری ئەوەیە کە لێرە وزەی خۆر خێراتر لە ئەوروپا پارەکەی دەگەڕێتەوە — خۆر ڕێک لەو کاتەدا بەهێزترە کە کارەبا گرانترە.',
+  c2k: 'بانێکی {kw} کیلۆوات لە هەولێر', c2h: 'خۆری سەر بان بەرامبەر بەکارهێنانی خێزانێکی گەورە (کیلۆوات‌کاتژمێر لە مانگێکدا)', lgSun: 'بەرهەمی پانێڵەکان', lgUse: 'بەکارهێنانی خێزانەکە',
   months: ['کانوونی دووەم','شوبات','ئازار','نیسان','ئایار','حوزەیران','تەممووز','ئاب','ئەیلوول','تشرینی یەکەم','تشرینی دووەم','کانوونی یەکەم'],
   mshort: ['ک٢','شوبات','ئازار','نیسان','ئایار','حوزەیران','تەممووز','ئاب','ئەیلوول','ت١','ت٢','ک١'],
   c2cap: 'بەرهەم: بەرهەمی PVGIS بۆ هەولێر (١٬٥٦٦٫٥ کیلۆوات‌کاتژمێر بۆ هەر کیلۆواتێک لە ساڵێکدا) کەمتر ٪٨ بۆ تۆز، بەپێی خۆری وەرزیی NASA POWER دابەشکراوە. بەکارهێنان: نموونەی خێزانێکی هەولێر بە فێنککەرەوە لە هاوین و گەرمکەرەوەی کارەبایی لە زستاندا.',
   s3h: 'پارەکە کەی دەگەڕێتەوە؟',
-  s3p1: 'خێزانێکی گەورەمان لە هەولێر وەرگرت کە وەک زۆربەی ماڵەکان پارەی هەردووکیان دەدات. نزیکەی ١٣٬٠٠٠ کیلۆوات‌کاتژمێر لە ساڵێکدا لە تۆڕ بەکاردەهێنن — ١٬٧٠٠ لە مانگێکدا لە تەممووز و ئاب — کە نزیکەی {gridBill} لە ساڵێکدا لەسەر ڕووناکی تێدەچێت، و ٨ ئەمپێر مۆلیدەشیان هەیە بە ١٧٬٥٠٠ دینار بۆ هەر ئەمپێرێک: {genBill}ی تر لە ساڵێکدا. کۆی گشتی {both} لە ساڵێکدا. بە سیستەمێکی ٦٫٥ کیلۆوات و پاترییەکی ١٠ کیلۆوات‌کاتژمێر کە لە کاتی بڕانی تۆڕدا ماڵەکە بەڕێوە دەبات، دەتوانن مۆلیدەکە هەڵبوەشێننەوە، و پسوولەی ڕووناکی دادەبەزێت بۆ نزیکەی {after}. سیستەمەکە لە نزیکەی {pay} ساڵدا نرخی خۆی دەداتەوە. لە ساڵی دەیەمدا خێزانەکە نزیکەی {y10} لە قازانجدایە؛ لە ساڵی بیست و پێنجەمدا نزیکەی {y25} — دوای یەکجار گۆڕینی پاتری و ئینڤێرتەر لە دەوروبەری ساڵی دوازدەدا.',
+  s3p1: 'خێزانێکی گەورەمان لە هەولێر وەرگرت کە وەک زۆربەی ماڵەکان پارەی هەردووکیان دەدات. نزیکەی {useYr} کیلۆوات‌کاتژمێر لە ساڵێکدا لە تۆڕ بەکاردەهێنن — {usePeak} لە مانگێکدا لە تەممووز و ئاب — کە نزیکەی {gridBill} لە ساڵێکدا لەسەر ڕووناکی تێدەچێت، و {amps} ئەمپێر مۆلیدەشیان هەیە بە ١٧٬٥٠٠ دینار بۆ هەر ئەمپێرێک: {genBill}ی تر لە ساڵێکدا. کۆی گشتی {both} لە ساڵێکدا. بە سیستەمێکی {kw} کیلۆوات و {battKwh} کیلۆوات‌کاتژمێر پاتری کە لە کاتی بڕانی تۆڕدا ماڵەکە بەڕێوە دەبات، دەتوانن مۆلیدەکە هەڵبوەشێننەوە، و پسوولەی ڕووناکی دادەبەزێت بۆ نزیکەی {after}. سیستەمەکە لە نزیکەی {pay} ساڵدا نرخی خۆی دەداتەوە. لە ساڵی دەیەمدا خێزانەکە نزیکەی {y10} لە قازانجدایە؛ لە ساڵی بیست و پێنجەمدا نزیکەی {y25} — دوای یەکجار گۆڕینی پاتری و ئینڤێرتەر لە دەوروبەری ساڵی دوازدەدا.',
   s3p2: 'خێزانێک کە تەنها لەسەر ڕووناکییە لە نزیکەی {payGrid} ساڵدا پارەکەی دەگەڕێتەوە؛ خێزانێک کە تەنها لەسەر مۆلیدەیە لە نزیکەی {payGen} ساڵدا. دانی هەردووکیانە کە وزەی خۆر ئەوەندە خێرا پارەکەی دەگەڕێنێتەوە.',
   c3k: 'بیست و پێنج ساڵ', c3h: 'پارەی خەرجکراو و گەڕاوە، ساڵ بە ساڵ (دۆلار)', srcBoth: 'ڕووناکی + مۆلیدە', srcGrid: 'تەنها ڕووناکی', srcGen: 'تەنها مۆلیدە',
   yrs: 'ساڵ', year: 'ساڵ', afterY: 'دوای {n} ساڵ',
@@ -174,7 +176,7 @@ ku: { dir: 'rtl', loc: 'ar-IQ',
   c4cap: 'خەمڵاندنە، نەک نرخی فەرمی. داوای نرخێکی نووسراو و پشکنینی سێبەری بانەکەت لە دامەزرێنەرێکی تۆمارکراو بکە.',
   honest: 'تێبینییەکی ڕاستگۆیانە: وزەی خۆر بە خێراترین شێوە پارە دەگەڕێنێتەوە بۆ ئەو ماڵانەی کارەبای زۆر بەکاردەهێنن یان پارەی مۆلیدە دەدەن. ماڵێکی بچووک کە تەنها لەسەر ڕووناکییە و لە یەکەم و هەرزانترین پلەدا (٧٢ دینار) دەمێنێتەوە کەم پاشەکەوت دەکات، و لەوانەیە پازدە ساڵ یان زیاتری پێ بچێت تا پارەکەی بگەڕێتەوە. بۆ ئەو ماڵانە عەزل یەکەمە؛ سیستەمێکی بچووک کاتێک مانای هەیە کە نێت میتەرینگ جێبەجێ بکرێت.',
   s5h: 'پسوولەکەت، پێش و دوای', s5p: 'بەبێ وزەی خۆر خێزانەکە هەموو مانگێکی ساڵ پارەی مۆلیدە دەدات، جگە لە تۆڕ. بە پانێڵ و پاتری مۆلیدەکە نامێنێت، و لەسەر نرخی پلەیی وزەی خۆر یەکەم جار گرانترین کیلۆوات‌کاتژمێرەکان لادەبات — بۆیە پاشەکەوتەکە لە هاویندا لە هەمووان زیاترە.',
-  c5k: 'خێزانێکی گەورە لەسەر ڕووناکی و مۆلیدە', c5h: 'خەرجی مانگانەی کارەبا (دۆلار)', lgBefore: 'ڕووناکی + مۆلیدە، بەبێ وزەی خۆر', lgAfter: 'بە ٦٫٥ کیلۆوات و پاتری (مۆلیدە هەڵوەشێنرایەوە)',
+  c5k: 'خێزانێکی گەورە لەسەر ڕووناکی و مۆلیدە', c5h: 'خەرجی مانگانەی کارەبا (دۆلار)', lgBefore: 'ڕووناکی + مۆلیدە، بەبێ وزەی خۆر', lgAfter: 'بە {kw} کیلۆوات و پاتری (مۆلیدە هەڵوەشێنرایەوە)',
   c5cap: 'هەمان خێزان و سیستەمی سەرەوە، ساڵی یەکەم. کارەبای نێردراو بۆ تۆڕ هیچ پارەیەک ناهێنێت تا نێت میتەرینگ جێبەجێ دەکرێت.',
   s6h: 'چوار شت کە پارەکە خێراتر دەگەڕێننەوە',
   four: [['نرخی کەمتر.', 'نرخی کەلوپەلەکان نزیکەی ٪٤٠ دابەزیوە. سیستەمێکی ئاسایی ١٠ ئەمپێری ماڵ لە سەرەتای ٢٠٢٦دا ١٬٥٠٠ تا ٣٬٠٠٠ دۆلار بوو، و لە تشرینی یەکەمی ٢٠٢٦دا ئەنجومەنی وەزیرانی عێراق باجی گومرگی سەر سیستەمە هاوردەکراوەکانی وزەی خۆری سفر کرد.'],
@@ -192,14 +194,14 @@ ku: { dir: 'rtl', loc: 'ar-IQ',
   apP: 'کوردستان خۆری هەیە، بانی هەیە، و ئێستا تۆڕێکی هەیە کە دەتوانێت کارەبا وەربگرێتەوە. ئەوەی پێویستیەتی یاسا و ڕێسایە. وەک ئەندازیاری تەلارساز ئارام مزووری، داوا لە حکومەتی هەرێمی کوردستان و وەزارەتی کارەبا دەکەم کە بەبێ دواکەوتن نێت میتەرینگ جێبەجێ بکەن، قەرزی بێ سوود بۆ وزەی خۆری ماڵان لە هەموو بانکێکدا ئاسان بکەن، ستاندارد و تۆمارێک بۆ دامەزرێنەران دابنێن، و بینا نوێیەکان ناچار بکەن ئامادەی وزەی خۆر بن. هەر بانێک کە کارەبای خۆی بەرهەم بهێنێت، بارێکی کەمترە لەسەر تۆڕ لە مانگی ئابدا، مۆلیدەیەکی کەمترە لە شەقامدا، و پارەیەکە کە لای خێزانەکان دەمێنێتەوە.',
   quote: '«هەر بانێک لە کوردستان وێستگەیەکی بچووکی کارەبایە کە چاوەڕێی هەڵکردنە. با تیشکی خۆرمان بە فیڕۆ نەدەین.»', cite: 'ئارام مزووری · ئەندازیاری تەلارساز',
   asH: 'چۆن ژماردمان', srH: 'سەرچاوەکان',
-  assume: ['سیستەم: ٥٬٠٠٠ دۆلار بۆ دە پانێڵی ٦٥٠ وات (٦٫٥ کیلۆوات)، ئینڤێرتەرێکی هایبریدی ١٠ کیلۆوات، ١٠٫٢ کیلۆوات‌کاتژمێر پاتری لیسیۆم و دامەزراندن — نرخێکی ٢٠٢٥ی کوردستان لە لێکۆڵینەوەی GIZ، بە نوێکردنەوەی پانێڵەکان بۆ ٦٥٠ واتی ئاسایی ئەمڕۆ بە نزیکەی ١٠٠ دۆلار.',
+  assume: ['سیستەم: {cost} بۆ {panels} پانێڵی ٦٥٠ وات ({kw} کیلۆوات)، ئینڤێرتەرێکی هایبریدی {inv} کیلۆوات، {battKwh} کیلۆوات‌کاتژمێر پاتری لیسیۆم و دامەزراندن — نرخی یەکەکان لە نرخێکی ٢٠٢٥ی کوردستان لە لێکۆڵینەوەی GIZ، بە نوێکردنەوەی پانێڵەکان بۆ ٦٥٠ واتی ئاسایی ئەمڕۆ بە نزیکەی ١٠٠ دۆلار.',
            'بەرهەم: ١٬٥٦٦٫٥ کیلۆوات‌کاتژمێر بۆ هەر کیلۆواتێک لە ساڵێکدا بۆ هەولێر (PVGIS)، کەمتر ٪٨ بۆ تۆز؛ پانێڵەکان ساڵانە ٪٠٫٥ لاواز دەبن.',
            '٪٨٠ی بەرهەم لە ماڵەکەدا بەکاردێت؛ هیچ پارەیەک بۆ کارەبای نێردراو بۆ تۆڕ نادرێت.',
-           'پاتری و ئینڤێرتەر یەکجار دەگۆڕدرێن، لە ساڵی ١٢دا، بە ٪٥٥ی نرخی سەرەتایی.',
+           'پاتری و ئینڤێرتەر یەکجار دەگۆڕدرێن، لە ساڵی ١٢دا، بە ٪٧٨ی نرخی ئەمڕۆ.',
            'نرخەکانی ڕووناکی ئایاری ٢٠٢٥، بە جێگیری. ئەگەر بە کۆتاییهاتنی پاڵپشتی بەرز ببنەوە، پاشەکەوتەکە زیاتر دەبێت.',
-           'مۆلیدە: ٨ ئەمپێر بە ١٧٬٥٠٠ دینار بۆ هەر ئەمپێرێک لە مانگێکدا. بە پاترییەکی ١٠ کیلۆوات‌کاتژمێر خێزانەکە بەشداریی مۆلیدە هەڵدەوەشێنێتەوە؛ پاترییەکە بڕانی تۆڕ پڕ دەکاتەوە.',
+           'مۆلیدە: {amps} ئەمپێر بە ١٧٬٥٠٠ دینار بۆ هەر ئەمپێرێک لە مانگێکدا. بە {battKwh} کیلۆوات‌کاتژمێر پاتری خێزانەکە بەشداریی مۆلیدە هەڵدەوەشێنێتەوە؛ پاترییەکە بڕانی تۆڕ پڕ دەکاتەوە.',
            '١ دۆلار = ١٬٥٢٠ دینار. ژمارەکان خڕکراونەتەوە.',
-           'بەبێ پاتری: ٢٬٤٠٠ دۆلار، نیوەی بەرهەم بە ڕۆژ لە ماڵدا بەکاردێت، مۆلیدە دەمێنێتەوە؛ ئینڤێرتەر لە ساڵی ١٢دا دەگۆڕدرێت.'] },
+           'بەبێ پاتری: {nbCost}، نیوەی بەرهەم بە ڕۆژ لە ماڵدا بەکاردێت، مۆلیدە دەمێنێتەوە؛ ئینڤێرتەر لە ساڵی ١٢دا دەگۆڕدرێت.'] },
 
 ar: { dir: 'rtl', loc: 'ar-IQ',
   kicker: 'أبحاث آرام مزوري · الطاقة · الجزء الثاني',
@@ -208,19 +210,19 @@ ar: { dir: 'rtl', loc: 'ar-IQ',
   by: 'آرام مزوري · مهندس معماري', date: 'كانون الأول ٢٠٢٦', read: '٨ دقائق قراءة',
   minK: 'في دقيقة واحدة',
   tiles: [['1440', 'kWh', 'ما ينتجه كيلوواط واحد من الألواح في السنة في أربيل، بعد الغبار'],
-          ['$5000', '', 'منظومة عائلية نموذجية: ٦٫٥ كيلوواط من الألواح وبطارية ليثيوم ١٠ كيلوواط ساعة'],
+          ['$5000', '', 'منظومة نموذجية لعائلة كبيرة: {kw} كيلوواط من الألواح و{battKwh} كيلوواط ساعة من بطاريات الليثيوم'],
           ['{pay}', 'سنوات', 'لاسترداد الثمن لعائلة كبيرة تدفع لروناكي وللمولّدة، كمعظم البيوت — ونحو {payGrid} سنوات على روناكي وحدها'],
           ['{y25}', '', 'ما يبقى في جيب العائلة بعد ٢٥ سنة، حتى بعد استبدال البطارية والعاكس مرة واحدة']],
   s0h: 'ماذا تشتري، وأين يذهب المال',
-  s0p: 'تشتري عائلتنا النموذجية، وهي عائلة كبيرة، نوع المنظومة التي سعّرها المركّبون في كوردستان عام ٢٠٢٥: عشرة ألواح على السطح، وعاكس واحد، وبطاريتا ليثيوم، وأجور التركيب. عادةً تشتري العائلات الصغيرة والمتوسطة بطارية واحدة، والكبيرة بطاريتين. اختر الحجم لترى كل دولار. تتغيّر الأسعار من شهر إلى شهر ومن علامة تجارية إلى أخرى، فاقرأها دليلاً على ما تدفع مقابله، لا عرضَ سعر.',
+  s0p: 'تشتري عائلتنا النموذجية، وهي عائلة كبيرة، نوع المنظومة التي سعّرها المركّبون في كوردستان عام ٢٠٢٥: {panels} لوحاً على السطح، وعاكس واحد، وبطاريتا ليثيوم، وأجور التركيب. عادةً تركّب العائلات الصغيرة ٨ ألواح، والمتوسطة ١٤، والكبيرة ٢٠. وعادةً تشتري العائلات الصغيرة والمتوسطة بطارية واحدة، والكبيرة بطاريتين. اختر الحجم لترى كل دولار. تتغيّر الأسعار من شهر إلى شهر ومن علامة تجارية إلى أخرى، فاقرأها دليلاً على ما تدفع مقابله، لا عرضَ سعر.',
   c0k: 'قائمة المواد', c0h: 'منظومة عائلية، بنداً بنداً (دولار)', bYes: 'مع بطارية', bNo: 'من دون بطارية', total: 'المجموع',
   items: [['الألواح الشمسية', '١٠ × ٦٥٠ واط (٦٫٥ كيلوواط)، ١٠٠ دولار للوح', 800, 'تحوّل ضوء الشمس إلى كهرباء على السطح، وتدوم ٢٥ سنة أو أكثر.'],
           ['العاكس الهجين', '١٠ كيلوواط، وحدة واحدة', 800, 'عقل المنظومة: يحوّل كهرباء الألواح إلى تيار منزلي ويقرّر ما يذهب إلى البيت أو البطارية أو الشبكة.'],
           ['بطاريات الليثيوم', 'بطاريتان، ١٠٫٢ كيلوواط ساعة إجمالاً، ١٬٣٠٠ دولار للواحدة', 2600, 'تخزّن شمس النهار للمساء ولانقطاعات الشبكة، وهي ما يتيح للعائلة إلغاء المولّدة.'],
           ['التركيب', 'الهياكل والكابلات والحماية والأجور', 600, 'هياكل التثبيت، ومدّ الكابلات، والقواطع، والتأريض، على يد المركّب.']],
-  capNote: 'التفصيل: المنظومة الكبيرة عرض سعر من كوردستان لعام ٢٠٢٥ في دراسة GIZ (العرض ٣)، مع تحديث الألواح إلى ٦٥٠ واط المعتادة اليوم بنحو ١٠٠ دولار للوح؛ والصغيرة والمتوسطة بأسعار الوحدات نفسها، مع تقدير أسعار العاكسات. انخفضت الأسعار منذ ذلك الحين، والرسوم الجمركية على معدات الطاقة الشمسية صفر منذ تشرين الأول ٢٠٢٦.',
+  capNote: 'التفصيل: أسعار الوحدات من عرض سعر من كوردستان لعام ٢٠٢٥ في دراسة GIZ (العرض ٣)، مع تحديث الألواح إلى ٦٥٠ واط المعتادة اليوم بنحو ١٠٠ دولار للوح؛ مع تقدير سعر العاكس لكل حجم. انخفضت الأسعار منذ ذلك الحين، والرسوم الجمركية على معدات الطاقة الشمسية صفر منذ تشرين الأول ٢٠٢٦.',
   nbh: 'من دون بطارية',
-  nbp: 'يمكن للعائلة الاستغناء عن البطاريات ودفع نحو ٢٬٤٠٠ دولار بدلاً من ٥٬٠٠٠. عندها تغذّي الألواح البيت ما دامت الشمس مشرقة فقط: الثلاجة والمكيّفات ومضخة الماء تعمل من السطح نهاراً، وفي الليل يعود البيت إلى روناكي — وإلى المولّدة أثناء الانقطاع. ومن دون بطارية يضيع جزء أكبر من شمس الظهيرة ولا يمكن إلغاء المولّدة، فيعود المال أبطأ: في نحو {payNB} سنوات لعائلتنا. وحين يدخل صافي القياس حيّز التنفيذ تعمل الشبكة نفسها كبطارية — فما يرسله السطح نهاراً يُخصم مما يستهلكه البيت ليلاً.',
+  nbp: 'يمكن للعائلة الاستغناء عن البطاريات ودفع نحو {nbCost} بدلاً من {cost}. عندها تغذّي الألواح البيت ما دامت الشمس مشرقة فقط: الثلاجة والمكيّفات ومضخة الماء تعمل من السطح نهاراً، وفي الليل يعود البيت إلى روناكي — وإلى المولّدة أثناء الانقطاع. ومن دون بطارية يضيع جزء أكبر من شمس الظهيرة ولا يمكن إلغاء المولّدة، فيعود المال أبطأ: في نحو {payNB} سنوات لعائلتنا. وحين يدخل صافي القياس حيّز التنفيذ تعمل الشبكة نفسها كبطارية — فما يرسله السطح نهاراً يُخصم مما يستهلكه البيت ليلاً.',
   qBatt: 'البطارية', panelsSpec: '{n} × ٦٥٠ واط ({kw} كيلوواط)، ١٠٠ دولار للوح', invSpec: 'هجين {kw} كيلوواط، وحدة واحدة', battSpec1: 'بطارية واحدة، ٥٫١ كيلوواط ساعة، ١٬٣٠٠ دولار', battSpecN: 'بطاريتان، {kwh} كيلوواط ساعة إجمالاً، ١٬٣٠٠ دولار للواحدة',
   s1h: 'ثلاث طرق لدفع ثمن الكيلوواط ساعة',
   s1p: 'معظم بيوت الإقليم تدفع اليوم ثمن الكهرباء مرتين. فاتورة شبكة روناكي تُحتسب بشرائح: ٧٢ ديناراً للكيلوواط ساعة لأول ٤٠٠ في الشهر، وترتفع حتى ٣٥٠ ديناراً لما فوق ١٬٦٠٠. ولتغطية انقطاعات الشبكة تُبقي معظم العائلات على مولّدة الحيّ أيضاً وتدفع بالأمبير — نحو ١٧٬٥٠٠ دينار للأمبير شهرياً، استُهلكت الكهرباء أم لم تُستهلك. الطاقة الشمسية بلا فاتورة شهرية: تدفع مرة واحدة مقدّماً وتعمل الألواح خمساً وعشرين سنة. وإذا وزّعنا كلفتها على عمرها، تكلّف المنظومة المنزلية نحو ١٣٠ ديناراً للكيلوواط ساعة — أقل من الشرائح العليا للشبكة، وجزءاً صغيراً مما تكلّفه المولّدة لكل وحدة مستهلكة فعلاً.',
@@ -228,13 +230,13 @@ ar: { dir: 'rtl', loc: 'ar-IQ',
   costLabels: ['الشبكة، أول ٤٠٠ كيلوواط ساعة', 'الشبكة، ٤٠١ إلى ٨٠٠', 'الشبكة، ٨٠١ إلى ١٬٢٠٠', 'الشبكة، ١٬٢٠١ إلى ١٬٦٠٠', 'الشبكة، فوق ١٬٦٠٠', 'مولّدة الحيّ', 'سطحك أنت (على ٢٥ سنة)'],
   c1cap: 'الشبكة: تعرفة روناكي السكنية، أيار ٢٠٢٥. المولّدة: تقدير مركز إنليل لكل كيلوواط ساعة مستهلك فعلاً، معدّلاً إلى ١٧٬٥٠٠ دينار للأمبير. الطاقة الشمسية: مركز إنليل، على عمر المنظومة (تشرين الأول ٢٠٢٦).',
   s2h: 'ما تعطيه الشمس، شهراً بعد شهر',
-  s2p: 'تحظى أربيل بواحدة من أقوى أشعة الشمس في المنطقة. منظومة بقدرة ٦٫٥ كيلوواط تنتج نحو ٩٬٤٠٠ كيلوواط ساعة سنوياً: أكثر من ١٬١٠٠ شهرياً في الصيف، حين تدفع المكيّفات الفواتير إلى الشرائح الغالية، ونحو ٤٠٠ في منتصف الشتاء. وهذا التوافق هو سبب استرداد الطاقة الشمسية ثمنها هنا أسرع منه في أوروبا — فالشمس أقوى ما تكون حين تكون الكهرباء أغلى ما تكون.',
-  c2k: 'سطح بقدرة ٦٫٥ كيلوواط في أربيل', c2h: 'شمس السطح مقابل استهلاك عائلة كبيرة (كيلوواط ساعة شهرياً)', lgSun: 'إنتاج الألواح', lgUse: 'استهلاك العائلة',
+  s2p: 'تحظى أربيل بواحدة من أقوى أشعة الشمس في المنطقة. منظومة بقدرة {kw} كيلوواط تنتج نحو {kwhYr} كيلوواط ساعة سنوياً: حتى {kwhSum} شهرياً في الصيف، حين تدفع المكيّفات الفواتير إلى الشرائح الغالية، ونحو {kwhWin} في منتصف الشتاء. وهذا التوافق هو سبب استرداد الطاقة الشمسية ثمنها هنا أسرع منه في أوروبا — فالشمس أقوى ما تكون حين تكون الكهرباء أغلى ما تكون.',
+  c2k: 'سطح بقدرة {kw} كيلوواط في أربيل', c2h: 'شمس السطح مقابل استهلاك عائلة كبيرة (كيلوواط ساعة شهرياً)', lgSun: 'إنتاج الألواح', lgUse: 'استهلاك العائلة',
   months: ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'],
   mshort: ['ك٢','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','ت١','ت٢','ك١'],
   c2cap: 'الإنتاج: إنتاجية PVGIS لأربيل (١٬٥٦٦٫٥ كيلوواط ساعة لكل كيلوواط سنوياً) مطروحاً منها ٨٪ للغبار، موزّعة حسب الشمس الموسمية من NASA POWER. الاستهلاك: مثال توضيحي لعائلة في أربيل تستخدم المكيّفات صيفاً والتدفئة الكهربائية شتاءً.',
   s3h: 'متى يعود المال؟',
-  s3p1: 'تابعنا عائلة كبيرة في أربيل تدفع للاثنين كمعظم البيوت. تستهلك نحو ١٣٬٠٠٠ كيلوواط ساعة سنوياً من الشبكة — ١٬٧٠٠ شهرياً في تموز وآب — بكلفة نحو {gridBill} في السنة على روناكي، وتشترك بـ٨ أمبير في المولّدة بسعر ١٧٬٥٠٠ دينار للأمبير، أي {genBill} أخرى في السنة. المجموع {both} في السنة. ومع منظومة ٦٫٥ كيلوواط وبطارية ١٠ كيلوواط ساعة تُبقي البيت يعمل أثناء انقطاع الشبكة، تستطيع العائلة إلغاء اشتراك المولّدة، وتنخفض فاتورة روناكي إلى نحو {after}. تستردّ المنظومة ثمنها في نحو {pay} سنوات. وفي السنة العاشرة تكون العائلة متقدّمة بنحو {y10}، وفي السنة الخامسة والعشرين بنحو {y25} — بعد استبدال البطارية والعاكس مرة واحدة نحو السنة الثانية عشرة.',
+  s3p1: 'تابعنا عائلة كبيرة في أربيل تدفع للاثنين كمعظم البيوت. تستهلك نحو {useYr} كيلوواط ساعة سنوياً من الشبكة — {usePeak} شهرياً في تموز وآب — بكلفة نحو {gridBill} في السنة على روناكي، وتشترك بـ{amps} أمبير في المولّدة بسعر ١٧٬٥٠٠ دينار للأمبير، أي {genBill} أخرى في السنة. المجموع {both} في السنة. ومع منظومة {kw} كيلوواط و{battKwh} كيلوواط ساعة من البطاريات تُبقي البيت يعمل أثناء انقطاع الشبكة، تستطيع العائلة إلغاء اشتراك المولّدة، وتنخفض فاتورة روناكي إلى نحو {after}. تستردّ المنظومة ثمنها في نحو {pay} سنوات. وفي السنة العاشرة تكون العائلة متقدّمة بنحو {y10}، وفي السنة الخامسة والعشرين بنحو {y25} — بعد استبدال البطارية والعاكس مرة واحدة نحو السنة الثانية عشرة.',
   s3p2: 'العائلة التي تعتمد على روناكي وحدها تستردّ مالها في نحو {payGrid} سنوات، والتي تعتمد على المولّدة وحدها في نحو {payGen} سنوات. دفعُ الفاتورتين معاً هو ما يجعل الطاقة الشمسية تستردّ ثمنها بهذه السرعة.',
   c3k: 'خمس وعشرون سنة', c3h: 'المال المدفوع والمستردّ، سنة بعد سنة (دولار)', srcBoth: 'روناكي + مولّدة', srcGrid: 'روناكي فقط', srcGen: 'مولّدة فقط',
   yrs: 'سنوات', year: 'السنة', afterY: 'بعد {n} سنوات',
@@ -249,7 +251,7 @@ ar: { dir: 'rtl', loc: 'ar-IQ',
   c4cap: 'تقديرات وليست عرض سعر. اطلب من مركّب مسجّل سعراً مكتوباً وفحصاً للظل على سطحك.',
   honest: 'ملاحظة صريحة: تستردّ الطاقة الشمسية ثمنها أسرع ما يكون في البيوت التي تستهلك كهرباء كثيرة أو تدفع للمولّدة. أما البيت الصغير الذي يعتمد على روناكي وحدها ويبقى ضمن الشريحة الأولى الأرخص (٧٢ ديناراً) فيوفّر قليلاً، وقد يحتاج خمس عشرة سنة أو أكثر لاسترداد ماله. لهذه البيوت يأتي العزل أولاً، وتصبح المنظومة الصغيرة مجدية حين يدخل صافي القياس حيّز التنفيذ.',
   s5h: 'فاتورتك، قبل وبعد', s5p: 'من دون طاقة شمسية تدفع العائلة للمولّدة كل شهر من السنة، فوق فاتورة الشبكة. ومع الألواح والبطارية تُلغى المولّدة، وفي التعرفة بالشرائح تزيل الطاقة الشمسية أغلى الكيلوواط ساعات أولاً — لذلك يكون التوفير في الصيف هو الأكبر.',
-  c5k: 'عائلة كبيرة على روناكي والمولّدة', c5h: 'الإنفاق الشهري على الكهرباء (دولار)', lgBefore: 'روناكي + مولّدة، من دون طاقة شمسية', lgAfter: 'مع ٦٫٥ كيلوواط وبطارية (أُلغيت المولّدة)',
+  c5k: 'عائلة كبيرة على روناكي والمولّدة', c5h: 'الإنفاق الشهري على الكهرباء (دولار)', lgBefore: 'روناكي + مولّدة، من دون طاقة شمسية', lgAfter: 'مع {kw} كيلوواط وبطارية (أُلغيت المولّدة)',
   c5cap: 'العائلة والمنظومة نفسهما، السنة الأولى. الكهرباء المرسلة إلى الشبكة لا تُحتسب حتى يدخل صافي القياس حيّز التنفيذ.',
   s6h: 'أربعة أمور تُسرّع الاسترداد',
   four: [['أسعار أقل.', 'انخفضت أسعار المعدات بنحو ٤٠٪. وكانت منظومة منزلية نموذجية بقدرة ١٠ أمبير تكلّف بين ١٬٥٠٠ و٣٬٠٠٠ دولار مطلع ٢٠٢٦، وفي تشرين الأول ٢٠٢٦ أقرّ مجلس الوزراء العراقي تصفير الرسوم الجمركية على منظومات الطاقة الشمسية المستوردة.'],
@@ -267,14 +269,14 @@ ar: { dir: 'rtl', loc: 'ar-IQ',
   apP: 'لدى كوردستان الشمس، والأسطح، والآن شبكة قادرة على استقبال الكهرباء. ما ينقصها هو القواعد. وبصفتي المهندس المعماري آرام مزوري، أدعو حكومة إقليم كوردستان ووزارة الكهرباء إلى تفعيل صافي القياس دون تأخير، وتيسير القروض بلا فوائد للطاقة الشمسية المنزلية في كل مصرف، ووضع معايير وسجلّ للمركّبين، وإلزام المباني الجديدة بأن تكون جاهزة للطاقة الشمسية. فكل سطح ينتج كهرباءه حِملٌ أقل على الشبكة في آب، ومولّدة أقل في الشارع، ومالٌ يبقى مع العائلات.',
   quote: '«كل سطح في كوردستان محطة كهرباء صغيرة تنتظر التشغيل. فلا نترك شمسنا تذهب سدى.»', cite: 'آرام مزوري · مهندس معماري',
   asH: 'كيف حسبنا', srH: 'المصادر',
-  assume: ['المنظومة: ٥٬٠٠٠ دولار لعشرة ألواح بقدرة ٦٥٠ واط (٦٫٥ كيلوواط)، وعاكس هجين ١٠ كيلوواط، و١٠٫٢ كيلوواط ساعة من بطاريات الليثيوم مع التركيب — عرض سعر من كوردستان لعام ٢٠٢٥ في دراسة GIZ، مع تحديث الألواح إلى ٦٥٠ واط المعتادة اليوم بنحو ١٠٠ دولار للوح.',
+  assume: ['المنظومة: {cost} لـ{panels} لوحاً بقدرة ٦٥٠ واط ({kw} كيلوواط)، وعاكس هجين {inv} كيلوواط، و{battKwh} كيلوواط ساعة من بطاريات الليثيوم مع التركيب — أسعار الوحدات من عرض سعر من كوردستان لعام ٢٠٢٥ في دراسة GIZ، مع تحديث الألواح إلى ٦٥٠ واط المعتادة اليوم بنحو ١٠٠ دولار للوح.',
            'الإنتاج: ١٬٥٦٦٫٥ كيلوواط ساعة لكل كيلوواط سنوياً لأربيل (PVGIS)، مطروحاً منها ٨٪ للغبار؛ وتفقد الألواح ٠٫٥٪ سنوياً.',
            'يُستهلك ٨٠٪ من الإنتاج داخل البيت؛ ولا يُدفع شيء مقابل الكهرباء المصدّرة إلى الشبكة.',
-           'تُستبدل البطارية والعاكس مرة واحدة في السنة ١٢ بنسبة ٥٥٪ من السعر الأصلي.',
+           'تُستبدل البطارية والعاكس مرة واحدة في السنة ١٢ بنسبة ٧٨٪ من سعر اليوم.',
            'تعرفة روناكي لأيار ٢٠٢٥ ثابتة. وإذا ارتفعت مع انتهاء الدعم يزداد التوفير.',
-           'المولّدة: ٨ أمبير بسعر ١٧٬٥٠٠ دينار للأمبير شهرياً. ومع بطارية ١٠ كيلوواط ساعة تلغي العائلة اشتراك المولّدة؛ فالبطارية تغطي انقطاعات الشبكة.',
+           'المولّدة: {amps} أمبير بسعر ١٧٬٥٠٠ دينار للأمبير شهرياً. ومع {battKwh} كيلوواط ساعة من البطاريات تلغي العائلة اشتراك المولّدة؛ فالبطارية تغطي انقطاعات الشبكة.',
            '١ دولار = ١٬٥٢٠ ديناراً. الأرقام مقرّبة.',
-           'من دون بطارية: ٢٬٤٠٠ دولار، ويُستهلك نصف الإنتاج في البيت نهاراً، وتبقى المولّدة؛ ويُستبدل العاكس في السنة ١٢.'] }
+           'من دون بطارية: {nbCost}، ويُستهلك نصف الإنتاج في البيت نهاراً، وتبقى المولّدة؛ ويُستبدل العاكس في السنة ١٢.'] }
 };
 
 /* ---------- helpers ---------- */
@@ -284,11 +286,15 @@ const nf = (n, d = 0) => Number(n).toLocaleString('en-US', { maximumFractionDigi
 const nt = (n, d = 0) => Number(n).toLocaleString(T[L].loc, { maximumFractionDigits: d, minimumFractionDigits: d });
 const ut = n => (n < 0 ? '−' : '') + (L === 'en' ? '$' + nt(Math.abs(Math.round(n / 10) * 10)) : nt(Math.abs(Math.round(n / 10) * 10)) + ' دۆلار'.replace('دۆلار', L === 'ar' ? 'دولاراً' : 'دۆلار'));
 const usd = n => (n < 0 ? '−' : '') + '$' + nf(Math.abs(Math.round(n / 10) * 10));
-const fill = s => { const nb = run('large', 'both', 1, false), b = run('large', 'both'), g = run('large', 'grid'), n = run('large', 'gen');
-  const after = b.after.reduce((a, x) => a + x, 0);
-  return s.replace('{payNB}', nt(nb.pay, 1)).replace('{payGrid}', nt(g.pay, 1)).replace('{payGen}', nt(n.pay, 1)).replace('{pay}', nt(b.pay, 1))
-    .replace('{y10}', ut(b.cum[10])).replace('{y25}', ut(b.cum[25])).replace('{gridBill}', ut(b.gridBill)).replace('{genBill}', ut(b.genBill))
-    .replace('{both}', ut(b.gridBill + b.genBill)).replace('{after}', ut(after)); };
+// {placeholders} in the texts, worked out from the large family, so the words follow the model
+const fill = s => { const h = HOMES.large, nb = run('large', 'both', 1, false), b = run('large', 'both'), g = run('large', 'grid'), n = run('large', 'gen');
+  const sum = a => a.reduce((x, y) => x + y, 0), r10 = v => Math.round(v / 10) * 10, r100 = v => Math.round(v / 100) * 100;
+  const v = { payNB: nt(nb.pay, 1), payGrid: nt(g.pay, 1), payGen: nt(n.pay, 1), pay: nt(b.pay, 1), y10: ut(b.cum[10]), y25: ut(b.cum[25]),
+    gridBill: ut(b.gridBill), genBill: ut(b.genBill), both: ut(b.gridBill + b.genBill), after: ut(sum(b.after)),
+    cost: ut(sum(h.parts)), nbCost: ut(sum(h.parts) - h.parts[2]), panels: nt(h.panels), kw: nt(h.kw, h.kw % 1 ? 1 : 0), inv: nt(h.inv), battKwh: nt(h.batts * BATT_KWH, 1),
+    amps: nt(h.amps), runaki: nt(h.bill), kwhYr: nt(r100(b.kwh)), kwhSum: nt(r100(Math.max(...b.pr))), kwhWin: nt(r10(Math.min(...b.pr))),
+    useYr: nt(r100(sum(g.use))), usePeak: nt(r100(Math.max(...g.use))) };
+  return s.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m); };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function countUp(el, to, fmt, ms = 1400) {
   if (reduce) { el.textContent = fmt(to); return; }
@@ -302,7 +308,7 @@ function onSeen(el, fn) { if (!('IntersectionObserver' in window)) return fn();
 const W = 680, H = 300, PAD = { l: 52, r: 16, t: 14, b: 40 };
 function svg(w, h, inner) { return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" style="display:block;overflow:visible">${inner}</svg>`; }
 function monthChart() {
-  const g = run('large', 'grid'), max = 1800, rtl = T[L].dir === 'rtl', cw = (W - PAD.l - PAD.r) / 12, bw = cw * .34;
+  const g = run('large', 'grid'), max = Math.ceil(Math.max(...g.pr, ...g.use) / 600) * 600, rtl = T[L].dir === 'rtl', cw = (W - PAD.l - PAD.r) / 12, bw = cw * .34;
   let s = '';
   for (let v = 0; v <= max; v += 600) { const y = PAD.t + (H - PAD.t - PAD.b) * (1 - v / max);
     s += `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${y}" y2="${y}" stroke="#2C2B28"/><text x="${PAD.l - 8}" y="${y + 4}" fill="#8C877F" font-size="11" text-anchor="end">${nf(v)}</text>`; }
@@ -369,9 +375,9 @@ function render() {
   $('#monthChart').innerHTML = monthChart(); animate($('#monthChart'));
   $('#billChart').innerHTML = billChart(); animate($('#billChart'));
   // four / check / assume
-  $('#four').innerHTML = t.four.map(([b, p]) => `<li><div><b>${b}</b> ${p}</div></li>`).join('');
+  $('#four').innerHTML = t.four.map(([b, p]) => `<li><div><b>${b}</b> ${fill(p)}</div></li>`).join('');
   $('#check').innerHTML = t.check.map(([b, p]) => `<li><b>${b}</b> ${p}</li>`).join('');
-  $('#assume').innerHTML = t.assume.map(a => `<li>${a}</li>`).join('');
+  $('#assume').innerHTML = t.assume.map(a => `<li>${fill(a)}</li>`).join('');
   drawCum(); drawCalc(); drawBuy();
   document.querySelectorAll('.reveal').forEach(r => onSeen(r, () => r.classList.add('in')));
 }
@@ -401,8 +407,8 @@ seg('#pkgBatt', 'b', v => { pkgBatt = v === '1'; setPkg(); drawCalc(); });
 document.querySelectorAll('.step button').forEach(b => b.addEventListener('click', () => { const i = $('#' + b.dataset.f);
   i.value = clamp(num(b.dataset.f) + +b.dataset.d, b.dataset.f === 'fPanels' ? 1 : 0, b.dataset.f === 'fPanels' ? 40 : 8); drawCalc(); }));
 ['fRunaki', 'fGen', 'fPanels', 'fBatts'].forEach(id => $('#' + id).addEventListener('input', drawCalc));
-// start from our large family: its average Runaki bill and 8 A × 17,500
-$('#fRunaki').value = Math.round(run('large', 'grid').gridBill * FX / 12 / 1000) * 1000; $('#fGen').value = 8 * AMP; setPkg();
+// start from our large family: its Runaki bill and its amperes × 17,500
+$('#fRunaki').value = HOMES.large.bill; $('#fGen').value = HOMES.large.amps * AMP; setPkg();
 seg('#buySeg', 'b', v => { buyBatt = v === '1'; drawBuy(); });
 seg('#buyHome', 'h', v => { buyHome = v; drawBuy(); });
 function drawBuy() {
