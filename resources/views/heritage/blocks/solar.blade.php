@@ -88,8 +88,7 @@
           </form>
           <label data-t="qPrice"></label>
           <div class="price" id="priceOut"></div>
-          <input type="range" id="price" min="-40" max="20" step="5" value="0" aria-describedby="priceHint">
-          <p id="priceHint" style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:6px" data-t="priceHint"></p>
+          <input type="range" id="price" min="-40" max="20" step="5" value="0">
         </div>
         <div>
           <div class="out">
