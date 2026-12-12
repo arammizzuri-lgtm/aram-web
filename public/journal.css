@@ -105,6 +105,9 @@
 [dir="rtl"] .jr-post__meta { letter-spacing: 0; font-size: 14px; }
 .jr-post__title { margin-top: 16px; font-size: clamp(34px, 4.6vw, 64px); font-weight: 200; line-height: 1.08; letter-spacing: -.025em; color: var(--walnut); }
 [dir="rtl"] .jr-post__title { letter-spacing: 0; line-height: 1.4; font-weight: 400; }
+/* a long essay title (over 72 letters) and its lead, a size down so the head stays a head */
+.jr-post__title.jr-post__title--long { font-size: clamp(30px, 3.4vw, 46px); }
+.jr-post__title--long ~ .ja-head__lead { font-size: 18px; }
 .jr-post__project { margin-top: 14px; font-size: 14px; color: var(--muted); }
 .jr-post__text { margin-top: clamp(32px, 5vh, 48px); max-width: 66ch; }
 .jr-post__text p { font-size: 17px; font-weight: 300; line-height: 1.9; color: var(--text); }

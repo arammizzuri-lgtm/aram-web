@@ -9,8 +9,8 @@
     </div>
   </div>
 
-  <section class="wrap" id="buy">
-    <h2 data-t="s0h"></h2>
+  <section class="wrap ja-text" id="buy">
+    <h2 class="ja-h" data-t="s0h"></h2>
     <p data-t="s0p"></p>
     <figure class="chart reveal">
       <p class="k" data-t="c0k"></p><h3 data-t="c0h"></h3>
@@ -23,8 +23,8 @@
     <p data-t="nbp"></p>
   </section>
 
-  <section class="wrap">
-    <h2 data-t="s1h"></h2>
+  <section class="wrap ja-text">
+    <h2 class="ja-h" data-t="s1h"></h2>
     <p data-t="s1p"></p>
     <figure class="chart reveal" id="costFig">
       <p class="k" data-t="c1k"></p><h3 data-t="c1h"></h3>
@@ -33,8 +33,8 @@
     </figure>
   </section>
 
-  <section class="wrap">
-    <h2 data-t="s2h"></h2>
+  <section class="wrap ja-text">
+    <h2 class="ja-h" data-t="s2h"></h2>
     <p data-t="s2p"></p>
     <figure class="chart reveal">
       <p class="k" data-t="c2k"></p><h3 data-t="c2h"></h3>
@@ -44,8 +44,8 @@
     </figure>
   </section>
 
-  <section class="wrap">
-    <h2 data-t="s3h"></h2>
+  <section class="wrap ja-text">
+    <h2 class="ja-h" data-t="s3h"></h2>
     <p data-t="s3p1"></p>
     <p data-t="s3p2"></p>
     <figure class="chart reveal">
@@ -59,7 +59,7 @@
 
   <section class="wide">
     <div class="wrap" style="padding:0">
-      <h2 data-t="s4h"></h2>
+      <h2 class="ja-h" data-t="s4h"></h2>
       <p data-t="s4p"></p>
     </div>
     <figure class="chart reveal">
@@ -102,8 +102,8 @@
     <div class="wrap" style="padding:0;margin-top:28px"><p class="honest" data-t="honest" style="border-inline-start:3px solid var(--gold);padding-inline-start:18px"></p></div>
   </section>
 
-  <section class="wrap">
-    <h2 data-t="s5h"></h2>
+  <section class="wrap ja-text">
+    <h2 class="ja-h" data-t="s5h"></h2>
     <p data-t="s5p"></p>
     <figure class="chart reveal">
       <p class="k" data-t="c5k"></p><h3 data-t="c5h"></h3>
@@ -113,29 +113,29 @@
     </figure>
   </section>
 
-  <section class="wrap">
-    <h2 data-t="s6h"></h2>
+  <section class="wrap ja-text">
+    <h2 class="ja-h" data-t="s6h"></h2>
     <ol class="four" id="four"></ol>
   </section>
 
-  <section class="wrap">
-    <h2 data-t="s7h"></h2>
+  <section class="wrap ja-text">
+    <h2 class="ja-h" data-t="s7h"></h2>
     <ul class="check" id="check"></ul>
   </section>
 
   <div class="appeal">
     <div class="wrap">
       <p class="k" data-t="apK"></p>
-      <h2 data-t="apH" style="margin-top:12px"></h2>
+      <h2 class="ja-h" data-t="apH" style="margin-top:12px"></h2>
       <p data-t="apP"></p>
       <blockquote><p data-t="quote"></p><cite data-t="cite"></cite></blockquote>
     </div>
   </div>
 
-  <section class="wrap">
-    <h2 data-t="asH"></h2>
+  <section class="wrap ja-text">
+    <h2 class="ja-h" data-t="asH"></h2>
     <div class="assume"><ul id="assume"></ul></div>
-    <h2 data-t="srH"></h2>
+    <h2 class="ja-h" data-t="srH"></h2>
     <ol class="sources">
       <li><a href="https://runaki.gov.krd/en/calculator/">Runaki — residential tariff calculator (KRG, May 2025 tariffs)</a></li>
       <li><a href="https://www.hawlergov.org/app/ku/node/3575">Erbil Governorate — private generator prices, October 2025</a></li>

@@ -57,7 +57,7 @@
                 @endif
                 <span>· <time datetime="{{ $essay->date->toDateString() }}">{{ site_date($essay->date, $lang) }}</time></span>
             </p>
-            <h1 class="jr-post__title"{{ text_dir($headline) }}>{{ $headline }}</h1>
+            <h1 @class(['jr-post__title', 'jr-post__title--long' => mb_strlen($headline) > 72]){{ text_dir($headline) }}>{{ $headline }}</h1>
             @if (filled($essay->tr('summary')))
                 <p class="ja-head__lead"{{ text_dir($essay->tr('summary')) }}>{{ $essay->tr('summary') }}</p>
             @endif
