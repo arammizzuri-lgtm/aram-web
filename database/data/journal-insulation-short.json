@@ -1,0 +1,590 @@
+[
+ {
+  "type": "explainer",
+  "data": {
+   "heading_en": "In one minute · Aram Mizuri Research",
+   "heading_ku": "لە یەک خولەکدا · لێکۆڵینەوەی ئارام مزووری",
+   "heading_ar": "في دقيقة · أبحاث آرام مزوري",
+   "scenes": [
+    {
+     "value": "7,500",
+     "unit_en": "MW",
+     "unit_ku": "مێگاوات",
+     "unit_ar": "ميغاواط",
+     "text_en": "In winter, Kurdistan's homes and buildings need about 7,500 MW of electricity. The grid makes only about 4,200.",
+     "text_ku": "لە زستاندا ماڵ و بیناکانی کوردستان پێویستیان بە نزیکەی 7,500 مێگاوات کارەبایە. تۆڕەکە تەنها نزیکەی 4,200 بەرهەم دەهێنێت.",
+     "text_ar": "في الشتاء تحتاج بيوت كوردستان ومبانيها إلى نحو 7,500 ميغاواط، والشبكة لا تنتج سوى نحو 4,200.",
+     "bars": [
+      {
+       "label_en": "Needed",
+       "label_ku": "پێویست",
+       "label_ar": "المطلوب",
+       "v": 7500,
+       "show": "7,500 MW"
+      },
+      {
+       "label_en": "Produced",
+       "label_ku": "بەرهەمهاتوو",
+       "label_ar": "المُنتَج",
+       "v": 4200,
+       "show": "4,200 MW"
+      }
+     ],
+     "icon": "plant"
+    },
+    {
+     "value": "+500",
+     "unit_en": "MW a year",
+     "unit_ku": "مێگاوات لە ساڵێکدا",
+     "unit_ar": "ميغاواط سنوياً",
+     "text_en": "And the need grows every year: like one new power station a year, just to stand still.",
+     "text_ku": "و پێویستییەکە هەموو ساڵێک زیاد دەکات: وەک وێستگەیەکی نوێی کارەبا لە ساڵێکدا، تەنها بۆ ئەوەی لە شوێنی خۆمان بمێنین.",
+     "text_ar": "والحاجة تكبر كل عام: كأنها محطة جديدة كل سنة لمجرد البقاء في المكان نفسه.",
+     "bars": [],
+     "icon": "growth"
+    },
+    {
+     "value": "1,146",
+     "unit_en": "kWh",
+     "unit_ku": "کیلۆوات کاتژمێر",
+     "unit_ar": "كيلوواط ساعة",
+     "text_en": "One house in Erbil used this much in 43 winter days, and paid 103,171 IQD ($68). That is about 800 kWh a month.",
+     "text_ku": "خانوویەک لە هەولێر لە 43 ڕۆژی زستاندا ئەوەندەی بەکارهێنا و 103,171 دینار (68 دۆلار)ی دا. واتە نزیکەی 800 کیلۆوات کاتژمێر لە مانگێکدا.",
+     "text_ar": "بيت واحد في أربيل استهلك هذا في 43 يوماً من الشتاء ودفع 103,171 ديناراً (68 دولاراً)، أي نحو 800 كيلوواط ساعة شهرياً.",
+     "bars": [
+      {
+       "label_en": "Erbil house, one winter month",
+       "label_ku": "خانوویەک لە هەولێر، مانگێکی زستان",
+       "label_ar": "بيت في أربيل، شهر شتاء",
+       "v": 800,
+       "show": "800 kWh"
+      },
+      {
+       "label_en": "German family of three, one month",
+       "label_ku": "خێزانێکی سێ کەسیی ئەڵمانی، مانگێک",
+       "label_ar": "أسرة ألمانية من ثلاثة، شهر",
+       "v": 292,
+       "show": "290 kWh"
+      }
+     ],
+     "icon": "house"
+    },
+    {
+     "value": "6–8×",
+     "unit_en": "",
+     "unit_ku": "",
+     "unit_ar": "",
+     "text_en": "Electricity in Germany costs six to eight times more per unit. Their homes still use far less, because they are heated by gas and their walls are insulated.",
+     "text_ku": "کارەبا لە ئەڵمانیا شەش بۆ هەشت هێندە گرانترە بۆ هەر یەکەیەک. کەچی ماڵەکانیان زۆر کەمتر بەکاری دەهێنن، چونکە بە گاز گەرم دەکرێنەوە و دیوارەکانیان عەزلکراون.",
+     "text_ar": "الكهرباء في ألمانيا أغلى بستة إلى ثمانية أضعاف للوحدة، ومع ذلك تستهلك بيوتها أقل بكثير، لأنها تُدفّأ بالغاز وجدرانها معزولة.",
+     "bars": [
+      {
+       "label_en": "Germany, per kWh",
+       "label_ku": "ئەڵمانیا، بۆ هەر کیلۆوات کاتژمێر",
+       "label_ar": "ألمانيا، للكيلوواط ساعة",
+       "v": 600,
+       "show": "≈600 IQD"
+      },
+      {
+       "label_en": "Kurdistan, first steps",
+       "label_ku": "کوردستان، پلە یەکەمەکان",
+       "label_ar": "كوردستان، الدرجات الأولى",
+       "v": 108,
+       "show": "72–108 IQD"
+      }
+     ],
+     "icon": "gas"
+    },
+    {
+     "value": "10×",
+     "unit_en": "",
+     "unit_ku": "",
+     "unit_ar": "",
+     "text_en": "Our usual block wall lets through about ten times more heat than a new German wall. Our bare concrete roof, about eighteen times.",
+     "text_ku": "دیواری بلۆکی ئاسایی ئێمە نزیکەی دە هێندەی دیوارێکی نوێی ئەڵمانی گەرمی تێدەپەڕێنێت. سەربانی کۆنکریتی ڕووتمان نزیکەی هەژدە هێندە.",
+     "text_ar": "جدار البلوك المعتاد عندنا يمرّر نحو عشرة أضعاف ما يمرّره جدار ألماني جديد من حرارة، وسطحنا الخرساني العاري نحو ثمانية عشر ضعفاً.",
+     "bars": [
+      {
+       "label_en": "Our wall",
+       "label_ku": "دیواری ئێمە",
+       "label_ar": "جدارنا",
+       "v": 2.7,
+       "show": "U 2.7"
+      },
+      {
+       "label_en": "German wall",
+       "label_ku": "دیواری ئەڵمانی",
+       "label_ar": "الجدار الألماني",
+       "v": 0.28,
+       "show": "U 0.28"
+      },
+      {
+       "label_en": "Our roof",
+       "label_ku": "سەربانی ئێمە",
+       "label_ar": "سطحنا",
+       "v": 3.6,
+       "show": "U 3.6"
+      },
+      {
+       "label_en": "German roof",
+       "label_ku": "سەربانی ئەڵمانی",
+       "label_ar": "السطح الألماني",
+       "v": 0.2,
+       "show": "U 0.20"
+      }
+     ],
+     "icon": "wall",
+     "note_en": "U-value: how many watts of heat leak through one square metre for each degree colder outside. Lower is better.",
+     "note_ku": "بەهای U: چەند وات گەرمی بە یەک مەتر دووجادا دزە دەکات بۆ هەر پلەیەک ساردیی دەرەوە. چەند کەمتر بێت باشترە.",
+     "note_ar": "قيمة U: كم واطاً من الحرارة يتسرّب عبر متر مربع واحد لكل درجة برد في الخارج. الأقل أفضل."
+    },
+    {
+     "value": "8–10",
+     "unit_en": "cm",
+     "unit_ku": "سم",
+     "unit_ar": "سم",
+     "text_en": "A layer of insulation, 8 cm on the walls and 10 cm on the roof, stops seven to twelve times more heat.",
+     "text_ku": "چینێک عەزل، 8 سم لەسەر دیوار و 10 سم لەسەر سەربان، حەوت بۆ دوازدە هێندە گەرمی زیاتر ڕادەگرێت.",
+     "text_ar": "طبقة عزل، 8 سم على الجدران و10 سم على السطح، تحبس حرارة أكثر بسبعة إلى اثني عشر ضعفاً.",
+     "bars": [
+      {
+       "label_en": "Wall, before",
+       "label_ku": "دیوار، پێشتر",
+       "label_ar": "الجدار قبل",
+       "v": 2.7,
+       "show": "U 2.7"
+      },
+      {
+       "label_en": "Wall, insulated",
+       "label_ku": "دیوار، عەزلکراو",
+       "label_ar": "الجدار معزولاً",
+       "v": 0.38,
+       "show": "U 0.38"
+      },
+      {
+       "label_en": "Roof, before",
+       "label_ku": "سەربان، پێشتر",
+       "label_ar": "السطح قبل",
+       "v": 3.6,
+       "show": "U 3.6"
+      },
+      {
+       "label_en": "Roof, insulated",
+       "label_ku": "سەربان، عەزلکراو",
+       "label_ar": "السطح معزولاً",
+       "v": 0.31,
+       "show": "U 0.31"
+      }
+     ],
+     "icon": "insulation",
+     "note_en": "U-value: how many watts of heat leak through one square metre for each degree colder outside. Lower is better.",
+     "note_ku": "بەهای U: چەند وات گەرمی بە یەک مەتر دووجادا دزە دەکات بۆ هەر پلەیەک ساردیی دەرەوە. چەند کەمتر بێت باشترە.",
+     "note_ar": "قيمة U: كم واطاً من الحرارة يتسرّب عبر متر مربع واحد لكل درجة برد في الخارج. الأقل أفضل."
+    },
+    {
+     "value": "−60%",
+     "unit_en": "",
+     "unit_ku": "",
+     "unit_ar": "",
+     "text_en": "For the same house, a monthly bill of 72,000 IQD ($47) could fall to about 28,800 IQD ($19), because the dearest price steps go first.",
+     "text_ku": "بۆ هەمان خانوو، پسوولەی مانگانەی 72,000 دینار (47 دۆلار) دەتوانێت دابەزێت بۆ نزیکەی 28,800 دینار (19 دۆلار)، چونکە گرانترین پلەکانی نرخ یەکەم جار دەڕۆن.",
+     "text_ar": "للبيت نفسه، قد تنخفض فاتورة شهرية من 72,000 دينار (47 دولاراً) إلى نحو 28,800 دينار (19 دولاراً)، لأن أغلى درجات التعرفة تزول أولاً.",
+     "bars": [
+      {
+       "label_en": "As built",
+       "label_ku": "وەک دروستکراوە",
+       "label_ar": "كما بُني",
+       "v": 72000,
+       "show": "72,000 IQD"
+      },
+      {
+       "label_en": "Roof insulated",
+       "label_ku": "سەربان عەزلکراو",
+       "label_ar": "السطح معزول",
+       "v": 46080,
+       "show": "46,080 IQD"
+      },
+      {
+       "label_en": "Walls and roof insulated",
+       "label_ku": "دیوار و سەربان عەزلکراو",
+       "label_ar": "الجدران والسطح معزولة",
+       "v": 28800,
+       "show": "28,800 IQD"
+      }
+     ],
+     "icon": "bill"
+    },
+    {
+     "value": "1,350",
+     "unit_en": "MW",
+     "unit_ku": "مێگاوات",
+     "unit_ar": "ميغاواط",
+     "text_en": "Across the Region, insulated homes could free up to 1,350 MW at the peak: close to everything Runaki has added, without one new power station.",
+     "text_ku": "لە سەرانسەری هەرێمدا ماڵی عەزلکراو دەتوانێت تا 1,350 مێگاوات لە لووتکەدا زیاد بکات: نزیکەی هەموو ئەوەی ڕووناکی زیادی کردووە، بەبێ یەک وێستگەی نوێ.",
+     "text_ar": "على مستوى الإقليم قد تحرّر البيوت المعزولة حتى 1,350 ميغاواط في الذروة: قرابة كل ما أضافه روناكي، بلا محطة جديدة واحدة.",
+     "bars": [
+      {
+       "label_en": "Insulated homes (our estimate)",
+       "label_ku": "ماڵی عەزلکراو (خەمڵاندنی ئێمە)",
+       "label_ar": "بيوت معزولة (تقديرنا)",
+       "v": 1350,
+       "show": "700–1,350 MW"
+      },
+      {
+       "label_en": "Added by Runaki",
+       "label_ku": "زیادکراو لەلایەن ڕووناکی",
+       "label_ar": "ما أضافه روناكي",
+       "v": 1800,
+       "show": "1,800 MW"
+      },
+      {
+       "label_en": "Growth every year",
+       "label_ku": "زیادبوون هەموو ساڵێک",
+       "label_ar": "النمو كل عام",
+       "v": 500,
+       "show": "400–600 MW"
+      }
+     ],
+     "icon": "grid"
+    },
+    {
+     "value": "",
+     "unit_en": "",
+     "unit_ku": "",
+     "unit_ar": "",
+     "text_en": "More power stations alone cannot catch up. Insulate the roof and walls first: it pays back on every bill, and every house helps the grid.",
+     "text_ku": "تەنها وێستگەی کارەبای زیاتر ناتوانێت پێی بگات. یەکەم جار سەربان و دیوار عەزل بکە: لە هەموو پسوولەیەکدا پارەکەی دەگەڕێتەوە، و هەموو خانوویەک دەتوانێت یارمەتی تۆڕی کارەبا بدات.",
+     "text_ar": "لا تستطيع المحطات وحدها اللحاق بالطلب. اعزل السطح والجدران أولاً: يعود ثمنه في كل فاتورة، وكل بيت يساعد الشبكة.",
+     "bars": [],
+     "icon": "check"
+    }
+   ]
+  }
+ },
+ {
+  "type": "chapter",
+  "data": {
+   "style": "text",
+   "heading_en": "Winter needs more power than we make",
+   "heading_ku": "زستان کارەبای زیاتری پێویستە لەوەی بەرهەمی دەهێنین",
+   "heading_ar": "الشتاء يحتاج كهرباء أكثر مما ننتج",
+   "parts": [
+    {
+     "type": "paragraphs",
+     "data": {
+      "text_en": "Every winter and every summer, Kurdistan's homes ask the grid for more than it can give. In winter, demand passes 7,500 MW, while in 2025 the grid produced between 4,000 and 4,500 MW.\n\nThe peaks do not come from factories. They come in the coldest weeks of January and the hottest weeks of July, when every home turns on its heaters and air conditioners at once. In other words, the peaks are the weather, coming in through the walls and roofs of our houses.",
+      "text_ku": "هەموو زستان و هاوینێک، ماڵەکانی کوردستان لە تۆڕی کارەبا زیاتر لەوە داوا دەکەن کە دەتوانێت بیدات. لە زستاندا داواکاری لە 7,500 مێگاوات تێدەپەڕێت، لە کاتێکدا تۆڕی کارەبا لە ساڵی 2025دا لە نێوان 4,000 بۆ 4,500 مێگاواتی بەرهەم دەهێنا.\n\nلووتکەکانی داواکاری لە کارگەکانەوە نایەن. لە ساردترین هەفتەکانی کانوونی دووەم و گەرمترین هەفتەکانی تەممووزدا دێن لەلایەن یەکەکانی نیشتەجێبوونەوە دێن، کاتێک هەموو ماڵێک بەیەکەوە گەرمکەرەوە و سپلیتەکانی هەڵدەکات. بە واتایەکی تر، لووتکەکانی داواکاری دروست دەبن بەهۆی ساردی و گەرمی کە بە دیوار و سەربانی خانووەکانماندا دێنە ژوورەوە و دەچنە دەرەوە.",
+      "text_ar": "في كل شتاء وكل صيف، تطلب بيوت كوردستان من الشبكة أكثر مما تستطيع أن تعطي. في الشتاء يتجاوز الطلب 7,500 ميغاواط، بينما أنتجت الشبكة في 2025 بين 4,000 و4,500 ميغاواط.\n\nذروات الطلب لا تأتي من المصانع. إنها تأتي في أبرد أسابيع كانون الثاني وأحرّ أسابيع تموز، حين تشغّل كل البيوت مدافئها ومكيّفاتها في وقت واحد. أي أن الذروات هي الطقس، يدخل عبر جدران بيوتنا وأسطحها."
+     }
+    }
+   ]
+  }
+ },
+ {
+  "type": "chart",
+  "data": {
+   "v": "gap"
+  }
+ },
+ {
+  "type": "chapter",
+  "data": {
+   "style": "text",
+   "heading_en": "One winter bill",
+   "heading_ku": "یەک پسوولەی زستان",
+   "heading_ar": "فاتورة شتاء واحدة",
+   "parts": [
+    {
+     "type": "paragraphs",
+     "data": {
+      "text_en": "We started from one real bill from a house in Erbil, shared publicly by @theurbanistkrd in January 2026. In 43 winter days, from 14 December 2025 to 26 January 2026, the house used 1,146 kWh and paid 103,171 IQD ($68), with no government subsidy. That is about 800 kWh a month, or 27 kWh a day.\n\nThis is not careless use. It is what a house without insulation needs to stay warm when Erbil's nights fall to around freezing: the heat leaves through the walls, the roof and the windows almost as fast as the heaters put it in.",
+      "text_ku": "لە پسوولەیەکی ڕاستەقینەی خانوویەک لە هەولێرەوە دەستمان پێکرد، کە @theurbanistkrd لە کانوونی دووەمی 2026دا بە ئاشکرا بڵاوی کردەوە. لە 43 ڕۆژی زستاندا، لە 14ی کانوونی یەکەمی 2025 تا 26ی کانوونی دووەمی 2026، خانووەکە 1,146 کیلۆوات کاتژمێری بەکارهێنا و 103,171 دینار (68 دۆلار)ی دا، بەبێ پاڵپشتی حکومی. ئەمە نزیکەی 800 کیلۆوات کاتژمێرە لە مانگێکدا، یان 27 کیلۆوات کاتژمێر لە ڕۆژێکدا.\n\nئەمە زیادەڕۆیی نییە. ئەوەیە کە خانوویەکی بێ عەزل پێویستی پێیەتی بۆ ئەوەی گەرم بمێنێتەوە کاتێک شەوانی هەولێر نزیک سفر دەبنەوە: گەرمییەکە بە دیوار و سەربان و پەنجەرەکاندا بە هەمان خێرایی دەڕوات کە گەرمکەرەوەکان دەیدەن.",
+      "text_ar": "بدأنا من فاتورة حقيقية لبيت في أربيل، نشرها @theurbanistkrd علناً في كانون الثاني 2026. في 43 يوماً من الشتاء، من 14 كانون الأول 2025 إلى 26 كانون الثاني 2026، استهلك البيت 1,146 كيلوواط ساعة ودفع 103,171 ديناراً (68 دولاراً)، من دون دعم حكومي. أي نحو 800 كيلوواط ساعة شهرياً، أو 27 يومياً.\n\nهذا ليس إسرافاً. إنه ما يحتاجه بيت غير معزول ليبقى دافئاً حين تنخفض ليالي أربيل إلى قرب الصفر: تخرج الحرارة عبر الجدران والسقف والنوافذ بسرعة تقارب سرعة المدافئ في ضخّها."
+     }
+    }
+   ]
+  }
+ },
+ {
+  "type": "chart",
+  "data": {
+   "v": "stairs"
+  }
+ },
+ {
+  "type": "chapter",
+  "data": {
+   "style": "text",
+   "heading_en": "Why our houses lose heat",
+   "heading_ku": "بۆچی خانووەکانمان گەرمی لەدەست دەدەن",
+   "heading_ar": "لماذا تفقد بيوتنا الحرارة",
+   "parts": [
+    {
+     "type": "paragraphs",
+     "data": {
+      "text_en": "Engineers give every wall and roof one number for how much heat it lets out: the U-value. Think of it as how leaky the wall is. It counts the watts of heat that escape through one square metre for each degree it is colder outside than inside. On a winter night of 5° outside and 25° inside, that is 20 degrees, so a wall with a U-value of 1 loses 20 watts through every square metre, as much as a small lamp left burning. The lower the number, the better the wall keeps the warmth in, and in summer the heat out.\n\nA typical wall in Kurdistan, 20 cm of hollow concrete block plastered on both sides, has a U-value of about 2.7; a bare 20 cm concrete roof, about 3.6. A new German house is designed with about 0.28 for the walls and 0.20 for the roof. So our wall lets through almost ten times as much heat as the German one, and our roof about eighteen times.",
+      "text_ku": "ئەندازیاران بۆ هەر دیوار و سەربانێک یەک ژمارە دادەنێن کە نیشان دەدات چەند گەرمی بە خۆیدا دەڕوات: بەهای U. وەک ئەوە وایە بپرسیت دیوارەکە چەند دزە دەکات. ئەو ژمارەیە دەڵێت بۆ هەر پلەیەک کە دەرەوە لە ناوەوە ساردتر بێت، چەند وات گەرمی بە یەک مەتر دووجای دیوارەکەدا دەڕوات. لە شەوێکی زستاندا کە دەرەوە 5 پلە و ناوەوە 25 پلە بێت، جیاوازییەکە 20 پلەیە؛ کەواتە دیوارێک کە بەهای Uی 1 بێت، لە هەر مەتر دووجایەکدا 20 وات گەرمی لەدەست دەدات، بەقەد گڵۆپێکی بچووکی داگیرساو. تا ژمارەکە کەمتر بێت، دیوارەکە باشتر گەرمی لە ناوەوە ڕادەگرێت، و لە هاویندا گەرمی لە دەرەوە.\n\nدیوارێکی ئاسایی لە کوردستان، 20 سانتیمەتر بلۆکی کۆنکریتی کون‌دار کە هەردوو ڕووی لەبەخ کراوە، بەهای Uی نزیکەی 2.7ـە؛ سەربانێکی کۆنکریتی ڕووتی 20 سانتیمەتری نزیکەی 3.6. خانوویەکی نوێی ئەڵمانی بە نزیکەی 0.28 بۆ دیوار و 0.20 بۆ سەربان دیزاین دەکرێت. کەواتە دیوارەکەی ئێمە نزیکەی دە هێندەی دیوارە ئەڵمانییەکە گەرمی تێدەپەڕێنێت، و سەربانەکەمان نزیکەی هەژدە هێندە.",
+      "text_ar": "يعطي المهندسون كل جدار وسقف رقماً واحداً يبيّن كم من الحرارة يسرّب: قيمة U. فكّر فيها كمقدار ما يرشح الجدار من حرارة. تحسب هذه القيمة كم واطاً من الحرارة يخرج عبر متر مربع واحد لكل درجة يكون فيها الخارج أبرد من الداخل. في ليلة شتاء تكون فيها الحرارة 5 درجات في الخارج و25 في الداخل، أي بفارق 20 درجة، يفقد جدار قيمة U له 1 نحو 20 واطاً من كل متر مربع، أي ما يستهلكه مصباح صغير مضاء. كلما صغر الرقم حفظ الجدار الدفء في الداخل أفضل، ومنع الحرّ صيفاً.\n\nالجدار المعتاد في كوردستان، 20 سم من البلوك الخرساني المجوّف مع لياسة على الوجهين، قيمة U له نحو 2.7؛ والسقف الخرساني العاري بسماكة 20 سم نحو 3.6. ويُصمَّم البيت الألماني الجديد بنحو 0.28 للجدران و0.20 للسقف. أي أن جدارنا يمرّر قرابة عشرة أضعاف حرارة الجدار الألماني، وسقفنا نحو ثمانية عشر ضعفاً."
+     }
+    },
+    {
+     "type": "note",
+     "data": {
+      "text_en": "So the lesson is not that Germans pay less. It is that their houses need far less energy to stay comfortable. January in Germany averages about 1 °C, colder than Erbil's 6 to 7 °C, yet a new German house loses only a small part of the heat ours does, because the law requires its walls and roof to be insulated.",
+      "text_ku": "کەواتە وانەکە ئەوە نییە کە ئەڵمانەکان کەمتر دەدەن. ئەوەیە کە خانووەکانیان وزەیەکی زۆر کەمتریان پێویستە بۆ ئەوەی ئاسوودە بن. تێکڕای پلەی گەرمای کانوونی دووەم لە ئەڵمانیا نزیکەی 1 °C ـە، ساردتر لە 6 تا 7 °Cی هەولێر، بەڵام خانوویەکی نوێی ئەڵمانی تەنها بەشێکی بچووک لەو گەرمییە لەدەست دەدات کە خانووەکانی ئێمە لەدەستی دەدەن، چونکە یاسا داوا دەکات دیوار و سەربانەکەی عەزل بکرێن.",
+      "text_ar": "فالدرس ليس أن الألمان يدفعون أقل، بل أن بيوتهم تحتاج طاقة أقل بكثير لتكون مريحة. متوسط كانون الثاني في ألمانيا نحو 1 °C، أبرد من 6 إلى 7 °C في أربيل، ومع ذلك يفقد البيت الألماني الجديد جزءاً صغيراً فقط من الحرارة التي تفقدها بيوتنا، لأن القانون يفرض عزل جدرانه وسقفه."
+     }
+    }
+   ]
+  }
+ },
+ {
+  "type": "chart",
+  "data": {
+   "v": "wall"
+  }
+ },
+ {
+  "type": "chapter",
+  "data": {
+   "style": "text",
+   "heading_en": "How to insulate a house",
+   "heading_ku": "چۆن خانوویەک عەزل بکەین",
+   "heading_ar": "كيف نعزل البيت",
+   "parts": [
+    {
+     "type": "list",
+     "data": {
+      "style": "build",
+      "items": [
+       {
+        "term_en": "Roof first",
+        "term_ku": "سەربان یەکەم",
+        "term_ar": "السطح أولاً",
+        "text_en": "The roof slab takes the summer sun all day and loses the most heat in winter. Boards of extruded polystyrene (XPS) laid over the slab, under the screed and the waterproofing, are usually the cheapest and most effective first step. A study of Erbil houses found that roof insulation alone cut annual energy use by up to about 29%.",
+        "text_ku": "سەربانەکە هەموو ڕۆژێک خۆری هاوین وەردەگرێت و لە زستاندا زۆرترین گەرمی لەدەست دەدات. تەختەی پۆلیستایرێنی دەرهێنراو (XPS) کە لەسەر سەربانەکە، لە ژێر چینی ڕووکار و دژە ئاوەکەدا دادەنرێت، زۆربەی کات هەرزانترین و کاریگەرترین هەنگاوی یەکەمە. لێکۆڵینەوەیەک لەسەر خانووەکانی هەولێر دۆزییەوە کە تەنها عەزلی سەربان بەکارهێنانی ساڵانەی وزەی تا نزیکەی 29% کەم کردۆتەوە.",
+        "text_ar": "يتلقى سقف الخرسانة شمس الصيف طوال النهار ويفقد أكثر الحرارة في الشتاء. ألواح البوليسترين المبثوق (XPS) فوق السقف، تحت طبقة التسوية والعزل المائي، هي في الغالب أرخص خطوة أولى وأكثرها أثراً. ووجدت دراسة لبيوت أربيل أن عزل السطح وحده خفّض استهلاك الطاقة السنوي بما يصل إلى نحو 29%."
+       },
+       {
+        "term_en": "Walls from outside",
+        "term_ku": "دیوار لە دەرەوە",
+        "term_ar": "الجدران من الخارج",
+        "text_en": "Boards of expanded polystyrene (EPS) or rock wool fixed outside the blockwork and rendered over, a system known as ETICS. Outside is better than inside: it covers the columns and slab edges, which otherwise leak heat as thermal bridges, and keeps the wall's mass on the warm side.",
+        "text_ku": "تەختەی پۆلیستایرێنی فشراو (EPS) یان خوری بەرد کە لە دەرەوەی دیواری بلۆکەکە دەچەسپێنرێن و لەبەخیان لێدەدرێت، سیستەمێک کە بە ETICS ناسراوە. دەرەوە باشترە لە ناوەوە: ستوون و لێواری سەقفەکان دادەپۆشێت کە ئەگەر نا وەک پردی گەرمی گەرمی دەردەدەن، و بارستایی دیوارەکە لە لای گەرمەوە دەهێڵێتەوە.",
+        "text_ar": "ألواح البوليسترين الممدّد (EPS) أو الصوف الصخري تُثبَّت خارج جدار البلوك وتُكسى بلياسة، وهو نظام يُعرف بـETICS. الخارج أفضل من الداخل: فهو يغطي الأعمدة وحواف البلاطات التي تسرّب الحرارة جسوراً حرارية، ويُبقي كتلة الجدار في الجهة الدافئة."
+       },
+       {
+        "term_en": "Windows and shade",
+        "term_ku": "پەنجەرە و سێبەر",
+        "term_ar": "النوافذ والظل",
+        "text_en": "Double glazing in frames with a thermal break, and shading over the south and west windows against the summer sun.",
+        "text_ku": "شووشەی دوو چین لە چوارچێوەی خاوەن بڕینی گەرمی، و سێبەر لەسەر پەنجەرەکانی باشوور و ڕۆژئاوا دژی خۆری هاوین.",
+        "text_ar": "زجاج مزدوج في إطارات ذات فاصل حراري، وتظليل فوق النوافذ الجنوبية والغربية في وجه شمس الصيف."
+       },
+       {
+        "term_en": "Air-tightness",
+        "term_ku": "داخراوی بەرامبەر هەوا",
+        "term_ar": "إحكام الهواء",
+        "text_en": "Sealing the gaps round frames, shutter boxes and service holes. Draughts can undo good insulation.",
+        "text_ku": "داخستنی کەلێنەکانی دەوری چوارچێوە و سندووقی کەپەنک و کونی بۆری و وایەرەکان. ڕەشەبای ناو ماڵ دەتوانێت کاری عەزلێکی باش پووچ بکاتەوە.",
+        "text_ar": "سدّ الفجوات حول الإطارات وصناديق الأباجورات وفتحات التمديدات؛ فتيارات الهواء قد تُبطل أثر عزل جيد."
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "type": "chart",
+  "data": {
+   "v": "house"
+  }
+ },
+ {
+  "type": "chapter",
+  "data": {
+   "style": "text",
+   "heading_en": "What the grid would get back",
+   "heading_ku": "تۆڕەکە چی دەگەڕێتەوە",
+   "heading_ar": "ما ستستعيده الشبكة",
+   "parts": [
+    {
+     "type": "paragraphs",
+     "data": {
+      "text_en": "A rough estimate shows the scale. Homes use about 65% of Iraq's electricity, and at the peaks most of it goes to heating and cooling. If we cautiously count 60% of the 7,500 MW peak for homes, and 60% of that for heating and cooling, about 2,700 MW of the peak is spent keeping rooms warm or cool. If insulation cut that by a quarter to a half, as studies of Erbil houses suggest is possible, 700 to 1,350 MW would come off the peak.",
+      "text_ku": "خەمڵاندنێکی نزیکەیی قەبارەکە نیشان دەدات. ماڵەکان نزیکەی 65%ی کارەبای عێراق بەکاردەهێنن، و لە کاتی لووتکەدا زۆربەی بۆ گەرمکردنەوە و فێنککردنەوە دەچێت. ئەگەر بە وریاییەوە 60%ی لووتکە 7,500 مێگاواتییەکە بۆ ماڵەکان دابنێین، و 60%ی ئەوە بۆ گەرمکردنەوە و فێنککردنەوە، نزیکەی 2,700 مێگاوات لە لووتکەکە بۆ گەرم یان فێنک ڕاگرتنی ژوورەکان دەچێت. ئەگەر عەزل ئەمەی بە چارەکێک تا نیوە کەم بکاتەوە، وەک لێکۆڵینەوەکانی خانووەکانی هەولێر دەڵێن دەکرێت، 700 بۆ 1,350 مێگاوات لە لووتکەکە کەم دەبێتەوە.",
+      "text_ar": "يُظهر تقدير تقريبي حجم الأمر. تستهلك البيوت نحو 65% من كهرباء العراق، ويذهب معظمها في أوقات الذروة إلى التدفئة والتبريد. فإذا حسبنا بحذر 60% من ذروة 7,500 ميغاواط للبيوت، و60% من ذلك للتدفئة والتبريد، فإن نحو 2,700 ميغاواط من الذروة تُصرف لإبقاء الغرف دافئة أو باردة. ولو خفّض العزل ذلك بربع إلى نصف، كما تشير دراسات بيوت أربيل، لنزل 700 إلى 1,350 ميغاواط عن الذروة."
+     }
+    }
+   ]
+  }
+ },
+ {
+  "type": "chart",
+  "data": {
+   "v": "peak"
+  }
+ },
+ {
+  "type": "chapter",
+  "data": {
+   "style": "text",
+   "heading_en": "Why more power alone will not fix it",
+   "heading_ku": "بۆچی تەنها کارەبای زیاتر چارەسەری ناکات",
+   "heading_ar": "لماذا لا تكفي الكهرباء الإضافية وحدها",
+   "parts": [
+    {
+     "type": "paragraphs",
+     "data": {
+      "text_en": "That is as much as everything Runaki has added so far, or two to three years of demand growth, without a new power station, a pipeline or a litre of fuel. And every family gets its share back, because the saving shows on every bill.\n\nYet houses without insulation are still being built. Every house finished this year without insulation will draw power this way for fifty years or more. Iraq, including the Kurdistan Region, still has no enforced energy rules in its building code, so insulation is optional and the cheapest wall usually wins.",
+      "text_ku": "ئەمە بەقەد هەموو ئەوەیە کە ڕووناکی تا ئێستا زیادی کردووە، یان دوو بۆ سێ ساڵ لە زیادبوونی داواکاری، بەبێ وێستگەی نوێ، بۆری یان لیترێک سووتەمەنی. هەر خێزانێکیش بەشی خۆی وەردەگرێتەوە، چونکە پاشەکەوتەکە لە هەموو پسوولەیەکی کارەبادا دەردەکەوێت.\n\nبەڵام هێشتا خانووی بێ عەزل دروست دەکرێت. هەر خانوویەک کە ئەمساڵ بەبێ عەزل تەواو دەبێت، پەنجا ساڵ یان زیاتر بەم شێوەیە کارەبا وەردەگرێت. عێراق، لەگەڵ هەرێمی کوردستان، هێشتا لە یاسای بیناسازیدا ڕێسای وزەی جێبەجێکراوی نییە، بۆیە عەزل ئارەزوومەندانەیە و زۆرجار هەرزانترین دیوار هەڵدەبژێردرێت.",
+      "text_ar": "هذا يعادل كل ما أضافه روناكي حتى الآن، أو سنتين إلى ثلاث من نموّ الطلب، من دون محطة جديدة أو أنبوب أو لتر وقود. وكل أسرة تستعيد حصتها، لأن التوفير يظهر في كل فاتورة.\n\nومع ذلك ما زالت البيوت تُبنى بلا عزل. كل بيت يُنجز هذا العام من دون عزل سيسحب الكهرباء بهذه الطريقة خمسين سنة أو أكثر. وما زال العراق، ومعه إقليم كوردستان، بلا متطلبات طاقة مُلزِمة في قانون البناء، فيبقى العزل اختيارياً ويفوز غالباً أرخص جدار."
+     }
+    },
+    {
+     "type": "list",
+     "data": {
+      "style": "terms",
+      "items": [
+       {
+        "term_en": "An energy code",
+        "term_ku": "کۆدی وزە",
+        "term_ar": "كود للطاقة",
+        "text_en": "U-value limits (a cap on how much heat may leak through each square metre) for walls, roofs and windows, checked when a permit is issued and again at completion.",
+        "text_ku": "سنووری بەهای U (سنوورێک بۆ ئەوەی چەند گەرمی بە هەر مەتر دووجایەکدا دزە بکات) بۆ دیوار و سەربان و پەنجەرە، کە لە کاتی دانی مۆڵەت و دووبارە لە کاتی تەواوبووندا بپشکنرێت.",
+        "text_ar": "حدود لقيم U (أي حدّ لما يتسرّب من حرارة عبر كل متر مربع) للجدران والسطوح والنوافذ، تُفحص عند إصدار الترخيص ثم عند الإنجاز."
+       },
+       {
+        "term_en": "Help to retrofit",
+        "term_ku": "یارمەتی بۆ نۆژەنکردنەوە",
+        "term_ar": "دعم لإعادة التأهيل",
+        "text_en": "Loans or tariff credits for insulating existing houses, roof first.",
+        "text_ku": "قەرز یان داشکاندنی نرخی کارەبا بۆ عەزلکردنی خانووە هەبووەکان، سەربان یەکەم.",
+        "text_ar": "قروض أو أرصدة على التعرفة لعزل البيوت القائمة، والسطح أولاً."
+       },
+       {
+        "term_en": "Public buildings first",
+        "term_ku": "بینا گشتییەکان یەکەم",
+        "term_ar": "المباني العامة أولاً",
+        "text_en": "Schools, clinics and offices insulated as examples, and as the largest single owner's saving.",
+        "text_ku": "قوتابخانە و بنکەی تەندروستی و فەرمانگەکان وەک نموونە عەزل بکرێن، و وەک گەورەترین پاشەکەوتی یەک خاوەن.",
+        "text_ar": "مدارس ومستوصفات ودوائر تُعزل قدوةً، وبوصفها أكبر توفير لمالك واحد."
+       }
+      ]
+     }
+    },
+    {
+     "type": "note",
+     "data": {
+      "text_en": "Until then, part of every new megawatt is spent heating the street.",
+      "text_ku": "تا ئەوکات، بەشێک لە هەر مێگاواتێکی نوێ بۆ گەرمکردنەوەی شەقام خەرج دەکرێت.",
+      "text_ar": "وحتى ذلك الحين يُصرف جزء من كل ميغاواط جديد على تدفئة الشارع."
+     }
+    }
+   ]
+  }
+ },
+ {
+  "type": "chapter",
+  "data": {
+   "style": "text",
+   "heading_en": "Our call: make insulation the rule",
+   "heading_ku": "داوای ئێمە: با عەزل ببێتە یاسا",
+   "heading_ar": "دعوتنا: أن يصبح العزل قاعدة",
+   "parts": [
+    {
+     "type": "paragraphs",
+     "data": {
+      "text_en": "Everything in this research points to one decision, and it is not ours to make alone. We respectfully, and urgently, call on the Kurdistan Regional Government, the Ministry of Construction and Housing and the Kurdistan Engineers Union to make thermal insulation a legal requirement. From now on, no new house or building should receive a permit, or pass its final inspection, unless its roof, its external walls and its windows meet a set standard of insulation.",
+      "text_ku": "هەموو ئەم توێژینەوەیە ئاماژە بۆ یەک بڕیار دەکات، و ئەو بڕیارە تەنها بە دەستی ئێمە نییە. بە ڕێزەوە، و بە پەلە، داوا لە حکومەتی هەرێمی کوردستان، وەزارەتی ئاوەدانکردنەوە و نیشتەجێکردن و سەندیکای ئەندازیارانی کوردستان دەکەین کە عەزلی گەرمی بکەنە مەرجێکی یاسایی. لەمەودوا، هیچ خانوو و بینایەکی نوێ نابێت مۆڵەتی بیناسازی وەربگرێت، یان لە پشکنینی کۆتایی دەربچێت، ئەگەر سەربان و دیوارە دەرەکییەکان و پەنجەرەکانی بەپێی ستانداردێکی دیاریکراوی عەزل نەبن.",
+      "text_ar": "كل ما في هذا البحث يشير إلى قرار واحد، وهو ليس قرارنا وحدنا. ندعو، باحترام وبإلحاح، حكومة إقليم كوردستان ووزارة الإعمار والإسكان ونقابة مهندسي كوردستان إلى جعل العزل الحراري شرطاً قانونياً. من الآن فصاعداً، لا ينبغي أن يحصل أي بيت أو مبنى جديد على إجازة البناء، أو أن يجتاز الفحص النهائي، ما لم يستوفِ سقفه وجدرانه الخارجية ونوافذه معياراً محدداً للعزل."
+     }
+    },
+    {
+     "type": "quote",
+     "data": {
+      "text_en": "As architect Aram Mizuri, I see every day how much a building decides about the life inside it. A power station can add supply; only the building can stop the waste. I hope our government and the Engineers Union will take this step now, while most of the houses our cities will stand on are still to be built.",
+      "text_ku": "من وەک تەلارساز ئارام مزووری، هەموو ڕۆژێک دەبینم بینایەک چەندە بڕیار لەسەر ئەو ژیانە دەدات کە تێیدایە. وێستگەی کارەبا دەتوانێت کارەبا زیاد بکات؛ بەڵام تەنها بیناکە دەتوانێت ڕێگە لە بە فیڕۆدان بگرێت. هیوادارم حکومەتەکەمان و سەندیکای ئەندازیاران ئێستا ئەم هەنگاوە بنێن، لە کاتێکدا زۆربەی ئەو خانووانەی شارەکانمان لەسەریان دەوەستن هێشتا دروست نەکراون.",
+      "text_ar": "بصفتي المعماري آرام مزوري، أرى كل يوم كم يقرّر المبنى في الحياة التي تجري داخله. محطة الكهرباء تستطيع أن تزيد الإمداد؛ أما وقف الهدر فلا يقدر عليه إلا المبنى. آمل أن تتخذ حكومتنا ونقابة المهندسين هذه الخطوة الآن، ما دامت معظم البيوت التي ستقوم عليها مدننا لم تُبنَ بعد.",
+      "cite_en": "Aram Mizuri · Architect",
+      "cite_ku": "ئارام مزووری · تەلارساز",
+      "cite_ar": "آرام مزوري · معماري"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "type": "chapter",
+  "data": {
+   "style": "sources",
+   "heading_en": "Sources",
+   "heading_ku": "سەرچاوەکان",
+   "heading_ar": "المصادر",
+   "parts": [
+    {
+     "type": "refs",
+     "data": {
+      "items": [
+       {
+        "text": "Kurdistan Regional Government, Ministry of Electricity (May 2025), ‘KRG announces new electricity tariffs under Project Runaki’: the residential steps of 72, 108, 175, 265 and 350 IQD per kWh. [gov.krd](https://gov.krd/moel-en/activities/news-and-press-releases/2025/may/krg-announces-new-electricity-tariffs-under-project-runaki/)"
+       },
+       {
+        "text": "964media, ‘Kurdistan Region Ministry of Electricity: power supply improving despite rising demand’: winter demand above 7,500 MW against about 3,500 MW produced. [en.964media.com](https://en.964media.com/30625/)"
+       },
+       {
+        "text": "American University of Iraq, Sulaimani, IRIS (2025), ‘Kurdistan Region Electricity Reform and the Runaki Project’: grid output of 4,000–4,500 MW in May 2025. [auis.edu.krd](https://auis.edu.krd/iris/publications/kurdistan-region-electricity-reform-and-%E2%80%9Crunaki%E2%80%9D-project)"
+       },
+       {
+        "text": "Rudaw Research Center (November 2025), ‘How the Runaki Project Reduces Carbon Emissions and Conserves Water Annually’: output of about 4,200 MW. [rudawrc.net](https://rudawrc.net/en/article/how-the-runaki-project-reduces-carbon-emissions-and-conserves-water-annualy-2025-11-10)"
+       },
+       {
+        "text": "Runaki, ‘KRG Minister’: more than 1,800 MW added and every household to be connected by the end of 2026. [runaki.gov.krd](https://runaki.gov.krd/en/resources/krg-minister/)"
+       },
+       {
+        "text": "AUIS IRIS, ‘Iraqi Kurdistan’s Electricity Crisis: Challenges and Sustainable Solutions’: demand growth of about 5% a year; capacity from 649 MW (2003) to over 6,700 MW. [auis.edu.krd](https://auis.edu.krd/iris/node/609)"
+       },
+       {
+        "text": "964media, ‘Kurdistan Region hit by second power shortage in two days as Khor Mor gas supply fails again’: 2,500 MW lost. [en.964media.com](https://en.964media.com/32947/)"
+       },
+       {
+        "text": "A household electricity bill from Erbil, 14 December 2025 – 26 January 2026, and stories on electricity in Kurdistan, shared publicly on Instagram by [@theurbanistkrd](https://www.instagram.com/theurbanistkrd/), January 2026: the starting point of this research."
+       },
+       {
+        "text": "BDEW, *Stromverbrauch im Haushalt* (2025): annual use by household size, 1,556 to 4,175 kWh; and *BDEW-Strompreisanalyse* (2025): an average household price of about 39.6 ct/kWh. [bdew.de](https://www.bdew.de/service/daten-und-grafiken/bdew-strompreisanalyse/)"
+       },
+       {
+        "text": "BDEW, *Beheizungsstruktur des Wohnungsbestandes in Deutschland* (2024): gas 56%, heating oil 17%, district heating about 15%, heat pumps about 4%; as reported by Clean Energy Wire. [cleanenergywire.org](https://www.cleanenergywire.org/news/three-four-homes-germany-still-heated-fossil-fuels)"
+       },
+       {
+        "text": "Deutscher Wetterdienst, climate normals 1991–2020: a January mean of about 1 °C for Germany; climate-data.org for Erbil, a January mean of about 6 °C."
+       },
+       {
+        "text": "*Gebäudeenergiegesetz* (GEG), Anlage 1: the reference residential building, external wall U = 0.28 and roof U = 0.20 W/m²K. [gesetze-im-internet.de](https://www.gesetze-im-internet.de/geg/anlage_1.html)"
+       },
+       {
+        "text": "U-values of a 20 cm hollow concrete block wall (2.72) and a 20 cm concrete roof slab (3.65 W/m²K) as used in a study of Iraqi housing, Edinburgh Napier University repository. [napier-repository.worktribe.com](https://napier-repository.worktribe.com/OutputFile/2787498)"
+       },
+       {
+        "text": "‘The Impact of Traditional Architectonic Characters on the Environmental and Thermal Condition of Houses: A Case Study of Erbil, Kurdistan, Iraq’, *International Journal of Heat and Technology* 42(6), 2024: roof insulation up to 28.8% and wall insulation about 13% less energy; thermal insulation up to 23.6%. [iieta.org](https://iieta.org/journals/ijht/paper/10.18280/ijht.420614)"
+       },
+       {
+        "text": "‘Energy-Efficient Envelope Design for High-Rise Apartments in Erbil City’, *IJCSCM*: 53.6% less annual energy with a combined envelope package. [ijcscm.com](https://ijcscm.com/menu-script/index.php/ijcscm/article/view/342)"
+       },
+       {
+        "text": "‘Investigations towards lower cooling load in a typical residential building in Kurdistan (Iraq)’, *Energy Reports*, 2020: Iraq, Kurdistan included, relies on an interim building code. [sciencedirect.com](https://www.sciencedirect.com/science/article/pii/S2352484720314360)"
+       },
+       {
+        "text": "Iraqi Ministry of Electricity statistics (2021): residential use at about 65% of the total, as summarised in ‘Electricity sector in Iraq’. [wikipedia.org](https://en.wikipedia.org/wiki/Electricity_sector_in_Iraq)"
+       },
+       {
+        "text": "Aram Mizuri Research: the estimates marked ‘our estimate’, the U-values of the insulated wall and roof (EPS and XPS at 0.035 W/mK) and the bill calculations are ours, rounded, from the figures above."
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+]
