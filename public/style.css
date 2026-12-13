@@ -138,7 +138,7 @@ img { display: block; max-width: 100%; }
     pointer-events: none;
 }
 .loader.out { opacity: 0; visibility: hidden; pointer-events: none; }
-/* back within the half hour: no loader at all (see the page head) */
+/* seen in the last 12 hours: no loader at all (see the page head) */
 .am-seen .loader { display: none; }
 /* the sun, held in a liquid-glass disc: glass stays still, sun turns */
 .loader__sun {

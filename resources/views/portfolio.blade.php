@@ -53,14 +53,14 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    {{-- The loader plays once a visit: back on the homepage within half an
-         hour of last seeing it, it is hidden before it can paint (script.js,
+    {{-- The loader plays once every 12 hours: back on the homepage within 12
+         hours of last seeing it, it is hidden before it can paint (script.js,
          initLoader, keeps the time). --}}
     <script>
         try {
-            // The loader (the sun) is a welcome, shown on a visitor's first
-            // visit only: once seen on this device, the page opens straight away.
-            if (localStorage.getItem('am_loader_seen')) document.documentElement.classList.add('am-seen');
+            // The loader is a welcome, shown once every 12 hours on this device
+            // (script.js stores when it was last seen).
+            if (Date.now() - Number(localStorage.getItem('am_loader_seen')) < 12 * 3600 * 1000) document.documentElement.classList.add('am-seen');
         } catch (e) { /* storage blocked: the loader, as on a first visit */ }
     </script>
     <link rel="stylesheet" href="{{ asset('style.css') }}?v={{ filemtime(public_path('style.css')) }}">

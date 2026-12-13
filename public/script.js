@@ -525,7 +525,7 @@ const SEEN_KEY = 'am_loader_seen';
         clearTimeout(slowTimer);
         clearTimeout(stuckTimer);
         clearTimeout(hardTimer);
-        try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch (e) { /* not kept: shown next time too */ }
+        if (!seen) try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch (e) { /* not kept: shown next time too */ }
         // One frame at 100% so the bar is seen to complete rather than
         // vanishing mid-fill, then out — unless it was never shown.
         setTimeout(function () {
