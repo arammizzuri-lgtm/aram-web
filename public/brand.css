@@ -448,6 +448,11 @@ body.b-home { background: var(--plaster); color: var(--walnut); cursor: auto; }
 .b-home .loader__bar { background: var(--line); }
 .b-home .loader__progress { background: var(--gold); }
 .b-home .loader__note, .b-home .loader__btn, .b-home .loader__text { color: var(--walnut); }
+/* the logo mark is not a sun: it sits still in the disc, bars in ink */
+.b-home .loader__sun { color: var(--walnut); }
+.b-home .loader__sun svg { animation: none; }
+:root:not([data-theme="dark"]) .b-home .loader__sun { border-color: var(--line); box-shadow: 0 18px 44px rgba(34,30,26,.10), inset 0 1px 0 rgba(255,255,255,.6); }
+:root:not([data-theme="dark"]) .b-home .loader__bar { box-shadow: none; }
 /* the map on Plaster: light tiles (script.js), a Plaster veil, Walnut words */
 :root:not([data-theme="dark"]) .b-home .proj-map { background-color: var(--limestone); }
 :root:not([data-theme="dark"]) .b-home .proj-map__veil {

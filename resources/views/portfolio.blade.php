@@ -101,7 +101,8 @@
          fixed animation, and the note + buttons only appear if the wait runs
          long enough that silence would start to read as a broken page. --}}
     <div class="loader" id="loader">
-        <div class="loader__sun" id="loaderSun"><img src="{{ asset('images/brand/mark.svg') }}" width="96" height="93" alt=""></div>
+        {{-- inline so the bars take the theme's ink (mark.svg's bars are light, made for dark grounds) --}}
+        <div class="loader__sun" id="loaderSun"><svg width="96" height="93" viewBox="0 0 278 270" aria-hidden="true"><path fill="currentColor" d="M109 69h169v34.8H109zM55 117.4h168v34.8H55zM0 165.8h169v34.8H0z"/><path fill="#E8B834" d="M239 0h39l-46 55h-40zM47 215h40l-47 55H0z"/></svg></div>
         <div class="loader__text">Aram Mizuri Architecture</div>
         <div class="loader__bar"><div class="loader__progress" id="loaderProgress"></div></div>
         <p class="loader__note" id="loaderNote" role="status" aria-live="polite"></p>
