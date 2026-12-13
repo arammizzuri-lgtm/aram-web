@@ -17,14 +17,38 @@ use Illuminate\Mail\Mailables\Headers;
 class JournalMail extends Mailable
 {
     public const TEXT = [
-        'welcome_subject' => ['Welcome to the Aram Mizuri journal', 'بەخێربێیت بۆ ڕۆژنامەی ئارام مزووری', 'أهلاً بك في مجلة آرام مزوري'],
-        'welcome_title' => ['Thank you for signing up', 'سوپاس بۆ بەشداربوونت', 'شكراً لاشتراكك'],
+        'welcome_subject' => ['Welcome to the journal of Architect Aram Mizuri', 'بەخێربێیت بۆ ڕۆژنامەی تەڵارساز ئارام مزووری', 'أهلاً بك في مجلة المعماري آرام مزوري'],
+        'welcome_kicker' => ['Welcome', 'بەخێربێیت', 'أهلاً بك'],
+        'welcome_title' => ['You are now a subscriber to the journal', 'ئێستا بەشداربووی ڕۆژنامەکەیت', 'أنت الآن مشترك في المجلة'],
         'welcome_text' => [
-            'About once a month we will send you our new essays on Kurdish architecture and news from our sites. Nothing else.',
-            'نزیکەی مانگی جارێک وتارە نوێیەکانمان لەسەر تەڵارسازیی کوردی و هەواڵی کارگەکانمانت بۆ دەنێرین. هیچی تر.',
-            'سنرسل إليك مرة في الشهر تقريباً مقالاتنا الجديدة عن العمارة الكوردية وأخبار مواقعنا. لا شيء غير ذلك.',
+            'Thank you for subscribing. This journal is where Architect Aram Mizuri publishes his research, articles, architectural opinions and ideas, and shares them with the people who subscribe to it.',
+            'سوپاس بۆ بەشداربوونت. ئەم ڕۆژنامەیە ئەو شوێنەیە کە تەڵارساز ئارام مزووری لێکۆڵینەوە و وتار و بۆچوون و بیرۆکە تەڵارسازییەکانی تێدا بڵاو دەکاتەوە و لەگەڵ بەشداربووانی ڕۆژنامەکەی هاوبەشیان دەکات.',
+            'شكراً لاشتراكك. هذه المجلة هي المكان الذي ينشر فيه المعماري آرام مزوري أبحاثه ومقالاته وآراءه وأفكاره المعمارية، ويشاركها مع مشتركي مجلته.',
         ],
-        'welcome_button' => ['Read the journal', 'ڕۆژنامەکە بخوێنەوە', 'اقرأ المجلة'],
+        'welcome_promise' => [
+            'From today, everything he publishes in the journal will come straight to this inbox, about once a month. Nothing else.',
+            'لە ئەمڕۆوە، هەموو ئەو بابەتانەی لە ڕۆژنامەکەدا بڵاویان دەکاتەوە ڕاستەوخۆ دەگەنە ئەم ئیمەیڵە، نزیکەی مانگی جارێک. هیچی تر.',
+            'من اليوم، سيصل إلى هذا البريد كل ما ينشره في المجلة، مرة في الشهر تقريباً. لا شيء غير ذلك.',
+        ],
+        'welcome_list' => ['What you will receive', 'ئەوەی بۆت دێت', 'ما الذي سيصلك'],
+        'welcome_items' => [
+            [['Research', 'Studies of buildings, energy and cities in Kurdistan, with their sources and figures.'],
+                ['Articles', 'Essays on Kurdish architecture: its history, its houses and its places.'],
+                ['Architectural opinions', 'His view on how we build today, and how we could build better.'],
+                ['Ideas', 'Proposals for homes, streets and places across Kurdistan.']],
+            [['لێکۆڵینەوە', 'توێژینەوە لەسەر بینا و وزە و شارەکانی کوردستان، بە سەرچاوە و ژمارەکانیانەوە.'],
+                ['وتار', 'نووسین لەسەر تەڵارسازیی کوردی: مێژوو و خانوو و شوێنەکانی.'],
+                ['بۆچوونی تەڵارسازی', 'بۆچوونی ئەو لەسەر ئەوەی ئەمڕۆ چۆن بنیات دەنێین، و چۆن دەتوانین باشتر بنیات بنێین.'],
+                ['بیرۆکە', 'پێشنیار بۆ ماڵ و شەقام و شوێنەکان لە سەرانسەری کوردستان.']],
+            [['الأبحاث', 'دراسات عن المباني والطاقة والمدن في كوردستان، بمصادرها وأرقامها.'],
+                ['المقالات', 'كتابات عن العمارة الكوردية: تاريخها وبيوتها وأماكنها.'],
+                ['الآراء المعمارية', 'رأيه في طريقة بنائنا اليوم، وكيف يمكن أن نبني أفضل.'],
+                ['الأفكار', 'مقترحات لبيوت وشوارع وأماكن في أنحاء كوردستان.']],
+        ],
+        'welcome_latest' => ['Latest in the journal', 'دوایین بابەتەکانی ڕۆژنامە', 'أحدث ما في المجلة'],
+        'welcome_button' => ['Visit the journal', 'سەردانی ڕۆژنامەکە بکە', 'زُر المجلة'],
+        'signature' => ['Aram Mizuri', 'ئارام مزووری', 'آرام مزوري'],
+        'signature_role' => ['Architect · Erbil, Kurdistan', 'تەڵارساز · هەولێر، کوردستان', 'معماري · أربيل، كوردستان'],
         'kicker' => ['New in the journal', 'نوێ لە ڕۆژنامەدا', 'جديد في المجلة'],
         'essay_button' => ['Read the essay', 'وتارەکە بخوێنەوە', 'اقرأ المقال'],
         'why' => [
@@ -38,7 +62,7 @@ class JournalMail extends Mailable
 
     public function __construct(public Subscriber $reader, public ?Essay $essay = null) {}
 
-    public static function t(string $key, string $lang): string
+    public static function t(string $key, string $lang): string|array
     {
         return self::TEXT[$key][['en' => 0, 'ku' => 1, 'ar' => 2][$lang] ?? 0];
     }
@@ -72,7 +96,7 @@ class JournalMail extends Mailable
             }
         }
 
-        return new Content(view: 'mail.journal', with: [
+        return new Content(view: $e ? 'mail.journal' : 'mail.journal-welcome', with: [
             'lang' => $lang,
             'title' => $e ? $e->tr('title', $lang) : self::t('welcome_title', $lang),
             'text' => $e ? $e->tr('summary', $lang) : self::t('welcome_text', $lang),
@@ -81,6 +105,9 @@ class JournalMail extends Mailable
             'button' => self::t($e ? 'essay_button' : 'welcome_button', $lang),
             'link' => $e ? $e->url($lang) : site_url('/journal', $lang),
             'leaveUrl' => $this->reader->unsubscribeUrl(),
+            'logo' => url('images/mail/logo-mark.png'),
+            // the two newest essays, for a first read
+            'latest' => $e ? collect() : Essay::published()->orderByDesc('date')->take(2)->get(),
         ]);
     }
 }
