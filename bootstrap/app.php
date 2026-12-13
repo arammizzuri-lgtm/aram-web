@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(RecordMissingPage::class);
 
         // The dashboard pings (routes/web.php, /t) carry no CSRF token.
-        $middleware->validateCsrfTokens(except: ['t', 'tp']);
+        $middleware->validateCsrfTokens(except: ['t', 'tp', 'unsubscribe/*']);  // unsubscribe: mail apps' one-click POST has no token
 
         // The site sits behind Cloudflare, so every request reaches the origin
         // from a Cloudflare IP. Trust those proxies (and only those) so

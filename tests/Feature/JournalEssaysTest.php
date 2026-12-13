@@ -202,7 +202,7 @@ class JournalEssaysTest extends TestCase
         $this->get('/ku/journal/insulation-and-the-grid')->assertSee('لێکۆڵینەوەی ئارام مزووری');
         // it ends on the appeal to the government and the Engineers Union, signed, before the sources
         $page = $this->get('/journal/insulation-and-the-grid')->getContent();
-        $this->assertStringContainsString('As architect Aram Mizuri, I see', $page);
+        $this->assertStringContainsString('As architect Aram Mizuri, every day I see', $page);
         $this->assertLessThan(strpos($page, '>Sources<'), strpos($page, 'A call to act: insulation as the rule'));
         $this->get('/ar/journal/insulation-and-the-grid')->assertSee('بصفتي المعماري آرام مزوري');
     }

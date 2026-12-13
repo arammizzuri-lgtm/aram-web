@@ -160,6 +160,9 @@ Route::post('/contact', [ContactController::class, 'store'])
 Route::post('/subscribe', [SubscribeController::class, 'store'])
     ->middleware('throttle:contact')
     ->name('subscribe.store');
+// a reader leaving the journal's e-mails (the link in each one; mail apps POST to it for one-click)
+Route::get('/unsubscribe/{token}', [SubscribeController::class, 'leave'])->name('journal.unsubscribe');
+Route::post('/unsubscribe/{token}', [SubscribeController::class, 'destroy'])->middleware('throttle:contact');
 
 // A sketch drawn for the studio (sketch.js), and the address it is seen at
 Route::post('/sketches', [SketchController::class, 'store'])

@@ -17,4 +17,10 @@ class Subscriber extends Model
     {
         static::creating(fn (Subscriber $s) => $s->token ??= Str::random(40));
     }
+
+    /** The reader's own page for leaving the list (in every e-mail they get). */
+    public function unsubscribeUrl(): string
+    {
+        return route('journal.unsubscribe', $this->token);
+    }
 }
