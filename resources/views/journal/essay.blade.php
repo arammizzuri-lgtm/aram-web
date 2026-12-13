@@ -59,7 +59,10 @@
             </p>
             <h1 @class(['jr-post__title', 'jr-post__title--long' => mb_strlen($headline) > 72]){{ text_dir($headline) }}>{{ $headline }}</h1>
             @if (filled($essay->tr('summary')))
-                <p class="ja-head__lead"{{ text_dir($essay->tr('summary')) }}>{{ $essay->tr('summary') }}</p>
+                {{-- a blank line in the summary starts a new paragraph; the ones after the first are its question --}}
+                @foreach (preg_split('/\R\s*\R/u', trim($essay->tr('summary'))) as $para)
+                    <p @class(['ja-head__lead', 'ja-head__ask' => ! $loop->first]){{ text_dir($para) }}>{{ $para }}</p>
+                @endforeach
             @endif
             @if (filled($essay->extra('credit')))
                 <div class="ja-head__credit">{!! \App\Models\Landmark::rich($essay->extra('credit')) !!}</div>

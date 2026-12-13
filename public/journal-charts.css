@@ -1,0 +1,64 @@
+/* Essay charts drawn like an architect's sheet (heritage/blocks/chart, journal-charts.js): a limestone panel,
+   thin ink lines, hatched cuts, dimension strings and a title block; colours from brand.css, so dark mode follows. */
+.lm-body .ich { margin-top: clamp(40px, 6vh, 64px); }
+.ich__fig { margin: 0; padding: clamp(18px, 3vw, 30px); background: var(--limestone); border: 1px solid var(--line); border-radius: 4px; color: var(--walnut); }
+.ich__k { margin: 0; font: 600 12px/1.5 'Montserrat', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-text); }
+.ich__h { margin: 6px 0 18px; font: 600 clamp(17px, 1.6vw, 21px)/1.4 'Montserrat', sans-serif; color: var(--walnut); }
+[dir="rtl"] .ich__k { font-family: 'Noto Kufi Arabic', sans-serif; letter-spacing: 0; font-size: 14px; font-weight: 700; }
+[dir="rtl"] .ich__h { font-family: 'Noto Kufi Arabic', sans-serif; line-height: 1.8; }
+.ich svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ich__cap { margin: 16px 0 0; font-size: 14px; line-height: 1.7; color: var(--smoke); }
+[dir="rtl"] .ich__cap { line-height: 2; }
+.ich__tb { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line);
+           font: 500 10.5px/1.4 'Montserrat', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--smoke); }
+[dir="rtl"] .ich__tb { font-family: 'Noto Kufi Arabic', sans-serif; letter-spacing: 0; font-size: 12px; }
+
+/* the drawing */
+.ich svg text { font: 500 13px 'Montserrat', sans-serif; fill: var(--umber); }
+[dir="rtl"] .ich svg text { font-family: 'Noto Kufi Arabic', sans-serif; font-size: 12.5px; }
+.ich svg .t-s { font-size: 11.5px; fill: var(--smoke); }
+[dir="rtl"] .ich svg .t-s { font-size: 11.5px; }
+.ich svg .t-b { font-weight: 700; fill: var(--walnut); }
+.ich svg .t-num { font: 400 30px 'Bebas Neue', 'Montserrat', sans-serif; fill: var(--walnut); letter-spacing: .02em; }
+.ich svg .t-big { font: 400 40px 'Bebas Neue', 'Montserrat', sans-serif; fill: var(--walnut); }
+.ich svg .t-gold { fill: var(--gold-text); }
+.ich svg .l { stroke: var(--walnut); stroke-width: 1.2; fill: none; }
+.ich svg .l-h { stroke: var(--walnut); stroke-width: 2.2; fill: none; }
+.ich svg .l-t { stroke: var(--line); stroke-width: 1; fill: none; }
+.ich svg .l-d { stroke-dasharray: 4 3; }
+.ich svg .l-g { stroke: var(--gold-text); }
+.ich svg .f-gold { fill: var(--gold); }
+.ich svg .f-heat { fill: color-mix(in srgb, var(--gold) 38%, transparent); }
+.ich svg .f-paper { fill: var(--plaster); }
+.ich svg .f-ink { fill: var(--walnut); }
+.ich svg .f-gt { fill: var(--gold-text); }
+.ich svg .pat { stroke: var(--smoke); stroke-width: .7; fill: none; }
+.ich svg .pat-g { stroke: var(--gold-text); stroke-width: .9; fill: none; }
+.ich svg .pat-d { fill: var(--smoke); }
+.ich svg .arw { stroke: var(--gold-text); stroke-width: 2; fill: none; }
+.ich svg .arw-i { stroke: var(--walnut); stroke-width: 1.4; fill: none; }
+
+/* drawn in as it scrolls into view */
+.ich .gy { transform-box: fill-box; transform-origin: 50% 100%; }
+.ich .gx { transform-box: fill-box; transform-origin: 0 50%; }
+[dir="rtl"] .ich .gx { transform-origin: 100% 50%; }
+.ich.is-live .gy { transform: scaleY(0); transition: transform 1.1s cubic-bezier(.2,.7,.2,1); }
+.ich.is-live .gx { transform: scaleX(0); transition: transform 1.1s cubic-bezier(.2,.7,.2,1) .25s; }
+.ich.is-live .fade { opacity: 0; transition: opacity .8s .6s; }
+.ich.is-in .gy, .ich.is-in .gx { transform: none; }
+.ich.is-in .fade { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ich.is-live .gy, .ich.is-live .gx { transform: none; transition: none; } .ich.is-live .fade { opacity: 1; transition: none; } }
+.ich svg .t-mid { font-size: 24px; }
+
+/* chart 5: numbers only, counting up (journal-charts.js countUp) */
+.ich__nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.ich__n { padding: 18px 20px; background: var(--plaster); border: 1px solid var(--line); border-radius: 4px; }
+.ich__n--main { grid-column: 1 / -1; }
+.ich__v { margin: 0; font: 400 clamp(40px, 5vw, 60px)/1 'Bebas Neue', 'Montserrat', sans-serif; color: var(--walnut); font-variant-numeric: tabular-nums; }
+.ich__n--main .ich__v { font-size: clamp(64px, 9vw, 112px); color: var(--gold-text); }
+.ich__l { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--umber); }
+[dir="rtl"] .ich__v { font-family: 'Noto Kufi Arabic', sans-serif; font-weight: 700; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.4; }
+[dir="rtl"] .ich__n--main .ich__v { font-size: clamp(44px, 6.5vw, 76px); }
+[dir="rtl"] .ich__l { line-height: 1.9; }
+@media (max-width: 640px) { .ich__nums { grid-template-columns: 1fr; } }
+.ich__v small { font-size: .42em; letter-spacing: .04em; color: var(--smoke); }

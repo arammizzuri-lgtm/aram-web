@@ -190,6 +190,12 @@ class EssayForm
                         TextInput::make('value')->label('Big figure')->maxLength(40)->placeholder('7,500'),
                         $tri('unit', 'Its unit', help: 'e.g. MW'),
                         $tri('text', 'In plain words', true, 2),
+                        Select::make('icon')->label('Small drawing (optional)')->options([
+                            'plant' => 'Power station', 'growth' => 'Power station, growing', 'house' => 'House', 'gas' => 'House heated by gas',
+                            'wall' => 'Wall letting heat through', 'insulation' => 'Wall with insulation', 'bill' => 'Bill going down',
+                            'grid' => 'Power line', 'check' => 'House done',
+                        ]),
+                        $tri('note', 'A short note under it (optional)', help: 'e.g. what a U-value means'),
                         $list('bars', 'Bars to compare (optional)', [
                             $tri('label', 'What it is'),
                             TextInput::make('v')->label('Number, for the length')->numeric()->required(),
@@ -201,6 +207,17 @@ class EssayForm
             // its figures, calculator and texts are code (public/journal-solar.js); the block only says where they go
             Block::make('solar')->label('Solar: figures and calculator')->icon(Heroicon::OutlinedSun)->schema([
                 Hidden::make('v')->default(1),
+            ]),
+
+            // a chart drawn like an architect's sheet; its drawing and texts are code (public/journal-charts.js)
+            Block::make('chart')->label(fn (?array $state) => 'Chart · '.($state['v'] ?? ''))->icon(Heroicon::OutlinedChartBar)->schema([
+                Select::make('v')->label('Chart')->required()->options([
+                    'gap' => 'The winter gap, as storeys of 500 MW',
+                    'stairs' => 'The Runaki tariff, as a staircase',
+                    'house' => 'One house, three ways, in section',
+                    'wall' => 'U-values, as heat arrows through walls',
+                    'peak' => 'Off the peak, on a scale bar',
+                ]),
             ]),
 
             Block::make('plates')->label(fn (?array $state) => 'Plates · '.count($state['plates'] ?? []).(filled($state['heading_en'] ?? null) ? ' · '.$state['heading_en'] : ''))
