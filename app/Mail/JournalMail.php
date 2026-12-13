@@ -51,6 +51,8 @@ class JournalMail extends Mailable
         'signature_role' => ['Architect · Erbil, Kurdistan', 'تەڵارساز · هەولێر، کوردستان', 'معماري · أربيل، كوردستان'],
         'kicker' => ['New in the journal', 'نوێ لە ڕۆژنامەدا', 'جديد في المجلة'],
         'essay_button' => ['Read the essay', 'وتارەکە بخوێنەوە', 'اقرأ المقال'],
+        'essay_by' => ['By Architect Aram Mizuri', 'نووسینی تەڵارساز ئارام مزووری', 'بقلم المعماري آرام مزوري'],
+        'essay_more' => ['Also in the journal', 'هەروەها لە ڕۆژنامەدا', 'أيضاً في المجلة'],
         'why' => [
             'You receive this because you signed up on arammizuri.com.',
             'ئەمەت بۆ دێت چونکە لە arammizuri.com بەشداریت کردووە.',
@@ -106,8 +108,9 @@ class JournalMail extends Mailable
             'link' => $e ? $e->url($lang) : site_url('/journal', $lang),
             'leaveUrl' => $this->reader->unsubscribeUrl(),
             'logo' => url('images/mail/logo-mark.png'),
-            // the two newest essays, for a first read
-            'latest' => $e ? collect() : Essay::published()->orderByDesc('date')->take(2)->get(),
+            // the two newest essays: a first read after the welcome, or more to read after this one
+            'latest' => Essay::published()->when($e, fn ($q) => $q->whereKeyNot($e->id))->orderByDesc('date')->take(2)->get(),
+            'date' => $e?->date,
         ]);
     }
 }
