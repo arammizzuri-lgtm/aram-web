@@ -37,7 +37,7 @@
                     @endif
                     <div>
                         @if (filled($s['value'] ?? null))
-                            <p class="ja-ex__big"><span dir="ltr">{{ Landmark::digits($s['value']) }}</span>@if (filled($unit)) <small{{ text_dir($unit) }}>{{ $unit }}</small>@endif</p>
+                            <p class="ja-ex__big"><span dir="ltr">{{ $s['value'] }}</span>@if (filled($unit)) <small{{ text_dir($unit) }}>{{ $unit }}</small>@endif</p>
                         @endif
                         @if (filled($text))
                             <p class="ja-ex__text"{{ text_dir($text) }}>{{ $text }}</p>
@@ -48,7 +48,7 @@
                                     @php $label = Landmark::t($b, 'label'); @endphp
                                     <div class="ja-ex__bar" style="--w: {{ $max > 0 ? round(max(1.5, (float) $b['v'] / $max * 100), 1) : 0 }}%">
                                         <dt{{ text_dir($label) }}>{{ $label }}</dt>
-                                        <dd><i></i><span dir="ltr">{{ Landmark::digits($b['show'] ?? $b['v']) }}</span></dd>
+                                        <dd><i></i><span dir="ltr">{{ $b['show'] ?? $b['v'] }}</span></dd>
                                     </div>
                                 @endforeach
                             </dl>
@@ -68,7 +68,7 @@
                     <button type="button" role="tab" data-ex-go="{{ $k }}" aria-label="{{ $k + 1 }}"{!! $k === 0 ? ' aria-selected="true"' : '' !!}><i></i></button>
                 @endforeach
             </div>
-            <span class="ja-ex__count" dir="ltr" data-ex-count>{{ Landmark::digits('1 / '.count($scenes)) }}</span>
+            <span class="ja-ex__count" dir="ltr" data-ex-count>1 / {{ count($scenes) }}</span>
             <button type="button" class="ja-ex__btn ja-ex__next" data-ex-step="1" aria-label="{{ bi('Next', 'دواتر', 'التالي') }}"><span aria-hidden="true">→</span></button>
         </div>
     </section>
