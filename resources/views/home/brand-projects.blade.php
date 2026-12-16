@@ -87,7 +87,7 @@
                                     @endif
                                 </div>
                                 @if ($project->lat && $project->lng)
-                                    <div class="bp__map" data-lat="{{ $project->lat }}" data-lng="{{ $project->lng }}"><small>© OpenStreetMap © CARTO</small></div>
+                                    <div class="bp__map" data-lat="{{ $project->lat }}" data-lng="{{ $project->lng }}"><small>© Esri, Maxar</small></div>
                                 @endif
                             </div>
                         </div>

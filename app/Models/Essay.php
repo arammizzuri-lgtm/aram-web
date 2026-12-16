@@ -41,6 +41,10 @@ class Essay extends Model
                 $e->slug = $slug;
             }
         });
+
+        // tell Bing and the AI search engines straight away
+        static::saved(fn (self $e) => $e->is_published
+            ? \App\Support\IndexNow::ping(array_map($e->url(...), ['en', 'ku', 'ar'])) : null);
     }
 
     /** Whether /journal/{slug} is free for this essay: not another essay or a build entry. */

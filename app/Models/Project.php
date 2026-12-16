@@ -148,6 +148,8 @@ class Project extends Model
         // Keep a light WebP thumbnail for every uploaded image so the grid
         // never has to download the multi-MB originals.
         static::saved(fn (Project $p) => $p->generateThumbnails());
+        static::saved(fn (Project $p) => $p->hasPage()
+            ? \App\Support\IndexNow::ping(array_map($p->pageUrl(...), ['en', 'ku', 'ar'])) : null);
     }
 
     /**

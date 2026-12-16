@@ -94,17 +94,16 @@
             belt.classList.remove('has-open');
             sheet.classList.remove('is-on');
         };
-        // the small map: a 3×3 patch of tiles with the project at the middle, made when first opened
+        // the small map: a 3×3 patch of satellite tiles with the project at the middle, made when first opened
         const fillMap = root => root.querySelectorAll('.bp__map:not(.is-on)').forEach(m => {
             m.classList.add('is-on');
-            const la = +m.dataset.lat, lo = +m.dataset.lng, z = 13, n = 2 ** z, r = la * Math.PI / 180;
+            const la = +m.dataset.lat, lo = +m.dataset.lng, z = 16, n = 2 ** z, r = la * Math.PI / 180;
             const fx = (lo + 180) / 360 * n, fy = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n;
             const tx = Math.floor(fx), ty = Math.floor(fy), px = Math.round((fx - tx) * 256), py = Math.round((fy - ty) * 256);
             const t = document.createElement('i');
             t.style.cssText = `left:calc(50% - ${256 + px}px);top:calc(50% - ${256 + py}px)`;
-            // CARTO's light tiles with the site's key (as the big map), else OpenStreetMap's own
-            const key = (window.__SITE__ || {}).cartoKey;
-            const src = (a, b) => key ? `https://a.basemaps.cartocdn.com/rastertiles/light_all/${z}/${a}/${b}.png?key=${encodeURIComponent(key)}` : `https://tile.openstreetmap.org/${z}/${a}/${b}.png`;
+            // Esri's World Imagery, as the presentations' satellite map (its tiles go z/y/x)
+            const src = (a, b) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${b}/${a}`;
             t.innerHTML = [-1, 0, 1].flatMap(dy => [-1, 0, 1].map(dx => `<img src="${src(tx + dx, ty + dy)}" alt="" draggable="false">`)).join('');
             m.prepend(t);
         });

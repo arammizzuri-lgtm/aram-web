@@ -142,6 +142,7 @@ Route::get('/d/{id}', [BoardController::class, 'scan'])->whereNumber('id')->name
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('/llms.txt', [SeoController::class, 'llms'])->name('llms');
+Route::get('/indexnow-key.txt', fn () => response(\App\Support\IndexNow::key(), 200, ['Content-Type' => 'text/plain; charset=UTF-8']));
 
 // the admin's tasks for a phone's calendar, which cannot log in: the secret in the address is the key (App\Support\TaskCalendar)
 Route::get('/calendar/{token}.ics', function (string $token) {
