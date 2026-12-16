@@ -16,6 +16,11 @@ use Illuminate\Support\Str;
  */
 class ProjectUpdate extends Model
 {
+    use Concerns\Translates;
+
+    /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
+    public const TRANSLATE = ['title_en', 'note_en'];
+
     protected $fillable = ['project_id', 'date', 'title_en', 'title_ku', 'title_ar', 'note_en', 'note_ku', 'note_ar', 'images', 'is_private', 'in_journal', 'slug'];
 
     protected $casts = [

@@ -20,6 +20,11 @@ use Illuminate\Support\Facades\Storage;
  */
 class Drawing extends Model
 {
+    use Concerns\Translates;
+
+    /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
+    public const TRANSLATE = ['title_en'];
+
     public const DISK = 'local';
 
     public const LINES = ['fix' => 'Fixture', 'stair' => 'Stair', 'over' => 'Overhead (dashed)', 'ctx' => 'Context'];

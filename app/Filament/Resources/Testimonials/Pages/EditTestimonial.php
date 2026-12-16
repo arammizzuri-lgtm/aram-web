@@ -15,6 +15,8 @@ use InvalidArgumentException;
 
 class EditTestimonial extends EditRecord
 {
+    use \App\Filament\Concerns\ShowsTranslations;
+
     protected static string $resource = TestimonialResource::class;
 
     protected function getHeaderActions(): array

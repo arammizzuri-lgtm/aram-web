@@ -11,6 +11,8 @@ use Filament\Support\Icons\Heroicon;
 
 class EditJobOpening extends EditRecord
 {
+    use \App\Filament\Concerns\ShowsTranslations;
+
     protected static string $resource = JobOpeningResource::class;
 
     protected function getHeaderActions(): array

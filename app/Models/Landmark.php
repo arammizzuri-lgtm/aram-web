@@ -25,6 +25,11 @@ use Illuminate\Support\Str;
  */
 class Landmark extends Model
 {
+    use Concerns\Translates;
+
+    /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
+    public const TRANSLATE = ['name_en', 'place_en', 'period_en', 'summary_en', 'snippet_en', 'intro_en', 'body_en', 'condition_en'];
+
     use HasPageSections;   // the photographs in its sections: measured, resized, listed
     use SoftDeletes;   // deleted goes to the trash first
 

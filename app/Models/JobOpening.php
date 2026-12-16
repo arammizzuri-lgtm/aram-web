@@ -12,6 +12,11 @@ use Illuminate\Support\Str;
  */
 class JobOpening extends Model
 {
+    use Concerns\Translates;
+
+    /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
+    public const TRANSLATE = ['title_en', 'location_en', 'summary_en', 'description_en'];
+
     protected $fillable = [
         'slug', 'title_en', 'title_ku', 'title_ar', 'type', 'location_en', 'location_ku', 'location_ar',
         'summary_en', 'summary_ku', 'summary_ar', 'description_en', 'description_ku', 'description_ar',

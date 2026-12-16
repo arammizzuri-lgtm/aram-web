@@ -10,6 +10,8 @@ use Filament\Support\Icons\Heroicon;
 
 class EditClient extends EditRecord
 {
+    use \App\Filament\Concerns\ShowsTranslations;
+
     protected static string $resource = ClientResource::class;
 
     protected function getHeaderActions(): array

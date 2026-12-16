@@ -29,6 +29,11 @@ use RuntimeException;
  */
 class Testimonial extends Model
 {
+    use Concerns\Translates;
+
+    /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
+    public const TRANSLATE = ['person_name', 'person_role_en'];
+
     use SoftDeletes;   // deleted goes to the trash first
 
     /** Where the client's photo is kept: private, like a room's drawings. */

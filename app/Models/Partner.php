@@ -15,6 +15,11 @@ use Illuminate\Support\Facades\Storage;
  */
 class Partner extends Model
 {
+    use Concerns\Translates;
+
+    /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
+    public const TRANSLATE = ['description_en', 'address_en', 'quote_role_en'];
+
     protected $fillable = [
         'name', 'category', 'description_en', 'description_ku', 'description_ar', 'logo', 'logo_mono', 'website',
         'phone', 'whatsapp', 'address_en', 'address_ku', 'address_ar', 'lat', 'lng', 'sort_order', 'is_published',

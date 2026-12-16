@@ -15,6 +15,8 @@ use Filament\Support\Icons\Heroicon;
 
 class EditEssay extends EditRecord
 {
+    use \App\Filament\Concerns\ShowsTranslations;
+
     protected static string $resource = EssayResource::class;
 
     protected function getHeaderActions(): array

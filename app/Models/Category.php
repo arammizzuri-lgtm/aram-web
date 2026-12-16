@@ -11,6 +11,11 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Category extends Model
 {
+    use Concerns\Translates;
+
+    /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
+    public const TRANSLATE = ['name'];
+
     protected $fillable = ['key', 'name', 'name_ku', 'name_ar', 'sort_order'];
 
     protected $casts = ['sort_order' => 'integer'];

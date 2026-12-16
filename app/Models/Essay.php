@@ -18,6 +18,11 @@ use Illuminate\Support\Str;
  */
 class Essay extends Model
 {
+    use Concerns\Translates;
+
+    /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
+    public const TRANSLATE = ['title_en', 'summary_en'];
+
     use HasPageSections;   // its photographs: measured, resized, listed
 
     /** The kinds of section an essay can have: the landmarks', less the ones about a place. */

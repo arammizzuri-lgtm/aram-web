@@ -13,6 +13,8 @@ use Filament\Support\Icons\Heroicon;
 
 class EditDrawing extends EditRecord
 {
+    use \App\Filament\Concerns\ShowsTranslations;
+
     protected static string $resource = DrawingResource::class;
 
     protected function getHeaderActions(): array

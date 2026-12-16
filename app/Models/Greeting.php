@@ -15,6 +15,11 @@ use Illuminate\Support\Carbon;
  */
 class Greeting extends Model
 {
+    use Concerns\Translates;
+
+    /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
+    public const TRANSLATE = ['title_en', 'text_en'];
+
     protected $fillable = [
         'name', 'title_en', 'title_ku', 'title_ar', 'text_en', 'text_ku', 'text_ar',
         'starts_on', 'ends_on', 'yearly', 'project_id', 'is_published',

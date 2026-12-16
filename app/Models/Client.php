@@ -14,6 +14,11 @@ use Illuminate\Support\Facades\Storage;
  */
 class Client extends Model
 {
+    use Concerns\Translates;
+
+    /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
+    public const TRANSLATE = ['sub_en'];
+
     protected $fillable = [
         'name', 'sub_en', 'sub_ku', 'sub_ar', 'mark', 'logo', 'logo_mono', 'sort_order', 'is_published',
     ];

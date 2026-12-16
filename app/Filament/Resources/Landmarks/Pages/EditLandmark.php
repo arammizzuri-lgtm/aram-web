@@ -13,6 +13,8 @@ use Filament\Support\Icons\Heroicon;
 
 class EditLandmark extends EditRecord
 {
+    use \App\Filament\Concerns\ShowsTranslations;
+
     protected static string $resource = LandmarkResource::class;
 
     protected function getHeaderActions(): array
