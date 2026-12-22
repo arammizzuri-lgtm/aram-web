@@ -279,6 +279,15 @@
         });
     }
 
+    /* the services' pictures: the next one every 3 seconds, on the open tab (still for reduced motion) */
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setInterval(() => document.querySelectorAll('.bs__panel:not([data-hidden]) .bs__img[data-rotate]').forEach(box => {
+            const imgs = box.querySelectorAll('img'), i = [...imgs].findIndex(im => im.classList.contains('is-on'));
+            imgs[i].classList.remove('is-on');
+            imgs[(i + 1) % imgs.length].classList.add('is-on');
+        }), 3000);
+    }
+
     /* the clients strip: a visitor can stop it */
     const pause = document.querySelector('.clients__pause');
     if (pause) {

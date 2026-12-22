@@ -13,7 +13,9 @@
         $items = collect($idx)->map(fn ($i) => $svcAll[$i] ?? null)->filter()->values();
         $pick = $items->flatMap(fn ($s) => \App\Support\Services::projects($s, $projects))
             ->first(fn ($p) => ! $p->map_only && $p->coverImage());
-        $svcPanels[] = ['n' => $g + 1, 'items' => $items, 'project' => $pick, 'go' => \App\Support\Services::link($items->first(), $projects)];
+        // the pictures chosen for the tab in the admin (Website content → Services), else the project's cover
+        $imgs = collect(json_decode(setting('services_imgs_'.($g + 1)), true) ?: [])->map(fn ($i) => \App\Models\Project::resolveImage($i))->filter()->values();
+        $svcPanels[] = ['n' => $g + 1, 'items' => $items, 'project' => $pick, 'imgs' => $imgs, 'go' => \App\Support\Services::link($items->first(), $projects)];
     }
 @endphp
 <section class="bs b-sec b-sec--lime" id="services">
@@ -34,8 +36,12 @@
 
         @foreach ($svcPanels as $p)
             <div class="bs__panel" role="tabpanel" id="bsPanel{{ $p['n'] }}" aria-labelledby="bsTab{{ $p['n'] }}" @if ($p['n'] !== 1) data-hidden @endif>
-                <div class="bs__img">
-                    @if ($p['project'])
+                <div class="bs__img" @if ($p['imgs']->count() > 1) data-rotate @endif>
+                    @if ($p['imgs']->isNotEmpty())
+                        @foreach ($p['imgs'] as $i => $src)
+                            <img src="{{ $src }}" alt="{{ $i ? '' : bival('services_tab_'.$p['n']) }}" @if ($i) aria-hidden="true" @else class="is-on" @endif loading="lazy" decoding="async">
+                        @endforeach
+                    @elseif ($p['project'])
                         <img src="{{ $p['project']->thumbUrl($p['project']->coverImage()) }}" alt="{{ bi($p['project']->name, $p['project']->name_ku, $p['project']->name_ar) }}" loading="lazy" decoding="async" style="object-position: {{ $p['project']->coverPosition() }}">
                     @endif
                 </div>

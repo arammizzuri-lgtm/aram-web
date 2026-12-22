@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\SiteSetting;
 use App\Support\SiteText;
 use BackedEnum;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -178,8 +179,12 @@ class ManageSiteContent extends Page
 
         // Non-text singles come straight from the settings table; the social
         // repeater is filled from the normalised socials() helper.
+        $settings = SiteSetting::allKeyed();
+        foreach ([1, 2, 3] as $n) {   // picture lists are kept as JSON
+            $settings["services_imgs_{$n}"] = json_decode((string) ($settings["services_imgs_{$n}"] ?? ''), true) ?: [];
+        }
         $this->form->fill(array_merge(
-            SiteSetting::allKeyed(),
+            $settings,
             $state,
             $this->currentSection() === 'Footer' ? ['footer_socials' => socials()] : [],
         ));
@@ -271,6 +276,14 @@ class ManageSiteContent extends Page
             // Proof of ownership for Google Search Console and Bing Webmaster
             // Tools: the code each gives for its "HTML tag" method, put on the
             // homepage as a <meta> (partials/site-verification).
+            // the homepage services tabs' pictures, shown in turn (home/brand-services)
+            'Services' => array_map(fn (int $n) => FileUpload::make("services_imgs_{$n}")
+                ->label('Tab '.$n.' — pictures ('.SiteText::en('services_tab_'.$n).')')
+                ->helperText('One or more; they change every 3 seconds, in this order (drag to reorder). Landscape, about 4 : 3. Empty: the first matching project’s cover.')
+                ->image()->multiple()->reorderable()->appendFiles()->panelLayout('grid')
+                ->disk('public')->directory('services')->visibility('public')->maxSize(20480)
+                ->columnSpanFull(), [1, 2, 3]),
+
             'Search & sharing' => [
                 $this->text('google_site_verification', 'Google Search Console — verification code (from the "HTML tag" method)', true)
                     ->placeholder('Paste the whole <meta …> tag, or only its content="…" code')
@@ -340,7 +353,9 @@ class ManageSiteContent extends Page
                     continue;
                 }
 
-                SiteSetting::updateOrCreate(['key' => $key], ['value' => (string) ($value ?? '')]);
+                SiteSetting::updateOrCreate(['key' => $key], ['value' => is_array($value)
+                    ? json_encode(array_values($value), JSON_UNESCAPED_SLASHES)   // picture lists
+                    : (string) ($value ?? '')]);
             }
         });
 
