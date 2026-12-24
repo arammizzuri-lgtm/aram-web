@@ -2,99 +2,74 @@
 
 namespace App\Filament\Resources\ClientRooms\Schemas;
 
+use App\Models\Category;
 use App\Models\ClientRoom;
-use App\Models\RoomPayment;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Repeater;
+use App\Models\Project;
+use App\Support\RoomVisitor;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 /**
- * One client room: whose it is and for which project, how they get in (the
- * link and PIN, once it exists), and the payment stages they are shown.
- * Drawings and the conversation sit below, as their own tables.
+ * A new client room, and the settings of one that exists: whose it is and
+ * for which project, what it shows, and how they get in. Everything in the
+ * room is added from the room itself (EditClientRoom).
  */
 class ClientRoomForm
 {
     public static function configure(Schema $schema): Schema
     {
-        return $schema->components([
-            Grid::make(['default' => 1, 'lg' => 3])->columnSpanFull()->schema([
-                Section::make('Client')
-                    ->columnSpan(['lg' => 2])
-                    ->columns(2)
-                    ->schema([
-                        Select::make('project_id')->label('Project')
-                            ->relationship('project', 'name')->searchable()->preload()->required()
-                            ->helperText('Any project in the admin. It can stay unpublished, so a private house never shows on the site — only here.')
-                            ->columnSpanFull(),
-                        TextInput::make('client_name')->label('Client name')->required()->maxLength(120),
-                        TextInput::make('client_phone')->label('Phone / WhatsApp')->tel()->maxLength(40)
-                            ->helperText('To send them the link and the PIN on WhatsApp.'),
-                        Select::make('lang')->label('Their language')
-                            ->options(['ku' => 'Kurdish', 'en' => 'English'])->default('ku')
-                            ->native(false)->selectablePlaceholder(false)->required()
-                            ->helperText('The room opens in it; they can switch.'),
-                        Select::make('currency')->label('Payments in')
-                            ->options(ClientRoom::CURRENCIES)->default('USD')
-                            ->native(false)->selectablePlaceholder(false)->required(),
-                        Textarea::make('note')->label('Welcome note (optional)')->rows(3)
-                            ->placeholder('A line at the top of their room, in their language.')
-                            ->extraInputAttributes(['dir' => 'auto'])->columnSpanFull(),
-                        Toggle::make('is_open')->label('Open')->default(true)
-                            ->helperText('Closed, the link only says to contact the studio.')->columnSpanFull(),
-                    ]),
+        $all = array_keys(RoomVisitor::SECTIONS);
+        $others = fn (?array $state) => array_values(array_diff($all, $state ?? []));
 
-                Section::make('How they get in')
-                    ->description('Send the link and the PIN in two separate messages (the buttons at the top do that on WhatsApp).')
-                    ->columnSpan(['lg' => 1])
-                    ->visibleOn('edit')
-                    ->schema([
-                        TextEntry::make('room_link')->label('Link')
-                            ->state(fn (ClientRoom $record) => $record->url())
-                            ->copyable()->url(fn (ClientRoom $record) => $record->url(), true)
-                            ->extraAttributes(['style' => 'word-break: break-all']),
-                        TextEntry::make('room_pin')->label('PIN')
-                            ->state(fn (ClientRoom $record) => $record->pin)
-                            ->copyable()->size('lg')->weight('bold')->fontFamily('mono'),
-                        TextEntry::make('last_seen_at')->label('Last opened by the client')
-                            ->since()->placeholder('Not yet'),
-                    ]),
-
-                Section::make('Payment stages')
-                    ->description('What the client sees under Payments: each stage, what it comes to, and whether it is paid. Nothing is paid through the site.')
-                    ->columnSpanFull()
-                    ->schema([
-                        Repeater::make('payments')->relationship()->label('')
-                            ->orderColumn('sort_order')
-                            ->columns(['default' => 1, 'md' => 4])
-                            ->schema([
-                                TextInput::make('label')->label('Stage')->required()->maxLength(160)
-                                    ->placeholder('Concept design')->columnSpan(['md' => 2])
-                                    ->extraInputAttributes(['dir' => 'auto']),
-                                TextInput::make('amount')->numeric()->minValue(0)->required(),
-                                DatePicker::make('due_on')->label('Due (optional)')->native(false)->displayFormat('j M Y'),
-                                DatePicker::make('paid_on')->label('Paid on')->native(false)->displayFormat('j M Y')
-                                    ->helperText('Empty until it is paid.'),
-                                FileUpload::make('receipt_path')->label('Receipt (optional) — PDF or photo')
-                                    ->disk(RoomPayment::DISK)->directory('rooms/receipts')->visibility('private')
-                                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
-                                    ->maxSize(10240)->storeFileNamesIn('receipt_name')
-                                    ->columnSpan(['md' => 3]),
-                            ])
-                            ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
-                            ->addActionLabel('Add a payment stage')
-                            ->collapsible()
-                            ->defaultItems(0),
-                    ]),
+        return $schema->columns(1)->components([
+            Section::make('The client')->columns(['default' => 1, 'md' => 2])->schema([
+                Select::make('project_id')->label('Project')
+                    ->relationship('project', 'name')->searchable()->preload()->required()->columnSpanFull()
+                    ->helperText('It can stay unpublished: a private house then never shows on the site, only here.')
+                    ->createOptionForm([
+                        TextInput::make('name')->label('Name of the project')->required()->maxLength(255),
+                        Select::make('category')->options(fn () => Category::options())->required()->native(false),
+                    ])
+                    ->createOptionModalHeading('A new project, not published on the site')
+                    ->createOptionUsing(fn (array $data) => Project::create($data + ['is_published' => false])->getKey()),
+                TextInput::make('client_name')->label('Client name')->required()->maxLength(120)->extraInputAttributes(['dir' => 'auto']),
+                TextInput::make('client_phone')->label('Phone / WhatsApp')->tel()->maxLength(40)
+                    ->helperText('To send them the link, the PIN and the news on WhatsApp.'),
+                ToggleButtons::make('lang')->label('Their language')->options(site_langs())->inline()->default('ku')->required()
+                    ->helperText('The room opens in it, and your messages are written in it. They can switch.'),
+                ToggleButtons::make('currency')->label('Prices in')->options(ClientRoom::CURRENCIES)->inline()->default('USD')->required(),
+                Textarea::make('note')->label('Welcome note (optional)')->rows(3)->columnSpanFull()
+                    ->placeholder('A few words from you at the top of their room, in their language.')
+                    ->extraInputAttributes(['dir' => 'auto']),
+                Toggle::make('standard_stages')->label('Start with the standard stages: concept, permit, construction drawings, construction, handover')
+                    ->default(true)->dehydrated(false)->visibleOn('create')->columnSpanFull(),
             ]),
+
+            Section::make('What the room shows')->visibleOn('edit')->schema([
+                // kept as the ones left out, so a section added to the site later is in every room
+                CheckboxList::make('hidden_sections')->hiddenLabel()->options(RoomVisitor::sectionNames())
+                    ->formatStateUsing($others)->dehydrateStateUsing($others)
+                    ->columns(['default' => 2, 'md' => 4])
+                    ->helperText('A section with nothing in it does not show yet, whatever is ticked. The client can always ask for a change and add a document while those two are ticked.'),
+                Toggle::make('is_open')->label('The room is open')->helperText('Closed, every link only says to contact the studio. Nothing is deleted.'),
+            ]),
+
+            Section::make('How they get in')->visibleOn('edit')->columns(['default' => 1, 'md' => 2])
+                ->description('Send the link and the PIN in two separate messages: WhatsApp, at the top, does that.')
+                ->schema([
+                    TextEntry::make('room_link')->label('Link')->copyable()
+                        ->state(fn (ClientRoom $record) => $record->url())
+                        ->extraAttributes(['style' => 'word-break: break-all']),
+                    TextEntry::make('room_pin')->label('PIN')->copyable()->size('lg')->weight('bold')
+                        ->state(fn (ClientRoom $record) => $record->pin),
+                ]),
         ]);
     }
 }

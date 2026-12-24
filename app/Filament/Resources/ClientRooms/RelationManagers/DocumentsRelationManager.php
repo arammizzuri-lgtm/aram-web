@@ -2,22 +2,22 @@
 
 namespace App\Filament\Resources\ClientRooms\RelationManagers;
 
+use App\Models\ClientRoom;
 use App\Models\RoomDocument;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * The room's documents shelf: contract, permits, invoices and other papers,
@@ -27,81 +27,86 @@ use Illuminate\Database\Eloquent\Model;
  */
 class DocumentsRelationManager extends RelationManager
 {
+    use Concerns\InRoom;
+
     protected static string $relationship = 'documents';
 
     protected static ?string $title = 'Documents';
 
+    protected static string|\BackedEnum|null $icon = Heroicon::OutlinedDocumentText;
+
     protected static ?string $modelLabel = 'document';
 
-    /** Documents expiring within 30 days, or expired. */
-    public static function getBadge(Model $ownerRecord, string $pageClass): ?string
+    public static function fields(): array
     {
-        $n = $ownerRecord->documents()->whereNotNull('expires_on')
-            ->whereDate('expires_on', '<=', today()->addDays(RoomDocument::REMIND_DAYS))->count();
-
-        return $n ? (string) $n : null;
+        return [
+            self::file('documents', 'The file')->required(),
+            ToggleButtons::make('group')->options(RoomDocument::GROUPS)->inline()->required()->default('contract')->columnSpanFull(),
+            TextInput::make('title')->label('Title')->maxLength(160)
+                ->placeholder('Its file name, if left empty')->extraInputAttributes(['dir' => 'auto']),
+            DatePicker::make('expires_on')->label('Expires on (optional)')
+                ->helperText('You get an e-mail '.RoomDocument::REMIND_DAYS.' days before.'),
+            Toggle::make('needs_reading')->label('Ask the client to confirm they have read it')->columnSpanFull(),
+        ];
     }
 
-    public static function getBadgeColor(Model $ownerRecord, string $pageClass): ?string
+    private static function saved(array $data): array
     {
-        return 'warning';
+        return ['seen_at' => now(), 'title' => ($data['title'] ?? null) ?: self::titleFrom($data['file_name'] ?? null)] + $data;
+    }
+
+    public static function add(ClientRoom $room): CreateAction
+    {
+        return CreateAction::make()->label('Add a document')->icon(Heroicon::OutlinedDocumentText)
+            ->modalHeading('Add a document')->modalSubmitActionLabel('Add')->createAnother(false)
+            ->model(RoomDocument::class)->relationship(fn () => $room->documents())
+            ->schema(fn () => self::fields())
+            ->mutateDataUsing(self::saved(...))
+            ->successNotification(fn (Notification $notification, RoomDocument $record) => self::sent($notification, $room, 'The document is in the room', $record->title));
     }
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([
-            Select::make('group')->options(RoomDocument::GROUPS)->required()->default('contract'),
-            TextInput::make('title')->label('Document')->required()->maxLength(160)
-                ->placeholder('Design contract')->extraInputAttributes(['dir' => 'auto']),
-            FileUpload::make('file_path')->label('The file — PDF or image, up to 30 MB')->required()
-                ->disk(RoomDocument::DISK)->directory('rooms/documents')->visibility('private')
-                ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
-                ->maxSize(30720)->storeFileNamesIn('file_name')
-                ->columnSpanFull(),
-            Toggle::make('needs_reading')->label('Ask the client to confirm they have read it'),
-            DatePicker::make('expires_on')->label('Expires on (optional)')
-                ->helperText('You are e-mailed '.RoomDocument::REMIND_DAYS.' days before.'),
-        ]);
+        return $schema->components(self::fields());
     }
 
     public function table(Table $table): Table
     {
         $day = fn ($d) => $d->timezone('Asia/Baghdad')->format('j M Y');
-        $seen = fn (array $data) => ['seen_at' => now()] + $data;
 
         return $table
             ->recordTitleAttribute('title')
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('title')->label('Document')->wrap()->extraAttributes(['dir' => 'auto'])
-                    ->description(fn (RoomDocument $r) => $r->from_client ? 'Added by the client' : null),
-                TextColumn::make('group')->badge()->color('gray')
-                    ->formatStateUsing(fn (string $state) => RoomDocument::GROUPS[$state] ?? $state),
-                TextColumn::make('client')->label('The client')
+                    ->description(fn (RoomDocument $r) => RoomDocument::GROUPS[$r->group] ?? $r->group),
+                TextColumn::make('client')->label('The client')->badge()
                     ->state(fn (RoomDocument $r) => match (true) {
-                        $r->from_client => 'Added '.$day($r->created_at),
-                        $r->needs_reading && $r->read_at !== null => 'Read '.$day($r->read_at),
+                        $r->from_client => 'Added it',
+                        $r->needs_reading && $r->read_at !== null => 'Read it',
                         $r->needs_reading => 'Not read yet',
-                        $r->first_opened_at !== null => 'Opened '.$day($r->first_opened_at),
+                        $r->first_opened_at !== null => 'Opened it',
                         default => 'Not opened yet',
                     })
-                    ->color(fn (string $state) => str_starts_with($state, 'Not') ? 'gray' : 'success')
-                    ->description(fn (RoomDocument $r) => $r->needs_reading && ! $r->read_at && $r->first_opened_at
-                        ? 'Opened '.$day($r->first_opened_at) : null),
+                    ->color(fn (string $state) => ['Not read yet' => 'warning', 'Not opened yet' => 'gray'][$state] ?? 'success')
+                    ->description(fn (RoomDocument $r) => match (true) {
+                        $r->from_client => $day($r->created_at),
+                        $r->needs_reading && $r->read_at !== null => $day($r->read_at),
+                        $r->first_opened_at === null => null,
+                        default => ($r->needs_reading ? 'Opened ' : '').$day($r->first_opened_at),
+                    }),
                 TextColumn::make('expires_on')->label('Expires')->date('j M Y')->placeholder('—')
                     ->color(fn (RoomDocument $r) => $r->isExpired() ? 'danger' : ($r->expiresSoon() ? 'warning' : null)),
             ])
-            ->headerActions([
-                CreateAction::make()->label('Add a document')->mutateDataUsing($seen),
-            ])
+            ->headerActions([self::add($this->room())])
             ->recordActions([
                 Action::make('openFile')->label('Open')
                     ->icon(Heroicon::OutlinedEye)->color('gray')
-                    ->url(fn (RoomDocument $r) => route('filament.studio-aks-panel.room-document', $r), shouldOpenInNewTab: true),
-                EditAction::make()->mutateDataUsing($seen),
-                DeleteAction::make(),
+                    ->url(fn (RoomDocument $record) => route('filament.studio-aks-panel.room-document', $record), shouldOpenInNewTab: true),
+                EditAction::make()->mutateDataUsing(self::saved(...)),
+                DeleteAction::make()->iconButton(),
             ])
             ->emptyStateHeading('No documents yet')
-            ->emptyStateDescription('Keep the contract, permits and invoices here for the client, in their groups. Ask them to confirm they have read one, and give a permit its expiry date to be e-mailed '.RoomDocument::REMIND_DAYS.' days before. The client can add their own (a title deed, an ID) — you are e-mailed when they do.');
+            ->emptyStateDescription('Keep the contract, permits and invoices here for the client. Ask them to confirm they have read one, and give a permit its expiry date to get an e-mail '.RoomDocument::REMIND_DAYS.' days before. The client can add their own (a title deed, an ID).');
     }
 }

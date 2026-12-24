@@ -1,9 +1,9 @@
 /* =========================================================
    ARAM MIZURI ARCHITECTURE — room-pins.js
-   A drawing in a client's room (room.blade.php), with the comments pinned
+   A drawing in a client's room (room/drawings), with the comments pinned
    to it, numbered: an image, or a PDF drawn page by page with pdf.js. The
-   client taps a spot and writes; a number opens its thread, the studio's
-   answers in it. The studio's preview of the room shows it read-only.
+   client, or someone let in, taps a spot and writes; a number opens its
+   thread. The studio's preview of the room shows it read-only.
    ========================================================= */
 (() => {
     const dlg = document.getElementById('rmPins');
@@ -17,7 +17,7 @@
     const ZOOMS = [1, 1.5, 2, 3, 4];
     const cards = new Map([...document.querySelectorAll('[data-drawing]')].map((c) => [c, JSON.parse(c.dataset.drawing)]));
     let cur = null;      // the drawing open: { card, d, pdf, pg, pages, page, zoom, aspect, media, sel }
-    let pdfjs = null, task = null;
+    let lib = null, task = null;
 
     const el = (tag, cls, text) => {
         const e = document.createElement(tag);
@@ -26,9 +26,18 @@
         return e;
     };
 
+    // a PDF, opened once and fetched only as far as it is looked at
+    const pdf = async (d) => {
+        lib ||= import(dlg.dataset.pdfjs);
+        const pdfjs = await lib;
+        pdfjs.GlobalWorkerOptions.workerSrc = dlg.dataset.worker;
+        d.doc ||= pdfjs.getDocument({ url: d.file, disableAutoFetch: true, disableStream: true }).promise;
+        try { return await d.doc; } catch (e) { d.doc = null; throw e; }   // tried again the next time
+    };
+
     // a thread's messages, drawn as under the progress updates
     const msgs = (list) => list.map((m) => {
-        const box = el('div', `rm-msg ${m.studio ? 'rm-msg--studio' : 'rm-msg--client'}`), body = el('p', 'rm-msg__body', m.body);
+        const box = el('div', `rm-msg${m.mine ? ' rm-msg--mine' : ''}`), body = el('p', 'rm-msg__body', m.body);
         body.dir = 'auto';
         box.append(el('span', 'rm-msg__who', m.who), body);
         return box;
@@ -36,7 +45,7 @@
 
     // under the drawing in the room: each pin's number, and its thread
     function renderCard(card) {
-        const { pins } = cards.get(card), count = q('[data-count]', card);
+        const { pins } = cards.get(card);
         q('.rm-marks', card).replaceChildren(...pins.map((p) => {
             const li = el('li', 'rm-mark'), n = el('button', 'rm-dot', p.n), box = el('div', 'rm-thread');
             n.type = 'button';
@@ -45,7 +54,6 @@
             li.append(n, box);
             return li;
         }));
-        if (count) { count.textContent = pins.length; count.hidden = !pins.length; }
     }
 
     async function open(card, n) {
@@ -60,9 +68,7 @@
         if (!dlg.open) dlg.showModal();
         try {
             if (d.pdf) {
-                pdfjs ||= await import(dlg.dataset.pdfjs);
-                pdfjs.GlobalWorkerOptions.workerSrc = dlg.dataset.worker;
-                me.pdf = await pdfjs.getDocument({ url: d.file }).promise;
+                me.pdf = await pdf(d);
                 me.pages = me.pdf.numPages;
                 me.media = el('canvas');
             } else {
@@ -75,7 +81,7 @@
             }
         } catch {
             // it cannot be drawn here: the file itself, as before
-            const a = el('a', 'pp-act', dlg.dataset.openLabel);
+            const a = el('a', 'rm-btn', dlg.dataset.openLabel);
             a.href = d.file;
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
@@ -220,11 +226,29 @@
         const card = e.target.closest('[data-drawing]');
         if (!card || dlg.contains(e.target)) return;
         const mark = e.target.closest('[data-mark]');
-        if (e.target.closest('[data-pins-open]')) open(card);
-        else if (mark) open(card, +mark.dataset.mark);
+        if (e.target.closest('[data-pins-open]')) {
+            if (e.ctrlKey || e.metaKey) return;   // the file itself, in a tab of its own
+            e.preventDefault();
+            open(card);
+        } else if (mark) open(card, +mark.dataset.mark);
     });
 
     cards.forEach((d, card) => renderCard(card));
+
+    // a PDF's picture is its own first sheet, drawn when it comes into view
+    const inView = new IntersectionObserver((all) => all.filter((e) => e.isIntersecting).forEach(async ({ target }) => {
+        inView.unobserve(target);
+        try {
+            const pg = await (await pdf(cards.get(target.closest('[data-drawing]')))).getPage(1);
+            const base = pg.getViewport({ scale: 1 }), canvas = el('canvas');
+            const vp = pg.getViewport({ scale: 1000 / Math.max(base.width, base.height) });
+            canvas.width = vp.width;
+            canvas.height = vp.height;
+            await pg.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+            target.replaceChildren(canvas);
+        } catch { /* the plain sheet stays */ }
+    }));
+    if (!navigator.connection?.saveData) document.querySelectorAll('[data-pdf]').forEach((a) => inView.observe(a));
 
     // from the admin: #pins-12 opens drawing 12, #pins-12-3 its pin 3
     const m = location.hash.match(/^#pins-(\d+)(?:-(\d+))?$/);

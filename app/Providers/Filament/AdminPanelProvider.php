@@ -136,7 +136,7 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->authMiddleware([RemindOfTasks::class], isPersistent: true)
             // Private files, behind the panel login: an applicant's CV, a client
-            // room's drawings, receipts, change pictures, meeting files and documents, and the database copies on
+            // room's drawings, receipts, change pictures, meeting files, documents and materials, and the database copies on
             // System → Backups.
             ->authenticatedRoutes(function () {
                 Route::get('cv/{application}', ApplicationCvController::class)->name('application-cv');
@@ -148,6 +148,7 @@ class AdminPanelProvider extends PanelProvider
                 Route::get('rooms/changes/{change}', [RoomFileController::class, 'change'])->name('room-change');
                 Route::get('rooms/meetings/{meeting}', [RoomFileController::class, 'meeting'])->name('room-meeting');
                 Route::get('rooms/documents/{document}', [RoomFileController::class, 'document'])->name('room-document');
+                Route::get('rooms/materials/{material}/{file}', [RoomFileController::class, 'material'])->whereIn('file', ['image', 'file'])->name('room-material');
                 Route::get('testimonials/{testimonial}/photo', TestimonialPhotoController::class)->name('testimonial-photo');
                 Route::get('drawings/{drawing}/scan', DrawingScanController::class)->name('drawing-scan');
                 Route::get('projects/{project}/board', [BoardController::class, 'poster'])->name('project-board');

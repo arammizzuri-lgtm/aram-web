@@ -1,5 +1,5 @@
-{{-- The head of a client room's pages (the PIN, the room). $roomTitle: the
-     tab's title. Nothing here invites a search engine or a link preview in:
+{{-- The head of a client room's pages (the door, the room), and of /visit.
+     $roomTitle: the tab's title. Nothing here invites a search engine or a link preview in:
      the room is one client's. --}}
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,3 +15,4 @@
 <link rel="stylesheet" href="{{ asset('project.css') }}?v={{ filemtime(public_path('project.css')) }}">
 <link rel="stylesheet" href="{{ asset('room.css') }}?v={{ filemtime(public_path('room.css')) }}">
 @include('partials.kurdish-font')
+@include('partials.brand-theme')

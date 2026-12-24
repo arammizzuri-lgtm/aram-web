@@ -24,6 +24,7 @@ use App\Http\Controllers\VisitController;
 use App\Http\Middleware\PrivatePage;
 use App\Http\Middleware\SiteLanguage;
 use App\Http\Middleware\TrackPageView;
+use App\Support\RoomVisitor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -95,16 +96,21 @@ Route::prefix('ku')->name('ku.')->group(fn () => $pages('ku'));
 Route::prefix('ar')->name('ar.')->group(fn () => $pages('ar'));
 
 /*
-| A client's private room: a secret link and a PIN (RoomController). In both
-| languages like every page, but never counted in the visitor numbers (its
-| address is the secret) and sent as a PrivatePage.
+| A client's private room: a secret link and a PIN (RoomController), a page
+| for each of its sections. In every language like the rest of the site, but
+| never counted in the visitor numbers (its address is the secret) and sent
+| as a PrivatePage.
 */
 $rooms = function (string $lang) {
     Route::middleware([SiteLanguage::class.':'.$lang, PrivatePage::class])
         ->prefix('room/{token}')->where(['token' => '[A-Za-z0-9]{40}'])
         ->group(function () {
             Route::get('/', [RoomController::class, 'show'])->name('room');
+            Route::get('/{section}', [RoomController::class, 'section'])->whereIn('section', array_keys(RoomVisitor::SECTIONS))->name('room.section');
             Route::post('/pin', [RoomController::class, 'unlock'])->middleware('throttle:30,1')->name('room.unlock');
+            Route::post('/updates', [RoomController::class, 'postUpdate'])->middleware('throttle:20,1')->name('room.update');
+            Route::post('/updates/{update}/remove', [RoomController::class, 'removeUpdate'])->whereNumber('update')
+                ->middleware('throttle:20,1')->name('room.update.remove');
             Route::post('/drawings/{drawing}', [RoomController::class, 'decide'])->whereNumber('drawing')
                 ->middleware('throttle:30,1')->name('room.decide');
             Route::post('/drawings/{drawing}/pins', [RoomController::class, 'pin'])->whereNumber('drawing')
@@ -127,6 +133,8 @@ $rooms = function (string $lang) {
             Route::post('/documents/{document}/read', [RoomController::class, 'readDocument'])->whereNumber('document')
                 ->middleware('throttle:30,1')->name('room.document.read');
             Route::get('/documents/{document}', [RoomController::class, 'documentFile'])->whereNumber('document')->name('room.document.file');
+            Route::get('/materials/{material}/image', [RoomController::class, 'materialImage'])->whereNumber('material')->name('room.material.image');
+            Route::get('/materials/{material}/file', [RoomController::class, 'materialFile'])->whereNumber('material')->name('room.material.file');
         });
 };
 

@@ -13,6 +13,11 @@ use Illuminate\Support\Str;
  *
  * Marked in_journal (and not private), it is also a post of the studio's
  * build journal, at /journal/{slug}.
+ *
+ * Someone let into a client room (RoomMember) can post one too: always
+ * private, under their name, and hidden until the studio's OK if they were
+ * asked to wait for it (is_waiting). seen_at: null while it is news to the
+ * studio.
  */
 class ProjectUpdate extends Model
 {
@@ -21,13 +26,16 @@ class ProjectUpdate extends Model
     /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
     public const TRANSLATE = ['title_en', 'note_en'];
 
-    protected $fillable = ['project_id', 'date', 'title_en', 'title_ku', 'title_ar', 'note_en', 'note_ku', 'note_ar', 'images', 'is_private', 'in_journal', 'slug'];
+    protected $fillable = ['project_id', 'date', 'title_en', 'title_ku', 'title_ar', 'note_en', 'note_ku', 'note_ar', 'images', 'is_private', 'in_journal', 'slug',
+        'room_member_id', 'author_name', 'is_waiting', 'seen_at'];
 
     protected $casts = [
         'date' => 'date',
         'images' => 'array',
         'is_private' => 'boolean',
         'in_journal' => 'boolean',
+        'is_waiting' => 'boolean',
+        'seen_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -70,6 +78,24 @@ class ProjectUpdate extends Model
         return $slug;
     }
 
+    /** Who posted it, when it was someone let into a client room. */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(RoomMember::class, 'room_member_id');
+    }
+
+    /** The studio's OK: the client sees it from now on. */
+    public function approve(): void
+    {
+        $this->update(['is_waiting' => false, 'seen_at' => now()]);
+    }
+
+    /** Posted by such a person, and still news to the studio or waiting for its OK. */
+    public function scopeToHandle($query)
+    {
+        return $query->whereNotNull('room_member_id')->where(fn ($q) => $q->where('is_waiting', true)->orWhereNull('seen_at'));
+    }
+
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
@@ -95,5 +121,16 @@ class ProjectUpdate extends Model
     public function note(string $lang): ?string
     {
         return bi_record($lang, $this->note_en, $this->note_ku, $this->note_ar);
+    }
+
+    /** In a client room, the words in another language beat none: a supervisor writes in one, and it may not be translated yet. */
+    public function anyTitle(?string $lang = null): ?string
+    {
+        return $this->title($lang ?? site_lang()) ?: ($this->title_ku ?: $this->title_ar);
+    }
+
+    public function anyNote(?string $lang = null): ?string
+    {
+        return $this->note($lang ?? site_lang()) ?: ($this->note_ku ?: $this->note_ar);
     }
 }

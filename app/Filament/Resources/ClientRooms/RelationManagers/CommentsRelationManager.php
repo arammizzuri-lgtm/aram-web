@@ -14,109 +14,98 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 /**
  * The conversation in this room, under the project's progress updates and
- * pinned to spots on its drawings: what the client wrote, and the studio's
- * answers — which appear in the room.
+ * pinned to spots on its drawings: what the client and the people in the
+ * room wrote, and the studio's answers, which appear in the room.
  */
 class CommentsRelationManager extends RelationManager
 {
+    use Concerns\InRoom;
+
     protected static string $relationship = 'comments';
 
     protected static ?string $title = 'Conversation';
 
+    protected static string|\BackedEnum|null $icon = Heroicon::OutlinedChatBubbleLeftRight;
+
     protected static ?string $modelLabel = 'message';
+
+    private static function message(string $label): Textarea
+    {
+        return Textarea::make('body')->label($label)->required()->rows(4)->maxLength(2000)->extraInputAttributes(['dir' => 'auto']);
+    }
+
+    /** The studio's answer, in the same place: under the same update, or at the same spot on the drawing. */
+    public static function answer(ClientRoom $room): Action
+    {
+        return Action::make('reply')->label('Answer')->icon(Heroicon::OutlinedChatBubbleLeftRight)
+            ->modalHeading(fn (RoomComment $record) => 'Answer '.$record->author($room))
+            ->modalDescription(fn (RoomComment $record) => 'About '.$record->about().': “'.Str::limit($record->body, 300).'”')
+            ->modalSubmitActionLabel('Send')
+            ->schema(fn () => [self::message('Your answer')])
+            ->action(function (array $data, RoomComment $record) use ($room) {
+                $room->reply($record, $data['body']);
+                // whoever wrote is told: the client, or the person in the room
+                self::sent(Notification::make()->success(), $record->member ?? $room, 'Your answer is in the room')->send();
+            });
+    }
 
     public function table(Table $table): Table
     {
+        $room = $this->room();
+
         return $table
             ->defaultSort('created_at', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with(['projectUpdate', 'drawing.comments']))
+            // reorder: the relation is oldest first, as the client reads it
+            ->modifyQueryUsing(fn ($query) => $query->reorder()->with(['projectUpdate', 'drawing.comments', 'member']))
             ->columns([
-                // a pin opens the drawing in the room's preview, at that pin
-                TextColumn::make('under')->label('About')->wrap()
-                    ->state(fn (RoomComment $r) => $r->drawing ? self::pinLabel($r) : self::updateLabel($r->projectUpdate))
-                    ->url(fn (RoomComment $r) => $r->drawing ? $this->room()->url().'#pins-'.$r->room_drawing_id.'-'.self::pinNumber($r) : null, shouldOpenInNewTab: true)
-                    ->color(fn (RoomComment $r) => $r->drawing ? 'primary' : null),
-                TextColumn::make('from_studio')->label('From')->badge()
-                    ->formatStateUsing(fn (bool $state) => $state ? 'Studio' : $this->room()->client_name)
-                    ->color(fn (bool $state) => $state ? 'gray' : 'primary'),
                 TextColumn::make('body')->label('Message')->wrap()->extraAttributes(['dir' => 'auto']),
+                TextColumn::make('from')->badge()
+                    ->state(fn (RoomComment $r) => $r->author($room))
+                    ->color(fn (RoomComment $r) => $r->from_studio ? 'gray' : 'primary')
+                    ->description(fn (RoomComment $r) => ! $r->from_studio && ! $r->seen_at ? 'New' : null),
+                // opens the room's preview there: at the pin on the drawing, or at the update
+                TextColumn::make('about')->wrap()->extraAttributes(['dir' => 'auto'])
+                    ->state(fn (RoomComment $r) => $r->drawing
+                        ? 'Pin '.self::pinNumber($r).' on “'.$r->drawing->title.'”'.($r->page > 1 ? ', page '.$r->page : '')
+                        : $r->about())
+                    ->url(fn (RoomComment $r) => $room->url(path: $r->drawing
+                        ? '/drawings#pins-'.$r->room_drawing_id.'-'.self::pinNumber($r)
+                        : '/progress#update-'.$r->project_update_id), shouldOpenInNewTab: true),
                 TextColumn::make('created_at')->label('When')->since()
                     ->tooltip(fn (RoomComment $r) => $r->created_at->timezone('Asia/Baghdad')->format('j M Y, H:i').' (Erbil)'),
             ])
             ->headerActions([
-                Action::make('write')->label('Write to the client')
+                Action::make('write')->label('Write under an update')
                     ->icon(Heroicon::OutlinedPencilSquare)
+                    ->modalSubmitActionLabel('Send')
                     ->schema([
-                        Select::make('project_update_id')->label('Under the update')->required()->native(false)
-                            ->options(fn () => $this->room()->updates()
-                                ->mapWithKeys(fn (ProjectUpdate $u) => [$u->id => self::updateLabel($u)])->all()),
-                        Textarea::make('body')->label('Message')->required()->rows(4)->maxLength(2000)
-                            ->extraInputAttributes(['dir' => 'auto']),
+                        Select::make('project_update_id')->label('Under')->required()->native(false)
+                            ->options(fn () => $room->updates()->mapWithKeys(fn (ProjectUpdate $u) => [
+                                $u->id => $u->date->format('j M Y').(($t = $u->anyTitle('en') ?: Str::limit((string) $u->anyNote('en'), 50)) ? ', '.$t : ''),
+                            ])->all()),
+                        self::message('Message'),
                     ])
-                    ->action(fn (array $data) => $this->post(['project_update_id' => (int) $data['project_update_id']], $data['body'])),
+                    ->action(function (array $data) use ($room) {
+                        $update = $room->project->updates()->whereKey($data['project_update_id'])->firstOrFail();
+                        $room->comments()->create(['project_update_id' => $update->id, 'from_studio' => true, 'body' => trim($data['body']), 'seen_at' => now()]);
+                        self::sent(Notification::make()->success(), $room, 'Your message is in the room')->send();
+                    }),
             ])
             ->recordActions([
-                Action::make('reply')->label('Answer')
-                    ->icon(Heroicon::OutlinedChatBubbleLeftRight)
-                    ->visible(fn (RoomComment $r) => ! $r->from_studio)
-                    ->modalDescription(fn (RoomComment $r) => '“'.\Illuminate\Support\Str::limit($r->body, 200).'”')
-                    ->schema([
-                        Textarea::make('body')->label('Your answer')->required()->rows(4)->maxLength(2000)
-                            ->extraInputAttributes(['dir' => 'auto']),
-                    ])
-                    ->action(fn (array $data, RoomComment $record) => $this->post($record->place(), $data['body'])),
-                DeleteAction::make(),
+                self::answer($room)->visible(fn (RoomComment $record) => ! $record->from_studio),
+                DeleteAction::make()->iconButton(),
             ])
             ->emptyStateHeading('No conversation yet')
-            ->emptyStateDescription('The client can comment under any progress update in their room, or pin a comment to a spot on a drawing; you answer here, and they see it there.');
-    }
-
-    private function room(): ClientRoom
-    {
-        /** @var ClientRoom */
-        return $this->getOwnerRecord();
-    }
-
-    /**
-     * The studio's words: under an update of this room's project, or at the
-     * spot on a drawing the client pinned (an answer's place is its comment's).
-     */
-    private function post(array $place, string $body): void
-    {
-        if (isset($place['project_update_id'])) {
-            abort_unless($this->room()->project->updates()->whereKey($place['project_update_id'])->exists(), 404);
-        }
-
-        $this->room()->comments()->create($place + [
-            'from_studio' => true,
-            'body' => trim($body),
-            'seen_at' => now(),
-        ]);
-        Notification::make()->success()->title('Posted in the room')
-            ->body('Use WhatsApp → "Tell them there is something new" to let them know.')->send();
+            ->emptyStateDescription('The client and the people in the room can comment under any progress update, or pin a comment to a spot on a drawing. You answer here, and they see it there.');
     }
 
     /** Its number on the drawing, as the room shows it. */
     private static function pinNumber(RoomComment $r): int
     {
         return (int) $r->drawing->pins()->search(fn ($thread) => $thread->contains('id', $r->id));
-    }
-
-    private static function pinLabel(RoomComment $r): string
-    {
-        return 'Pin '.self::pinNumber($r).' on “'.$r->drawing->title.'”'.($r->page > 1 ? ', page '.$r->page : '');
-    }
-
-    private static function updateLabel(?ProjectUpdate $u): string
-    {
-        if (! $u) {
-            return '—';
-        }
-
-        return $u->date->format('j M Y').(filled($u->title_en ?: $u->title_ku) ? ' — '.($u->title_en ?: $u->title_ku) : '')
-            .($u->is_private ? ' (private)' : '');
     }
 }

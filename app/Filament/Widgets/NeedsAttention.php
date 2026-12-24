@@ -34,7 +34,7 @@ class NeedsAttention extends Widget
         $items = [
             [ContactMessageResource::getNavigationBadge(), 'New enquiries', ContactMessageResource::getUrl()],
             [JobApplicationResource::getNavigationBadge(), 'Job applications to read', JobApplicationResource::getUrl()],
-            [ClientRoomResource::getNavigationBadge(), 'Client rooms with something new', ClientRoomResource::getUrl()],
+            [ClientRoomResource::getNavigationBadge(), 'Client rooms with something for you', ClientRoomResource::getUrl('index', ['tab' => 'you'])],
             [TestimonialResource::getNavigationBadge(), 'Client quotes to approve', TestimonialResource::getUrl()],
             [PartnerResource::getNavigationBadge(), 'Partner applications', PartnerResource::getUrl()],
             // content health: each opens the projects list showing just those

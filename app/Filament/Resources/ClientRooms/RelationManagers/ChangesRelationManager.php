@@ -8,15 +8,15 @@ use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
@@ -27,30 +27,19 @@ use Illuminate\Support\Str;
  */
 class ChangesRelationManager extends RelationManager
 {
+    use Concerns\InRoom;
+
     protected static string $relationship = 'changes';
 
     protected static ?string $title = 'Changes';
 
+    protected static string|\BackedEnum|null $icon = Heroicon::OutlinedPencil;
+
     protected static ?string $modelLabel = 'change';
 
-    /** Changes the client asked for that still need a price. */
-    public static function getBadge(Model $ownerRecord, string $pageClass): ?string
+    public static function fields(ClientRoom $room): array
     {
-        $n = $ownerRecord->changes()->where('status', RoomChange::ASKED)->count();
-
-        return $n ? (string) $n : null;
-    }
-
-    public static function getBadgeColor(Model $ownerRecord, string $pageClass): ?string
-    {
-        return 'danger';
-    }
-
-    public function form(Schema $schema): Schema
-    {
-        $usd = $this->getOwnerRecord()->currency !== 'IQD';
-
-        return $schema->components([
+        return [
             TextInput::make('title')->label('The change')->required()->maxLength(160)
                 ->placeholder('A wider kitchen window')
                 ->extraInputAttributes(['dir' => 'auto'])->columnSpanFull(),
@@ -58,64 +47,87 @@ class ChangesRelationManager extends RelationManager
                 ->label(fn (?RoomChange $record) => $record?->asked_by_client ? 'What they asked' : 'What it involves (optional)')
                 ->disabled(fn (?RoomChange $record) => (bool) $record?->asked_by_client)
                 ->extraInputAttributes(['dir' => 'auto']),
-            TextInput::make('price')->numeric()->minValue(0)->required()
-                ->prefix($usd ? '$' : null)->suffix($usd ? null : 'IQD')
-                ->helperText('0 if it costs nothing extra. Accepted, it becomes a payment stage of its own.'),
-            TextInput::make('extra_days')->label('Days it adds')->integer()->minValue(0)->maxValue(3650)->placeholder('0'),
+            Grid::make(['default' => 1, 'sm' => 2])->columnSpanFull()->schema([
+                self::amount('price', $room)
+                    ->helperText('0 if it costs nothing extra. Accepted, it becomes a payment stage of its own.'),
+                TextInput::make('extra_days')->label('Days it adds')->integer()->minValue(0)->maxValue(3650)->placeholder('0')
+                    ->helperText('Accepted, the timeline moves by as many.'),
+            ]),
             Textarea::make('note')->label('A note for the client (optional)')->rows(2)
                 ->extraInputAttributes(['dir' => 'auto'])->columnSpanFull(),
-            FileUpload::make('file_path')->label('A picture or drawing of it (optional) — PDF or image, up to 30 MB')
-                ->disk(RoomChange::DISK)->directory('rooms/changes')->visibility('private')
-                ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
-                ->maxSize(30720)->storeFileNamesIn('file_name')
-                ->columnSpanFull(),
-        ]);
+            self::file('changes', 'A picture or drawing of it (optional)'),
+        ];
+    }
+
+    /** Whatever the studio saves is priced, and read: it waits for the client. */
+    private static function priced(array $data): array
+    {
+        return ['status' => RoomChange::PRICED, 'seen_at' => now()] + $data;
+    }
+
+    public static function add(ClientRoom $room): CreateAction
+    {
+        return CreateAction::make()->label('Offer a change')->icon(Heroicon::OutlinedPencil)
+            ->modalHeading('Offer a change')->modalSubmitActionLabel('Send')->createAnother(false)
+            ->model(RoomChange::class)->relationship(fn () => $room->changes())
+            ->schema(fn () => self::fields($room))
+            ->mutateDataUsing(self::priced(...))
+            ->successNotification(fn (Notification $notification, RoomChange $record) => self::sent($notification, $room, 'The change is in the room, for them to answer', $record->title));
+    }
+
+    /** To edit it, or to answer one the client asked for with its price. */
+    public static function edit(ClientRoom $room): EditAction
+    {
+        return EditAction::make()
+            ->label(fn (RoomChange $record) => $record->status === RoomChange::ASKED ? 'Give a price' : 'Edit')
+            ->icon(fn (RoomChange $record) => $record->status === RoomChange::ASKED ? Heroicon::OutlinedBanknotes : Heroicon::OutlinedPencilSquare)
+            ->modalHeading(fn (RoomChange $record) => $record->title)
+            ->modalSubmitActionLabel('Send')
+            ->visible(fn (RoomChange $record) => in_array($record->status, [RoomChange::ASKED, RoomChange::PRICED], true))
+            ->schema(fn () => self::fields($room))
+            ->mutateDataUsing(self::priced(...))
+            ->successNotification(fn (Notification $notification, RoomChange $record) => self::sent($notification, $room, 'Sent: it waits for their answer', $record->title));
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema->components(self::fields($this->room()));
     }
 
     public function table(Table $table): Table
     {
-        /** @var ClientRoom $room */
-        $room = $this->getOwnerRecord();
-        // whatever the studio saves is priced, and read: it waits for the client
-        $priced = fn (array $data) => ['status' => RoomChange::PRICED, 'seen_at' => now()] + $data;
+        $room = $this->room();
 
         return $table
             ->recordTitleAttribute('title')
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('title')->label('Change')->wrap()
-                    ->description(fn (RoomChange $r) => $r->details ? Str::limit($r->details, 160) : null)
+                    ->description(fn (RoomChange $r) => collect([
+                        $r->asked_by_client ? 'Asked by '.$room->client_name.'.' : null,
+                        $r->details ? Str::limit($r->details, 160) : null,
+                    ])->filter()->join(' ') ?: null)
                     ->extraAttributes(['dir' => 'auto']),
-                TextColumn::make('asked_by_client')->label('From')->badge()
-                    ->formatStateUsing(fn (bool $state) => $state ? 'The client' : 'The studio')
-                    ->color(fn (bool $state) => $state ? 'info' : 'gray'),
                 TextColumn::make('price')->placeholder('—')
                     ->formatStateUsing(fn ($state) => $room->money($state, 'en'))
                     ->description(fn (RoomChange $r) => $r->extra_days ? '+'.$r->extra_days.' days' : null),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn (string $state) => RoomChange::statuses()[$state] ?? $state)
                     ->color(fn (string $state) => [RoomChange::ASKED => 'danger', RoomChange::ACCEPTED => 'success', RoomChange::DECLINED => 'gray'][$state] ?? 'warning')
-                    ->description(fn (RoomChange $r) => $r->decided_at
-                        ? $r->decided_at->timezone('Asia/Baghdad')->format('j M Y, H:i').' (Erbil)' : null),
+                    ->description(fn (RoomChange $r) => $r->decided_at?->timezone('Asia/Baghdad')->format('j M Y, H:i')),
                 TextColumn::make('decline_note')->label('Why they declined')->wrap()->placeholder('—')
                     ->extraAttributes(['dir' => 'auto']),
             ])
-            ->headerActions([
-                CreateAction::make()->label('Offer a change')->mutateDataUsing($priced),
-            ])
+            ->headerActions([self::add($room)])
             ->recordActions([
+                self::edit($room),
                 Action::make('openFile')->label('Open')
                     ->icon(Heroicon::OutlinedEye)->color('gray')
-                    ->visible(fn (RoomChange $r) => filled($r->file_path))
-                    ->url(fn (RoomChange $r) => route('filament.studio-aks-panel.room-change', $r), shouldOpenInNewTab: true),
-                EditAction::make()
-                    ->label(fn (RoomChange $r) => $r->status === RoomChange::ASKED ? 'Give it a price' : 'Edit')
-                    ->icon(fn (RoomChange $r) => $r->status === RoomChange::ASKED ? Heroicon::OutlinedCurrencyDollar : Heroicon::OutlinedPencilSquare)
-                    ->visible(fn (RoomChange $r) => in_array($r->status, [RoomChange::ASKED, RoomChange::PRICED], true))
-                    ->mutateDataUsing($priced),
-                DeleteAction::make(),
+                    ->visible(fn (RoomChange $record) => filled($record->file_path))
+                    ->url(fn (RoomChange $record) => route('filament.studio-aks-panel.room-change', $record), shouldOpenInNewTab: true),
+                DeleteAction::make()->iconButton(),
             ])
             ->emptyStateHeading('No changes yet')
-            ->emptyStateDescription('Offer one with its price and the days it adds — or price one the client asks for in their room. They accept it (it becomes a payment stage of its own) or decline it, saying why. You are e-mailed either way.');
+            ->emptyStateDescription('Offer one with its price and the days it adds, or price one the client asks for in the room. They accept it (it becomes a payment stage of its own) or decline it, saying why. You get an e-mail either way.');
     }
 }

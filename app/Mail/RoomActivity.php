@@ -4,23 +4,24 @@ namespace App\Mail;
 
 use App\Filament\Resources\ClientRooms\ClientRoomResource;
 use App\Models\ClientRoom;
+use App\Models\ProjectUpdate;
 use App\Models\RoomChange;
 use App\Models\RoomChoice;
 use App\Models\RoomComment;
 use App\Models\RoomDocument;
 use App\Models\RoomDrawing;
 use App\Models\RoomMeeting;
+use App\Models\RoomMember;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
 /**
- * Tells the studio what a client just did in their room: approved a drawing,
- * sent one back with what to change, pinned a comment on one, commented on a
- * progress update, asked for, accepted or declined a change with a price, or
- * chose a finish, answered a meeting's notes, added a document or read one
- * (and a document of theirs is expiring) —
- * with their words, a WhatsApp button to answer, and the room in the admin.
+ * Tells the studio what just happened in a client's room: a drawing approved
+ * or sent back, a comment, a change asked for, accepted or declined, a finish
+ * chosen, a meeting's notes answered, a document added or read (or expiring),
+ * an update posted by someone let in ($member) — with their words and photos,
+ * a WhatsApp button to answer them, and the room in the admin.
  */
 class RoomActivity extends Mailable
 {
@@ -29,6 +30,9 @@ class RoomActivity extends Mailable
         public string $headline,
         public ?string $words = null,
         public string $tone = 'neutral',
+        public ?RoomMember $member = null,
+        /** @var list<string> */
+        public array $photos = [],
     ) {}
 
     public static function decided(ClientRoom $room, RoomDrawing $drawing): self
@@ -40,13 +44,14 @@ class RoomActivity extends Mailable
 
     public static function commented(ClientRoom $room, RoomComment $comment): self
     {
-        if ($drawing = $comment->drawing) {
-            return new self($room, $room->client_name.' pinned a comment on “'.$drawing->title.'”', $comment->body);
-        }
-        $update = $comment->projectUpdate;
-        $about = $update ? ($update->title_en ?: $update->title_ku ?: 'the update of '.$update->date->format('j M Y')) : 'an update';
+        return new self($room, $comment->author($room).($comment->room_drawing_id ? ' pinned a comment on ' : ' commented on ').$comment->about(),
+            $comment->body, member: $comment->member);
+    }
 
-        return new self($room, $room->client_name.' commented on “'.$about.'”', $comment->body);
+    public static function posted(ClientRoom $room, ProjectUpdate $update): self
+    {
+        return new self($room, $update->author_name.' posted an update'.($update->is_waiting ? ': it waits for your OK' : ''), $update->anyNote(),
+            $update->is_waiting ? 'warn' : 'neutral', $update->member, array_slice($update->imageUrls('thumb'), 0, 3));
     }
 
     public static function changed(ClientRoom $room, RoomChange $change): self
@@ -107,7 +112,8 @@ class RoomActivity extends Mailable
             view: 'mail.room-activity',
             with: [
                 'adminUrl' => ClientRoomResource::getUrl('edit', ['record' => $this->room]),
-                'whatsapp' => $this->room->whatsappUrl(),
+                'whatsapp' => ($this->member ?? $this->room)->whatsappUrl(),
+                'who' => ($this->member ?? $this->room)->name,
             ],
         );
     }

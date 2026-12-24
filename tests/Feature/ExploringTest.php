@@ -127,13 +127,13 @@ class ExploringTest extends TestCase
         $this->get('/room/'.$room->token)->assertOk()
             ->assertDontSee('id="siteIndex"', false)
             ->assertDontSee('data-index-open', false)
-            ->assertSee('pp-arrow--back', false);
+            ->assertSee('<a class="rm-logo" href="'.url('/').'">', false);
         $in = $this->post('/room/'.$room->token.'/pin', ['pin' => $room->pin])->assertRedirect();
         $this->withCookie($room->accessCookie(), $in->getCookie($room->accessCookie())->getValue())
             ->get('/room/'.$room->token)->assertOk()
             ->assertSee('Shilan')
             ->assertDontSee('id="siteIndex"', false)
-            ->assertSee('pp-arrow--back', false);
+            ->assertSee('href="'.url('/').'">Studio website</a>', false);
     }
 
     /* ---- 2. A page not found leads somewhere ------------------------------ */

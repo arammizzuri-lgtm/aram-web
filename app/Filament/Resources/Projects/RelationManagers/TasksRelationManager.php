@@ -10,6 +10,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -21,6 +22,8 @@ class TasksRelationManager extends RelationManager
     protected static string $relationship = 'tasks';
 
     protected static ?string $title = 'Tasks';
+
+    protected static string|\BackedEnum|null $icon = Heroicon::OutlinedClipboardDocumentCheck;
 
     public static function getBadge(Model $ownerRecord, string $pageClass): ?string
     {
@@ -35,6 +38,7 @@ class TasksRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->defaultSort('due_at')
             ->columns([
                 TextColumn::make('title')->wrap(),

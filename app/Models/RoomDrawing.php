@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\RoomVisitor;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
@@ -12,7 +14,8 @@ use Illuminate\Support\Facades\Storage;
  * A drawing sent to a client in their room — a PDF or an image, kept on the
  * private disk — and what they decided: approved, or changes asked for (with
  * what to change). The decision is the record: when, and from which address.
- * Their comments can also be pinned to spots on it (RoomComment).
+ * Their comments can also be pinned to spots on it (RoomComment). Sent back
+ * and corrected, it goes out as a new drawing in its place (replaces_id).
  */
 class RoomDrawing extends Model
 {
@@ -27,7 +30,7 @@ class RoomDrawing extends Model
 
     protected $fillable = [
         'client_room_id', 'title', 'note', 'file_path', 'file_name',
-        'status', 'decision_note', 'decided_at', 'decided_ip', 'seen_at',
+        'status', 'decision_note', 'decided_at', 'decided_ip', 'seen_at', 'replaces_id',
     ];
 
     protected $attributes = [
@@ -56,6 +59,24 @@ class RoomDrawing extends Model
         return $this->belongsTo(ClientRoom::class, 'client_room_id');
     }
 
+    /** The version it corrects. */
+    public function replaces(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'replaces_id');
+    }
+
+    /** The version that took its place, if one did. */
+    public function replacement(): HasOne
+    {
+        // not latestOfMany(): its join loses track of a table that points to itself (whereDoesntHave, withExists)
+        return $this->hasOne(self::class, 'replaces_id');
+    }
+
+    public function isLatest(): bool
+    {
+        return ! $this->replacement()->exists();
+    }
+
     /** The comments pinned to it, oldest first. */
     public function comments(): HasMany
     {
@@ -74,14 +95,14 @@ class RoomDrawing extends Model
             ->mapWithKeys(fn (Collection $thread, int $i) => [$i + 1 => $thread->values()]);
     }
 
-    /** The pins as the room's drawing viewer reads them (room-pins.js). */
-    public function pinData(string $lang): array
+    /** The pins as the room's drawing viewer reads them (room-pins.js), for whoever is looking. */
+    public function pinData(RoomVisitor $v): array
     {
         return $this->pins()->map(fn (Collection $t, int $n) => [
             'n' => $n, 'page' => $t[0]->page, 'x' => (float) $t[0]->x, 'y' => (float) $t[0]->y,
             'msgs' => $t->map(fn (RoomComment $c) => [
-                'studio' => $c->from_studio,
-                'who' => ($c->from_studio ? bival('room_studio') : bival('room_you')).' · '.site_date($c->created_at, $lang),
+                'mine' => $c->isBy($v),
+                'who' => $c->who($v).(site_rtl(site_lang()) ? '، ' : ', ').site_date($c->created_at, site_lang()),
                 'body' => $c->body,
             ])->all(),
         ])->values()->all();

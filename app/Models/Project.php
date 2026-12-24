@@ -264,6 +264,12 @@ class Project extends Model
         return $this->updates()->where('is_private', false);
     }
 
+    /** What it was built and finished with: the paint, the wood, the sockets, their codes (shown in its client rooms; not `materials`, the words on its public page). */
+    public function materialsUsed(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProjectMaterial::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     /** Its clients' private rooms. */
     public function rooms(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -468,6 +474,16 @@ class Project extends Model
 
             if ($targets !== []) {
                 ProjectImage::derivatives($disk->path($img), $targets);
+            }
+        }
+    }
+
+    /** The uploads themselves and every copy made of them, off the disk. */
+    public static function deleteImages(iterable $imgs): void
+    {
+        foreach ($imgs as $img) {
+            if (self::isUpload($img)) {
+                Storage::disk('public')->delete(array_filter([$img, ...array_map(fn ($size) => self::variantRel($img, $size), array_keys(ProjectImage::SIZES))]));
             }
         }
     }

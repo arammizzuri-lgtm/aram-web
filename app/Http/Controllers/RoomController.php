@@ -4,12 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Mail\RoomActivity;
 use App\Models\ClientRoom;
+use App\Models\Project;
+use App\Models\ProjectMaterial;
 use App\Models\RoomChange;
 use App\Models\RoomChoice;
 use App\Models\RoomChoiceOption;
 use App\Models\RoomDocument;
 use App\Models\RoomDrawing;
 use App\Models\RoomMeeting;
+use App\Models\RoomMember;
+use App\Support\AutoTasks;
+use App\Support\RoomVisitor;
 use App\Support\StudioMail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,22 +23,26 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 use function Illuminate\Support\defer;
 
 /**
- * A client's private room — /room/{token}, and /ku/room/{token}.
+ * A client's private room — /room/{token}, with a page for each section at
+ * /room/{token}/{section}, in the three languages.
  *
  * Two locks: the link, whose 40-character token cannot be guessed, and a
  * 4-digit PIN the studio gives separately, so a forwarded link alone shows
  * nothing. A phone that has entered the PIN is remembered for 90 days by an
  * encrypted cookie tied to the link and the PIN (a new one of either locks
- * every phone out). Wrong PINs are limited per room, not per address.
+ * every phone out). Wrong PINs are limited per link, not per address.
  *
- * A signed-in studio account sees the room as its client does without the
- * PIN — to check it before sending the link — but read-only: approving and
- * commenting are the client's.
+ * The people the studio lets in besides the client (RoomMember) have a link
+ * and PIN of their own to the same room: what each visitor sees and may do
+ * there is App\Support\RoomVisitor's to say. A signed-in studio account sees
+ * any link as its person does without the PIN — to check it before sending
+ * it — but read-only.
  *
  * Every response is private: never cached, never indexed, and sent with no
  * referrer, so the link cannot leak into another site's logs (PrivatePage).
@@ -43,47 +52,55 @@ class RoomController extends Controller
     /** A document the client adds: a PDF or a photo. */
     public const MAX_DOCUMENT_KB = 20480;
 
+    /** Photos to one progress update. */
+    public const MAX_PHOTOS = 12;
+
+    /** The room's home page: what waits for them, where the project is, the latest from the site. */
     public function show(Request $request, string $token): Response
     {
-        $room = $this->room($token);
-        $unlocked = $room->is_open && $this->unlocked($request, $room);
-        $preview = ! $unlocked && $this->preview();
-
-        if (! $unlocked && ! $preview) {
-            return response()->view('room-pin', [
-                'room' => $room,
-                'error' => session('pin_error'),
-            ]);
+        $v = $this->visitor($request, $token);
+        if (! $v) {
+            return $this->door($token);
         }
 
-        if ($unlocked) {
-            ClientRoom::query()->whereKey($room->id)->toBase()->update(['last_seen_at' => now()]);
+        $who = $v->member ?? $v->room;
+        $first = $who->last_seen_at === null;
+        $this->seen($v);
+
+        return $this->page('home', $v, ['first' => $first]);
+    }
+
+    public function section(Request $request, string $token, string $section): Response
+    {
+        $v = $this->visitor($request, $token);
+        if (! $v) {
+            return $this->door($token, $section);
         }
+        // kept out of the room, or not for this person: home, not an error
+        if (! $v->sees($section)) {
+            return redirect()->to($v->path());
+        }
+        $this->seen($v);
 
-        $room->load(['payments', 'drawings.comments', 'comments', 'changes', 'choices.options.partner', 'meetings', 'stages', 'documents']);
-
-        return response()->view('room', [
-            'room' => $room,
-            'project' => $room->project,
-            'updates' => $room->updates(),
-            'comments' => $room->comments->groupBy('project_update_id'),
-            'preview' => $preview,
-        ]);
+        return $this->page($section, $v);
     }
 
     public function unlock(Request $request, string $token): RedirectResponse
     {
-        $room = $this->room($token);
-        $back = redirect()->to($this->address($room));
-        if (! $room->is_open) {
+        [$room, $member] = $this->find($token);
+        $who = $member ?? $room;
+        // back to the page they were opening
+        $to = in_array($request->input('to'), array_keys(RoomVisitor::SECTIONS), true) ? '/'.$request->input('to') : '';
+        $back = redirect()->to($who->url(site_lang(), $to));
+        if (! $this->open($room, $member)) {
             return $back;
         }
 
-        $limit = 'room-pin:'.$room->id;
+        $limit = 'room-pin:'.$who->accessCookie();
         if (RateLimiter::tooManyAttempts($limit, ClientRoom::PIN_TRIES)) {
             return $back->with('pin_error', 'room_pin_locked');
         }
-        if (! $room->pinMatches((string) $request->input('pin'))) {
+        if (! $who->pinMatches((string) $request->input('pin'))) {
             RateLimiter::hit($limit, 15 * 60);
 
             return $back->with('pin_error', 'room_pin_wrong');
@@ -91,22 +108,71 @@ class RoomController extends Controller
 
         RateLimiter::clear($limit);
 
-        return $back->withCookie(cookie($room->accessCookie(), $room->accessKey(), ClientRoom::REMEMBER_DAYS * 24 * 60));
+        // SameSite: never sent with a form on another site, so the room's own forms need no token (bootstrap/app.php)
+        return $back->withCookie(cookie($who->accessCookie(), $who->accessKey(), ClientRoom::REMEMBER_DAYS * 24 * 60, sameSite: 'lax'));
+    }
+
+    /** Someone the studio let in posts what was done on site: photos, a few words, or both. */
+    public function postUpdate(Request $request, string $token): RedirectResponse|JsonResponse
+    {
+        $v = $this->visitor($request, $token);
+        abort_unless($v?->posts(), 403);
+        // two boxes for the photos (the camera, the gallery): the one left empty comes as null
+        $photos = array_filter((array) $request->file('photos'));
+        $data = $this->check($request, $v, 'progress', 'post', [
+            'note' => [$photos ? 'nullable' : 'required', 'string', 'max:2000'],
+            'photos' => ['nullable', 'array', 'max:'.self::MAX_PHOTOS],
+            'photos.*' => ['nullable', 'file', 'max:'.self::MAX_DOCUMENT_KB, 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp'],
+        ]);
+
+        // always private: the public site shows only what the studio publishes itself
+        $update = $v->room->project->updates()->createQuietly([
+            'date' => now('Asia/Baghdad')->toDateString(),
+            'note_'.site_lang() => filled($data['note'] ?? null) ? trim($data['note']) : null,
+            'images' => array_map(fn ($photo) => $photo->store('projects/updates', 'public'), array_values($photos)),
+            'is_private' => true,
+            'room_member_id' => $v->member->id,
+            'author_name' => $v->member->name,
+            'is_waiting' => $v->member->needs_ok,
+        ]);
+        // the light copies after the reply: a dozen photos take longer than a phone on site should wait
+        defer(function () use ($update) {
+            set_time_limit(0);   // MAX_PHOTOS bounds it
+            Project::buildVariants($update->images);
+        });
+        $this->tellStudio(RoomActivity::posted($v->room, $update));
+
+        $back = $this->back($v, 'progress', 'update-'.$update->id, $update->is_waiting ? 'room_post_waits' : 'room_post_sent');
+
+        // room.js sends it with a progress count, then goes there itself
+        return $request->expectsJson() ? response()->json(['to' => $back->getTargetUrl()]) : $back;
+    }
+
+    /** Taken back by whoever posted it, within a day. */
+    public function removeUpdate(Request $request, string $token, int $update): RedirectResponse
+    {
+        $v = $this->visitor($request, $token);
+        $u = $v?->room->project->updates()->whereKey($update)->first();
+        abort_unless($u && $v->removes($u), 403);
+        Project::deleteImages((array) $u->images);
+        $u->delete();
+
+        return $this->back($v, 'progress', '', 'room_post_removed');
     }
 
     /** The client approves a drawing, or sends it back with what to change. */
     public function decide(Request $request, string $token, int $drawing): RedirectResponse
     {
-        $room = $this->clientRoom($request, $token);
-        $d = $room->drawings()->whereKey($drawing)->firstOrFail();
+        $v = $this->client($request, $token, 'drawings');
+        $d = $v->room->drawings()->whereKey($drawing)->firstOrFail();
 
-        $data = $request->validate([
+        $data = $this->check($request, $v, 'drawings', 'drawing-'.$d->id, [
             'decision' => ['required', Rule::in([RoomDrawing::APPROVED, RoomDrawing::CHANGES])],
             'note' => ['nullable', 'required_if:decision,'.RoomDrawing::CHANGES, 'string', 'max:2000'],
         ]);
 
-        // a decision stands as given: a revision goes out as a new drawing
-        if ($d->isPending()) {
+        // a decision stands as given: a revision goes out as a new drawing, and this one then waits for nothing
+        if ($d->isPending() && $d->isLatest()) {
             $d->update([
                 'status' => $data['decision'],
                 'decision_note' => filled($data['note'] ?? null) ? trim($data['note']) : null,
@@ -114,23 +180,25 @@ class RoomController extends Controller
                 'decided_ip' => $request->ip(),
                 'seen_at' => null,
             ]);
-            $this->tellStudio(RoomActivity::decided($room, $d));
+            $this->tellStudio(RoomActivity::decided($v->room, $d));
         }
 
-        return redirect()->to($this->address($room).'#drawing-'.$d->id)->with('room_flash', 'room_decided');
+        return $this->back($v, 'drawings', 'drawing-'.$d->id, 'room_decided');
     }
 
     /** A comment or question under one of the project's progress updates. */
     public function comment(Request $request, string $token, int $update): RedirectResponse
     {
-        $room = $this->clientRoom($request, $token);
-        $u = $room->project->updates()->whereKey($update)->firstOrFail();
-        $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
+        $v = $this->visitor($request, $token);
+        abort_unless($v?->comments() && $v->sees('progress'), 403);
+        $u = $v->room->project->updates()->whereKey($update)->firstOrFail();
+        abort_unless($v->seesUpdate($u), 404);
+        $data = $this->check($request, $v, 'progress', 'update-'.$u->id, ['body' => ['required', 'string', 'max:2000']]);
 
-        $comment = $room->comments()->create(['project_update_id' => $u->id, 'body' => trim($data['body'])]);
-        $this->tellStudio(RoomActivity::commented($room, $comment->setRelation('projectUpdate', $u)));
+        $comment = $v->room->comments()->create(['project_update_id' => $u->id, 'body' => trim($data['body'])] + $this->by($v));
+        $this->tellStudio(RoomActivity::commented($v->room, $comment->setRelation('projectUpdate', $u)));
 
-        return redirect()->to($this->address($room).'#update-'.$u->id)->with('room_flash', 'room_comment_sent');
+        return $this->back($v, 'progress', 'update-'.$u->id, 'room_comment_sent');
     }
 
     /**
@@ -139,8 +207,9 @@ class RoomController extends Controller
      */
     public function pin(Request $request, string $token, int $drawing): JsonResponse
     {
-        $room = $this->clientRoom($request, $token);
-        $d = $room->drawings()->whereKey($drawing)->firstOrFail();
+        $v = $this->visitor($request, $token);
+        abort_unless($v?->comments() && $v->sees('drawings'), 403);
+        $d = $v->room->drawings()->whereKey($drawing)->firstOrFail();
         $data = $request->validate([
             'page' => ['required', 'integer', 'between:1,9999'],
             'x' => ['required', 'numeric', 'between:0,1'],
@@ -148,16 +217,16 @@ class RoomController extends Controller
             'body' => ['required', 'string', 'max:2000'],
         ]);
 
-        $comment = $room->comments()->create([
+        $comment = $v->room->comments()->create([
             'room_drawing_id' => $d->id, 'page' => (int) $data['page'],
             'x' => round((float) $data['x'], 5), 'y' => round((float) $data['y'], 5), 'body' => trim($data['body']),
-        ]);
-        $this->tellStudio(RoomActivity::commented($room, $comment->setRelation('drawing', $d)));
+        ] + $this->by($v));
+        $this->tellStudio(RoomActivity::commented($v->room, $comment->setRelation('drawing', $d)));
 
         $pins = $d->load('comments')->pins();
 
         return response()->json([
-            'pins' => $d->pinData(site_lang()),
+            'pins' => $d->pinData($v),
             'n' => $pins->search(fn ($thread) => $thread->contains('id', $comment->id)),
         ]);
     }
@@ -165,21 +234,21 @@ class RoomController extends Controller
     /** The client asks for a change; the studio answers with its price and the days it adds. */
     public function askChange(Request $request, string $token): RedirectResponse
     {
-        $room = $this->clientRoom($request, $token);
-        $data = $request->validate([
+        $v = $this->client($request, $token, 'changes');
+        $data = $this->check($request, $v, 'changes', 'ask', [
             'title' => ['required', 'string', 'max:160'],
             'details' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $change = $room->changes()->create([
+        $change = $v->room->changes()->create([
             'title' => trim($data['title']),
             'details' => filled($data['details'] ?? null) ? trim($data['details']) : null,
             'asked_by_client' => true,
             'status' => RoomChange::ASKED,
         ]);
-        $this->tellStudio(RoomActivity::changed($room, $change));
+        $this->tellStudio(RoomActivity::changed($v->room, $change));
 
-        return redirect()->to($this->address($room).'#change-'.$change->id)->with('room_flash', 'room_change_sent');
+        return $this->back($v, 'changes', 'change-'.$change->id, 'room_change_sent');
     }
 
     /**
@@ -189,17 +258,17 @@ class RoomController extends Controller
      */
     public function decideChange(Request $request, string $token, int $change): RedirectResponse
     {
-        $room = $this->clientRoom($request, $token);
+        $v = $this->client($request, $token, 'changes');
+        $room = $v->room;
         $c = $room->changes()->whereKey($change)->firstOrFail();
-        $data = $request->validate([
+        $data = $this->check($request, $v, 'changes', 'change-'.$c->id, [
             'decision' => ['required', Rule::in([RoomChange::ACCEPTED, RoomChange::DECLINED])],
             'note' => ['nullable', 'required_if:decision,'.RoomChange::DECLINED, 'string', 'max:2000'],
             'v' => ['required', 'integer'],
         ]);
-        $back = redirect()->to($this->address($room).'#change-'.$c->id);
 
         if ($c->isOpen() && (int) $data['v'] !== $c->updated_at->timestamp) {
-            return $back->with('room_flash', 'room_change_moved');
+            return $this->back($v, 'changes', 'change-'.$c->id, 'room_change_moved');
         }
 
         $accepted = $data['decision'] === RoomChange::ACCEPTED;
@@ -228,7 +297,7 @@ class RoomController extends Controller
             $this->tellStudio(RoomActivity::changed($room, $c->refresh()));
         }
 
-        return $back->with('room_flash', 'room_decided');
+        return $this->back($v, 'changes', 'change-'.$c->id, 'room_decided');
     }
 
     /**
@@ -239,19 +308,19 @@ class RoomController extends Controller
      */
     public function choose(Request $request, string $token, int $choice): RedirectResponse
     {
-        $room = $this->clientRoom($request, $token);
+        $v = $this->client($request, $token, 'choices');
+        $room = $v->room;
         $c = $room->choices()->whereKey($choice)->with('options')->firstOrFail();
-        $data = $request->validate([
+        $data = $this->check($request, $v, 'choices', 'choice-'.$c->id, [
             'option' => ['required', 'integer'],
             'note' => ['nullable', 'string', 'max:2000'],
             'v' => ['required', 'string'],
         ]);
-        $back = redirect()->to($this->address($room).'#choice-'.$c->id);
         $option = $c->options->firstWhere('id', (int) $data['option']);
         abort_unless($option, 422);
 
         if ($c->isPending() && $data['v'] !== $c->version()) {
-            return $back->with('room_flash', 'room_choice_moved');
+            return $this->back($v, 'choices', 'choice-'.$c->id, 'room_choice_moved');
         }
 
         $done = DB::transaction(function () use ($room, $c, $option, $data, $request) {
@@ -280,12 +349,12 @@ class RoomController extends Controller
             $this->tellStudio(RoomActivity::chose($room, $c->refresh()->load('chosen')));
         }
 
-        return $back->with('room_flash', 'room_decided');
+        return $this->back($v, 'choices', 'choice-'.$c->id, 'room_decided');
     }
 
     public function optionImage(Request $request, string $token, int $option): Response
     {
-        $room = $this->viewableRoom($request, $token);
+        $room = $this->viewer($request, $token, 'choices')->room;
         $o = RoomChoiceOption::query()->whereKey($option)
             ->whereHas('choice', fn ($q) => $q->where('client_room_id', $room->id))->firstOrFail();
         abort_unless($o->imageExists(), 404);
@@ -299,17 +368,16 @@ class RoomController extends Controller
      */
     public function answerMeeting(Request $request, string $token, int $meeting): RedirectResponse
     {
-        $room = $this->clientRoom($request, $token);
-        $m = $room->meetings()->whereKey($meeting)->firstOrFail();
-        $data = $request->validate([
+        $v = $this->client($request, $token, 'meetings');
+        $m = $v->room->meetings()->whereKey($meeting)->firstOrFail();
+        $data = $this->check($request, $v, 'meetings', 'meeting-'.$m->id, [
             'answer' => ['required', Rule::in([RoomMeeting::AGREED, RoomMeeting::OBJECTED])],
             'note' => ['nullable', 'required_if:answer,'.RoomMeeting::OBJECTED, 'string', 'max:2000'],
             'v' => ['required', 'integer'],
         ]);
-        $back = redirect()->to($this->address($room).'#meeting-'.$m->id);
 
         if ($m->isPending() && (int) $data['v'] !== $m->updated_at->timestamp) {
-            return $back->with('room_flash', 'room_meeting_moved');
+            return $this->back($v, 'meetings', 'meeting-'.$m->id, 'room_meeting_moved');
         }
 
         $done = RoomMeeting::query()->whereKey($m->id)->where('status', RoomMeeting::PENDING)->update([
@@ -321,19 +389,18 @@ class RoomController extends Controller
             'updated_at' => now(),
         ]);
         if ($done) {
-            $this->tellStudio(RoomActivity::answered($room, $m->refresh()));
+            $this->tellStudio(RoomActivity::answered($v->room, $m->refresh()));
             if ($m->status === RoomMeeting::OBJECTED) {
-                \App\Support\AutoTasks::meetingObjected($m);
+                AutoTasks::meetingObjected($m);
             }
         }
 
-        return $back->with('room_flash', 'room_decided');
+        return $this->back($v, 'meetings', 'meeting-'.$m->id, 'room_decided');
     }
 
     public function meetingFile(Request $request, string $token, int $meeting): Response
     {
-        $room = $this->viewableRoom($request, $token);
-        $m = $room->meetings()->whereKey($meeting)->firstOrFail();
+        $m = $this->viewer($request, $token, 'meetings')->room->meetings()->whereKey($meeting)->firstOrFail();
         abort_unless($m->fileExists(), 404);
 
         return $this->file($m->file_path, $m->file_name ?: 'meeting.'.pathinfo($m->file_path, PATHINFO_EXTENSION), $request->has('download'));
@@ -342,30 +409,30 @@ class RoomController extends Controller
     /** The client adds a document to their shelf (a title deed, an ID); the studio is told. */
     public function uploadDocument(Request $request, string $token): RedirectResponse
     {
-        $room = $this->clientRoom($request, $token);
-        $data = $request->validate([
+        $v = $this->client($request, $token, 'documents');
+        $data = $this->check($request, $v, 'documents', 'add', [
             'doc_title' => ['required', 'string', 'max:160'],   // not "title": the change form has that
             'file' => ['required', 'file', 'max:'.self::MAX_DOCUMENT_KB, 'mimes:pdf,jpg,jpeg,png,webp',
                 'mimetypes:application/pdf,image/jpeg,image/png,image/webp'],
         ]);
 
-        $doc = $room->documents()->create([
+        $doc = $v->room->documents()->create([
             'group' => 'other',
             'title' => trim($data['doc_title']),
             'file_path' => $data['file']->store('rooms/documents', RoomDocument::DISK),
             'file_name' => mb_substr($data['file']->getClientOriginalName(), -200),
             'from_client' => true,
         ]);
-        $this->tellStudio(RoomActivity::uploaded($room, $doc));
+        $this->tellStudio(RoomActivity::uploaded($v->room, $doc));
 
-        return redirect()->to($this->address($room).'#document-'.$doc->id)->with('room_flash', 'room_doc_sent');
+        return $this->back($v, 'documents', 'document-'.$doc->id, 'room_doc_sent');
     }
 
     /** "I have read it", on a document the studio asked them to read: once, dated. */
     public function readDocument(Request $request, string $token, int $document): RedirectResponse
     {
-        $room = $this->clientRoom($request, $token);
-        $doc = $room->documents()->whereKey($document)->firstOrFail();
+        $v = $this->client($request, $token, 'documents');
+        $doc = $v->room->documents()->whereKey($document)->firstOrFail();
 
         $done = RoomDocument::query()->whereKey($doc->id)->where('needs_reading', true)->whereNull('read_at')->update([
             'read_at' => now(),
@@ -374,19 +441,19 @@ class RoomController extends Controller
             'updated_at' => now(),
         ]);
         if ($done) {
-            $this->tellStudio(RoomActivity::read($room, $doc));
+            $this->tellStudio(RoomActivity::read($v->room, $doc));
         }
 
-        return redirect()->to($this->address($room).'#document-'.$doc->id)->with('room_flash', 'room_decided');
+        return $this->back($v, 'documents', 'document-'.$doc->id, 'room_decided');
     }
 
-    /** A document, for the client or the studio's preview; the client's first opening is noted. */
+    /** A document; the client's own first opening is noted. */
     public function documentFile(Request $request, string $token, int $document): Response
     {
-        $room = $this->viewableRoom($request, $token);
-        $doc = $room->documents()->whereKey($document)->firstOrFail();
+        $v = $this->viewer($request, $token, 'documents');
+        $doc = $v->room->documents()->whereKey($document)->firstOrFail();
         abort_unless($doc->fileExists(), 404);
-        if (! $this->preview() && ! $doc->from_client && ! $doc->first_opened_at) {
+        if ($v->decides() && ! auth()->check() && ! $doc->from_client && ! $doc->first_opened_at) {
             RoomDocument::query()->whereKey($doc->id)->whereNull('first_opened_at')->update(['first_opened_at' => now()]);
         }
 
@@ -395,8 +462,7 @@ class RoomController extends Controller
 
     public function changeFile(Request $request, string $token, int $change): Response
     {
-        $room = $this->viewableRoom($request, $token);
-        $c = $room->changes()->whereKey($change)->firstOrFail();
+        $c = $this->viewer($request, $token, 'changes')->room->changes()->whereKey($change)->firstOrFail();
         abort_unless($c->fileExists(), 404);
 
         return $this->file($c->file_path, $c->file_name ?: 'change.'.pathinfo($c->file_path, PATHINFO_EXTENSION), $request->has('download'));
@@ -404,8 +470,7 @@ class RoomController extends Controller
 
     public function drawing(Request $request, string $token, int $drawing): Response
     {
-        $room = $this->viewableRoom($request, $token);
-        $d = $room->drawings()->whereKey($drawing)->firstOrFail();
+        $d = $this->viewer($request, $token, 'drawings')->room->drawings()->whereKey($drawing)->firstOrFail();
         abort_unless($d->fileExists(), 404);
 
         return $this->file($d->file_path, $d->downloadName(), $request->has('download'));
@@ -413,63 +478,150 @@ class RoomController extends Controller
 
     public function receipt(Request $request, string $token, int $payment): Response
     {
-        $room = $this->viewableRoom($request, $token);
-        $p = $room->payments()->whereKey($payment)->firstOrFail();
+        $p = $this->viewer($request, $token, 'payments')->room->payments()->whereKey($payment)->firstOrFail();
         abort_unless($p->receiptExists(), 404);
 
         return $this->file($p->receipt_path, $p->receipt_name ?: 'receipt.'.pathinfo($p->receipt_path, PATHINFO_EXTENSION), $request->has('download'));
     }
 
-    private function room(string $token): ClientRoom
+    public function materialImage(Request $request, string $token, int $material): Response
     {
-        $room = ClientRoom::query()->where('token', $token)->with('project')->first();
+        $m = $this->material($request, $token, $material);
+        abort_unless($m->imageExists(), 404);
+
+        return $this->file($m->image_path, basename($m->image_path), false);
+    }
+
+    /** Its datasheet or warranty paper. */
+    public function materialFile(Request $request, string $token, int $material): Response
+    {
+        $m = $this->material($request, $token, $material);
+        abort_unless($m->fileExists(), 404);
+
+        return $this->file($m->file_path, $m->file_name ?: 'material.'.pathinfo($m->file_path, PATHINFO_EXTENSION), $request->has('download'));
+    }
+
+    private function material(Request $request, string $token, int $material): ProjectMaterial
+    {
+        return $this->viewer($request, $token, 'materials')->room->project->materialsUsed()->whereKey($material)->firstOrFail();
+    }
+
+    /**
+     * The room behind a link, and the person whose link it is (none: its client).
+     *
+     * @return array{0: ClientRoom, 1: ?RoomMember}
+     */
+    private function find(string $token): array
+    {
+        $member = null;
+        $room = ClientRoom::query()->where('token', $token)->with('project')->first()
+            ?? ($member = RoomMember::query()->where('token', $token)->with('room.project')->first())?->room;
         abort_if(! $room || ! $room->project, 404);
 
-        return $room;
+        return [$room, $member];
     }
 
-    /** Let in by the PIN on this phone. */
-    private function unlocked(Request $request, ClientRoom $room): bool
+    /** Whether the link still opens: the room does, and its person has not been let go. */
+    private function open(ClientRoom $room, ?RoomMember $member): bool
     {
-        $key = (string) $request->cookie($room->accessCookie());
-
-        return $key !== '' && hash_equals($room->accessKey(), $key);
+        return $room->is_open && (! $member || $member->is_active);
     }
 
-    private function preview(): bool
+    /** Whoever is looking: let in by the PIN on this phone, or the studio in preview. Null: the PIN first. */
+    private function visitor(Request $request, string $token): ?RoomVisitor
     {
-        return auth()->check();
+        [$room, $member] = $this->find($token);
+        $who = $member ?? $room;
+        $key = (string) $request->cookie($who->accessCookie());
+        if ($this->open($room, $member) && $key !== '' && hash_equals($who->accessKey(), $key)) {
+            return new RoomVisitor($room, $member);
+        }
+
+        return auth()->check() ? new RoomVisitor($room, $member, studio: true) : null;
     }
 
-    /** A room the client is in, and may act in. */
-    private function clientRoom(Request $request, string $token): ClientRoom
+    /** The client, in their own room, acting in one of its sections. */
+    private function client(Request $request, string $token, string $section): RoomVisitor
     {
-        $room = $this->room($token);
-        abort_unless($room->is_open && $this->unlocked($request, $room), 403);
+        $v = $this->visitor($request, $token);
+        abort_unless($v?->decides() && $v->sees($section), 403);
 
-        return $room;
+        return $v;
     }
 
-    /** A room whose files this visitor may open: its client, or the studio. */
-    private function viewableRoom(Request $request, string $token): ClientRoom
+    /** Anyone who may open this section, and so its files. */
+    private function viewer(Request $request, string $token, string $section): RoomVisitor
     {
-        $room = $this->room($token);
-        abort_unless(($room->is_open && $this->unlocked($request, $room)) || $this->preview(), 403);
+        $v = $this->visitor($request, $token);
+        abort_unless($v?->sees($section), 403);
 
-        return $room;
+        return $v;
     }
 
-    /** The room in the language the request came in. */
-    private function address(ClientRoom $room): string
+    /** The PIN page; $to: the section they were opening. */
+    private function door(string $token, string $to = ''): Response
     {
-        return site_url('/room/'.$room->token);
+        [$room, $member] = $this->find($token);
+
+        return response()->view('room.door', [
+            'room' => $room, 'who' => $member ?? $room, 'open' => $this->open($room, $member), 'to' => $to, 'error' => session('pin_error'),
+        ]);
     }
 
+    private function page(string $at, RoomVisitor $v, array $with = []): Response
+    {
+        $v->room->load(['payments', 'drawings.comments', 'comments', 'changes', 'choices.options.partner', 'choices.chosen.partner', 'meetings', 'stages', 'documents', 'members', 'project.materialsUsed.partner']);
+
+        $lang = site_lang();
+        $project = $v->room->project;
+        $name = bi_record($lang, $project->name, $project->name_ku, $project->name_ar);
+
+        return response()->view('room.'.$at, $with + [
+            'v' => $v, 'at' => $at, 'room' => $v->room, 'project' => $project, 'lang' => $lang, 'name' => $name,
+            'wa' => whatsapp_url(strtr(bival('room_wa_text'), ['{name}' => $v->name(), '{project}' => $name])),
+            'menu' => $v->menu(),
+            'label' => fn (string $s) => bival($s === 'home' ? 'room_nav_home' : RoomVisitor::SECTIONS[$s]),
+        ]);
+    }
+
+    /** When they were last here, for the studio (its own previews do not count). */
+    private function seen(RoomVisitor $v): void
+    {
+        if (! $v->studio) {
+            ($v->member ?? $v->room)->newQuery()->whereKey(($v->member ?? $v->room)->id)->toBase()->update(['last_seen_at' => now()]);
+        }
+    }
+
+    /** Back to a section, at the thing just answered, with a word about it. */
+    private function back(RoomVisitor $v, string $section, string $anchor, string $flash): RedirectResponse
+    {
+        return redirect()->to($v->path('/'.$section).($anchor !== '' ? '#'.$anchor : ''))->with('room_flash', $flash);
+    }
+
+    /** Validated, or back to the form it came from: with no referrer sent, "the page before" could be one of the room's own pictures. */
+    private function check(Request $request, RoomVisitor $v, string $section, string $anchor, array $rules): array
+    {
+        try {
+            return $request->validate($rules);
+        } catch (ValidationException $e) {
+            throw $e->redirectTo($v->path('/'.$section).'#'.$anchor);
+        }
+    }
+
+    /** Whose comment it is, when it is not the client's. */
+    private function by(RoomVisitor $v): array
+    {
+        return $v->member ? ['room_member_id' => $v->member->id, 'author_name' => $v->member->name] : [];
+    }
+
+    /** Sent as a file, not a stream, so a phone can ask for a part of it: the first sheet of a long PDF. */
     private function file(string $path, string $name, bool $download): Response
     {
-        return Storage::disk(RoomDrawing::DISK)->response($path, $name, [
-            'X-Content-Type-Options' => 'nosniff',
-        ], $download ? 'attachment' : 'inline');
+        // asked for between an answer and the page after it (a long PDF still loading), it would use up the "Thank you" there
+        session()->reflash();
+
+        return response()->file(Storage::disk(RoomDrawing::DISK)->path($path), ['X-Content-Type-Options' => 'nosniff'])
+            ->setContentDisposition($download ? 'attachment' : 'inline', $name);
     }
 
     /** After the response: the client is not kept waiting on the mail server. */

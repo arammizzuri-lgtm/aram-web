@@ -24,7 +24,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(RecordMissingPage::class);
 
         // The dashboard pings (routes/web.php, /t) carry no CSRF token.
-        $middleware->validateCsrfTokens(except: ['t', 'tp', 'unsubscribe/*']);  // unsubscribe: mail apps' one-click POST has no token
+        // Nor does a client's room need one: its address is a secret no other
+        // site knows, its cookie is never sent with another site's form
+        // (SameSite, RoomController::unlock) — and a page opened in the morning
+        // must still take the PIN in the afternoon, when the token has run out.
+        $middleware->validateCsrfTokens(except: ['t', 'tp', 'unsubscribe/*', 'room/*', 'ku/room/*', 'ar/room/*']);  // unsubscribe: mail apps' one-click POST has no token
 
         // The site sits behind Cloudflare, so every request reaches the origin
         // from a Cloudflare IP. Trust those proxies (and only those) so

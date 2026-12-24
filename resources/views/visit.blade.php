@@ -11,7 +11,7 @@
 <!DOCTYPE html>
 <html lang="{{ $lang }}" dir="{{ site_rtl($lang) ? 'rtl' : 'ltr' }}">
 <head>
-    @include('partials.room-head', ['roomTitle' => bival('visit_label').' — '.$brand])
+    @include('room.head', ['roomTitle' => bival('visit_label').' — '.$brand])
 </head>
 <body class="pp pp--lite pp--room">
 

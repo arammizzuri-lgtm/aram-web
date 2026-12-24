@@ -14,13 +14,7 @@ class Rooms
 
     public static function label(string $key, ?string $lang = null): string
     {
-        $lang ??= site_lang();
-
-        return match ($lang) {
-            'ku' => SiteText::ku('room_'.$key),
-            'ar' => SiteText::ar('room_'.$key),
-            default => SiteText::en('room_'.$key),
-        };
+        return SiteText::in('room_'.$key, $lang);
     }
 
     /** @return array<string, string> key => name, in the page's language */

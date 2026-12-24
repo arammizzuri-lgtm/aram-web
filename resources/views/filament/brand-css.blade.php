@@ -94,11 +94,11 @@ html { background: var(--am-night); }
 .fi-body .fi-input-wrp { background-color: rgba(242, 239, 232, .05) !important; border-radius: 12px; --tw-ring-color: var(--am-edge) !important; box-shadow: inset 0 0 0 1px var(--am-edge); transition: box-shadow .15s; }
 .fi-body .fi-input-wrp:focus-within { box-shadow: inset 0 0 0 1.5px var(--am-gold), 0 0 0 4px rgba(232, 184, 52, .12); }
 .fi-body .fi-btn { border-radius: 12px; }
-.fi-body .fi-btn.fi-color-primary:not(.fi-outlined) { color: #1D1A17; box-shadow: 0 10px 26px -12px rgba(232, 184, 52, .7); }
+/* not on a choice of buttons, where only the chosen one is gold */
+.fi-body .fi-btn.fi-color-primary:not(.fi-outlined, .fi-fo-toggle-buttons-input:not(:checked) + *) { color: #1D1A17; box-shadow: 0 10px 26px -12px rgba(232, 184, 52, .7); }
 
 /* tables: the rows on the glass, a warm wash under the pointer */
 .fi-body .fi-ta-table > thead > tr { background-color: rgba(242, 239, 232, .03) !important; }
-.fi-body .fi-ta-header-cell-label { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--am-sub); }
 .fi-body .fi-ta-row:hover, .fi-body .fi-ta-record:hover { background-color: rgba(232, 184, 52, .05) !important; }
 .fi-body .fi-ta-table :is(thead, tbody, tr) { --tw-divide-opacity: 1; border-color: var(--am-edge); }
 .fi-body .fi-ta-table > tbody { --tw-divide-color: var(--am-edge); }

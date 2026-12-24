@@ -2,28 +2,30 @@
 
 namespace App\Models;
 
+use App\Support\RoomVisitor;
 use App\Support\SiteText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 /**
  * A client's private room for their project: /room/{token}, opened with a
  * 4-digit PIN that their phone then remembers for 90 days.
  *
- * Inside: every progress update of the project (including those marked
- * private), the drawings sent for them to approve or send back, the payment
- * stages, and a conversation under each update. A project can have more than
- * one room — one for each owner — and each room's conversation is its own.
- *
- * The PIN is kept encrypted, not hashed: the studio has to be able to read it
- * out to the client.
+ * Inside, a page for each section (App\Support\RoomVisitor::SECTIONS): the
+ * progress and its photos, drawings to approve or send back, finishes to
+ * choose, changes with a price, meeting notes, the materials and codes used,
+ * documents and payments. The studio can keep a section out of the room, and
+ * let other people in with a link of their own (RoomMember). A project can
+ * have more than one room, one for each owner; each has its own conversation.
  */
 class ClientRoom extends Model
 {
+    use Concerns\OpensWithPin;
+
     /** How long a phone stays let in after the PIN. */
     public const REMEMBER_DAYS = 90;
 
@@ -33,7 +35,7 @@ class ClientRoom extends Model
     public const CURRENCIES = ['USD' => 'US dollars ($)', 'IQD' => 'Iraqi dinars (IQD)'];
 
     protected $fillable = [
-        'project_id', 'client_name', 'client_phone', 'token', 'pin', 'lang', 'currency', 'note', 'is_open', 'last_seen_at',
+        'project_id', 'client_name', 'client_phone', 'token', 'pin', 'lang', 'currency', 'note', 'is_open', 'hidden_sections', 'last_seen_at',
     ];
 
     protected $attributes = [
@@ -47,17 +49,12 @@ class ClientRoom extends Model
     protected $casts = [
         'pin' => 'encrypted',
         'is_open' => 'boolean',
+        'hidden_sections' => 'array',
         'last_seen_at' => 'datetime',
     ];
 
     protected static function booted(): void
     {
-        // a new room comes with its own link and PIN
-        static::creating(function (ClientRoom $room) {
-            $room->token = $room->token ?: self::newToken();
-            $room->pin = $room->pin ?: self::newPin();
-        });
-
         // through the models, so their files on the private disk go too
         static::deleting(function (ClientRoom $room) {
             $room->drawings()->get()->each->delete();
@@ -69,14 +66,15 @@ class ClientRoom extends Model
         });
     }
 
-    public static function newToken(): string
+    /** The client's name and phone, as RoomMember has its person's (OpensWithPin). */
+    public function getNameAttribute(): string
     {
-        return Str::random(40);
+        return (string) $this->client_name;
     }
 
-    public static function newPin(): string
+    public function getPhoneAttribute(): ?string
     {
-        return str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
+        return $this->client_phone;
     }
 
     public function project(): BelongsTo
@@ -92,6 +90,24 @@ class ClientRoom extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(RoomPayment::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** The people let in besides the client, each with a link and PIN of their own. */
+    public function members(): HasMany
+    {
+        return $this->hasMany(RoomMember::class)->orderBy('id');
+    }
+
+    /** The progress updates those people posted. */
+    public function memberUpdates(): HasManyThrough
+    {
+        return $this->hasManyThrough(ProjectUpdate::class, RoomMember::class);
+    }
+
+    /** The materials and codes of its project, so the studio can add them from the room. */
+    public function materials(): HasMany
+    {
+        return $this->hasMany(ProjectMaterial::class, 'project_id', 'project_id')->orderBy('sort_order')->orderBy('id');
     }
 
     /** The studio's tasks for this room (admin → Tasks). */
@@ -126,6 +142,22 @@ class ClientRoom extends Model
         return $this->stages->each->pushBy($accepted);
     }
 
+    /**
+     * How long each stage is drawn on the dimension line: the root of its
+     * planned days, but never so short that its name has no room.
+     *
+     * @return array<int, float> stage id => length
+     */
+    public function stageLengths(): array
+    {
+        $roots = $this->timeline()->mapWithKeys(fn (RoomStage $s) => [
+            $s->id => $s->plannedStart() && $s->plannedEnd() ? sqrt(max(1, $s->plannedStart()->diffInDays($s->plannedEnd()))) : null,
+        ]);
+        $known = $roots->filter();
+
+        return $roots->map(fn (?float $r) => round(max($r ?? $known->avg() ?? 1, ($known->max() ?? 1) / 4), 2))->all();
+    }
+
     public function changes(): HasMany
     {
         return $this->hasMany(RoomChange::class)->latest()->orderByDesc('id');
@@ -154,81 +186,190 @@ class ClientRoom extends Model
         return $this->hasMany(ProjectUpdate::class, 'project_id', 'project_id')->orderByDesc('date')->orderByDesc('id');
     }
 
-    /** The room's address, in the client's language unless told otherwise. */
-    public function url(?string $lang = null): string
+    /** Whether the studio keeps this section in the room. */
+    public function shows(string $section): bool
     {
-        return site_url('/room/'.$this->token, $lang ?? $this->lang);
+        return ! in_array($section, (array) $this->hidden_sections, true);
     }
 
-    /** Every progress update of its project — public and private — newest first. */
+    /** Each drawing as it now stands: not the versions a corrected one took the place of. */
+    public function latestDrawings(): Collection
+    {
+        return $this->drawings->whereNotIn('id', $this->drawings->pluck('replaces_id')->filter());
+    }
+
+    /** Every progress update of its project, public and private, newest first. */
     public function updates(): Collection
     {
         return $this->project ? $this->project->updates()->get() : collect();
     }
 
     /**
-     * What a phone keeps to say it has been let in: tied to this link and
-     * this PIN, so a new link or a new PIN locks every phone out again.
+     * What waits for the client: a drawing to approve, a finish to choose, a
+     * price to answer, notes to agree to, a document to read. Their home
+     * page, the counts in their menu, the studio's "Waiting for the client"
+     * and its WhatsApp reminder all come from here.
+     *
+     * @return Collection<int, array{type: string, section: string, id: int, title: string, amount: ?string, since: \Carbon\CarbonInterface}>
      */
-    public function accessKey(): string
+    public function forClient(): Collection
     {
-        return hash_hmac('sha256', $this->id.'|'.$this->token.'|'.$this->pin, (string) config('app.key'));
-    }
+        $item = fn (string $type, string $section, Model $r, string $title, ?string $amount = null) => [
+            'type' => $type, 'section' => $section, 'id' => $r->id, 'title' => $title, 'amount' => $amount, 'since' => $r->updated_at,
+        ];
 
-    public function accessCookie(): string
-    {
-        return 'room_'.$this->id;
+        return collect([
+            ...$this->latestDrawings()->filter(fn ($d) => $d->isPending())->map(fn ($d) => $item('drawing', 'drawings', $d, $d->title)),
+            ...$this->choices->filter(fn ($c) => $c->isPending())->map(fn ($c) => $item('choice', 'choices', $c, $c->title)),
+            // not $this->changes: inside the model that is Eloquent's own array of changed attributes
+            ...$this->getRelationValue('changes')->filter(fn ($c) => $c->isOpen())->map(fn ($c) => $item('change', 'changes', $c, $c->title, $c->price)),
+            ...$this->meetings->filter(fn ($m) => $m->isPending())->map(fn ($m) => $item('meeting', 'meetings', $m, (string) $m->title)),
+            ...$this->documents->filter(fn ($d) => $d->needs_reading && ! $d->read_at)->map(fn ($d) => $item('document', 'documents', $d, $d->title)),
+        ])->filter(fn (array $i) => $this->shows($i['section']))->values();
     }
 
     /**
-     * Whether $pin is this room's. A Kurdish phone keyboard types ٤٥٦٧ (or
-     * the Persian ۴۵۶۷) for 4567, so those count as the same digits.
+     * What waits for the studio, the oldest first: something to do ('do':
+     * answer a comment, send a corrected drawing, give a price, correct the
+     * notes, OK an update) or only to know. News goes once it is marked read
+     * (seen_at); a price, a correction and an OK stay until they are given.
+     *
+     * @return Collection<int, array{type: string, do: ?string, record: Model, text: string, words: ?string, at: \Carbon\CarbonInterface}>
      */
-    public function pinMatches(string $pin): bool
+    public function forStudio(): Collection
     {
-        $pin = strtr($pin, [
-            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
-            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
-        ]);
+        $item = fn (string $type, ?string $do, Model $r, string $text, ?string $words = null, $at = null) => [
+            'type' => $type, 'do' => $do, 'record' => $r, 'text' => $text, 'words' => $words, 'at' => $at ?? $r->updated_at,
+        ];
+        $new = fn (Model $r) => $r->seen_at === null;
+        $name = $this->client_name;
 
-        return hash_equals((string) $this->pin, (string) preg_replace('/\D/', '', $pin));
+        return collect([
+            ...$this->comments()->where('from_studio', false)->whereNull('seen_at')->with(['projectUpdate', 'drawing'])->get()
+                ->map(fn ($c) => $item('comment', 'reply', $c, $c->author($this).' wrote about '.$c->about(), $c->body, $c->created_at)),
+            ...$this->drawings->filter(fn ($d) => ! $d->isPending() && $new($d))->map(fn ($d) => $d->status === RoomDrawing::CHANGES
+                ? $item('drawing', 'newVersion', $d, $name.' asked for changes to “'.$d->title.'”', $d->decision_note, $d->decided_at)
+                : $item('drawing', null, $d, $name.' approved “'.$d->title.'”', $d->decision_note, $d->decided_at)),
+            ...$this->getRelationValue('changes')->map(fn ($c) => match (true) {
+                $c->status === RoomChange::ASKED => $item('change', 'price', $c, $name.' asked for a change: “'.$c->title.'”', $c->details, $c->created_at),
+                $new($c) && $c->status === RoomChange::ACCEPTED => $item('change', null, $c, $name.' accepted “'.$c->title.'”'.($c->price > 0 ? ' for '.$this->money($c->price, 'en') : ''), null, $c->decided_at),
+                $new($c) && $c->status === RoomChange::DECLINED => $item('change', null, $c, $name.' declined “'.$c->title.'”', $c->decline_note, $c->decided_at),
+                default => null,
+            }),
+            ...$this->choices->filter(fn ($c) => ! $c->isPending() && $new($c))
+                ->map(fn ($c) => $item('choice', null, $c, $name.' chose “'.$c->chosen?->name.'” for “'.$c->title.'”', $c->client_note, $c->decided_at)),
+            ...$this->meetings->map(fn ($m) => match (true) {
+                $m->status === RoomMeeting::OBJECTED => $item('meeting', 'correct', $m, $name.' says something is not right in the notes of '.$m->met_on->format('j M'), $m->client_note, $m->decided_at),
+                $new($m) && $m->status === RoomMeeting::AGREED => $item('meeting', null, $m, $name.' agreed to the notes of '.$m->met_on->format('j M'), $m->client_note, $m->decided_at),
+                default => null,
+            }),
+            ...$this->documents->filter(fn ($d) => $new($d) && ($d->from_client || $d->read_at))->map(fn ($d) => $d->from_client
+                ? $item('document', null, $d, $name.' added “'.$d->title.'”', null, $d->created_at)
+                : $item('document', null, $d, $name.' has read “'.$d->title.'”', null, $d->read_at)),
+            ...$this->memberUpdates()->toHandle()->reorder()->get()->map(fn ($u) => $u->is_waiting
+                ? $item('update', 'ok', $u, $u->author_name.' posted an update: it waits for your OK', $u->anyNote(), $u->created_at)
+                : $item('update', null, $u, $u->author_name.' posted an update', $u->anyNote(), $u->created_at)),
+        ])->filter()->sortBy('at')->sortBy(fn (array $i) => $i['do'] === null)->values();   // what waits for an answer before the news
     }
 
-    /** What the client did that the studio has not read yet: comments, drawing decisions, changes asked for or decided, finishes chosen, answers to meeting notes, documents added or read. */
-    public function unseenCount(): int
+    /**
+     * Dates for the studio to keep an eye on, the oldest first: a payment past
+     * its day, a stage running late, a paper that expires soon (or has).
+     *
+     * @return Collection<int, array{section: string, name: string, text: string, on: \Carbon\CarbonInterface}>
+     */
+    public function toWatch(): Collection
     {
-        return $this->comments()->where('from_studio', false)->whereNull('seen_at')->count()
-            + $this->drawings()->where('status', '!=', RoomDrawing::PENDING)->whereNull('seen_at')->count()
-            + $this->changes()->whereNull('seen_at')->count()
-            + $this->choices()->whereNull('seen_at')->count()
-            + $this->meetings()->whereNull('seen_at')->count()
-            + $this->documents()->whereNull('seen_at')->count();
+        $item = fn (string $section, string $name, string $text, $on) => ['section' => $section, 'name' => $name, 'text' => $text, 'on' => $on];
+
+        return collect([
+            ...$this->payments->filter->isOverdue()->map(fn ($p) => $item('payments', $p->label, '('.$this->money($p->amount, 'en').') was due', $p->due_on)),
+            ...$this->timeline()->filter(fn ($s) => ! $s->isDone() && $s->isLate())->map(fn ($s) => $item('progress', $s->name, 'was planned to finish', $s->plannedEnd())),
+            ...$this->documents->filter(fn ($d) => $d->isExpired() || $d->expiresSoon())
+                ->map(fn ($d) => $item('documents', $d->title, $d->isExpired() ? 'expired' : 'expires', $d->expires_on)),
+        ])->sortBy('on')->values();
     }
 
-    /** Mark everything the client has done here as read by the studio. */
-    public function markSeen(): void
+    /** The studio's answer to a comment, in the same place; the comment, and what came before it there, is then read. */
+    public function reply(RoomComment $to, string $body): RoomComment
     {
-        $this->comments()->where('from_studio', false)->whereNull('seen_at')->update(['seen_at' => now()]);
-        $this->drawings()->where('status', '!=', RoomDrawing::PENDING)->whereNull('seen_at')->update(['seen_at' => now()]);
-        $this->changes()->whereNull('seen_at')->update(['seen_at' => now()]);
-        $this->choices()->whereNull('seen_at')->update(['seen_at' => now()]);
-        $this->meetings()->whereNull('seen_at')->update(['seen_at' => now()]);
-        $this->documents()->whereNull('seen_at')->update(['seen_at' => now()]);
+        $this->comments()->reorder()->where($to->place())->where('from_studio', false)->whereNull('seen_at')
+            ->where('id', '<=', $to->id)->update(['seen_at' => now()]);
+
+        return $this->comments()->create($to->place() + ['from_studio' => true, 'body' => trim($body), 'seen_at' => now()]);
     }
 
-    /** Rooms with something the studio has not read yet. */
+    /** A WhatsApp message with everything that waits for the client, in their language. */
+    public function reminder(): string
+    {
+        $list = $this->forClient()->map(function (array $i) {
+            $what = strtr(SiteText::in('room_turn_'.$i['type'], $this->lang), [
+                '{price}' => (float) $i['amount'] > 0 ? $this->money($i['amount'], $this->lang) : SiteText::in('room_change_free', $this->lang),
+            ]);
+
+            return '• '.($i['title'] ? $i['title'].': '.$what : $what);
+        });
+
+        return $this->message('room_remind_text', ['{list}' => $list->join("\n")]);
+    }
+
+    /** The timeline most projects start from (RoomStage::STANDARD), in the client's language. */
+    public function addStandardStages(): void
+    {
+        foreach (RoomStage::STANDARD[$this->lang] ?? RoomStage::STANDARD['en'] as $i => $name) {
+            $this->stages()->create(['name' => $name, 'sort_order' => $i + 1]);
+        }
+    }
+
+    /** Marks the news as read: everything, or one item of forStudio() by its type and id. What still has to be done stays on the list. */
+    public function markSeen(?string $type = null, ?int $id = null): void
+    {
+        foreach ([
+            'comment' => $this->comments()->where('from_studio', false),
+            'drawing' => $this->drawings()->where('status', '!=', RoomDrawing::PENDING),
+            'change' => $this->changes(), 'choice' => $this->choices(), 'meeting' => $this->meetings(), 'document' => $this->documents(),
+            'update' => ProjectUpdate::query()->whereIn('room_member_id', $this->members()->reorder()->select('id')),
+        ] as $of => $query) {
+            if ($type === null || $type === $of) {
+                $query->reorder()->when($id, fn ($q) => $q->whereKey($id))->whereNull('seen_at')->update(['seen_at' => now()]);
+            }
+        }
+    }
+
+    /** Rooms with something for the studio: the same things forStudio() lists. */
     public function scopeWithUnseen(Builder $query): Builder
     {
         return $query->where(fn ($q) => $q
             ->whereHas('comments', fn ($c) => $c->where('from_studio', false)->whereNull('seen_at'))
             ->orWhereHas('drawings', fn ($d) => $d->where('status', '!=', RoomDrawing::PENDING)->whereNull('seen_at'))
-            ->orWhereHas('changes', fn ($c) => $c->whereNull('seen_at'))
-            ->orWhereHas('choices', fn ($c) => $c->whereNull('seen_at'))
-            ->orWhereHas('meetings', fn ($m) => $m->whereNull('seen_at'))
-            ->orWhereHas('documents', fn ($d) => $d->whereNull('seen_at')));
+            ->orWhereHas('changes', fn ($c) => $c->where('status', RoomChange::ASKED)
+                ->orWhere(fn ($x) => $x->whereNull('seen_at')->whereIn('status', [RoomChange::ACCEPTED, RoomChange::DECLINED])))
+            ->orWhereHas('choices', fn ($c) => $c->where('status', RoomChoice::CHOSEN)->whereNull('seen_at'))
+            ->orWhereHas('meetings', fn ($m) => $m->where('status', RoomMeeting::OBJECTED)
+                ->orWhere(fn ($x) => $x->whereNull('seen_at')->where('status', RoomMeeting::AGREED)))
+            ->orWhereHas('documents', fn ($d) => $d->whereNull('seen_at')->where(fn ($x) => $x->where('from_client', true)->orWhereNotNull('read_at')))
+            ->orWhereHas('members', fn ($m) => $m->withNews()));
     }
 
-    /** "$12,500" or "12,500,000 IQD" (دینار in Kurdish). */
+    /** Rooms with something for the client: the same things forClient() lists. */
+    public function scopeWithWaiting(Builder $query): Builder
+    {
+        $waits = [
+            'drawings' => fn ($d) => $d->where('status', RoomDrawing::PENDING)->whereDoesntHave('replacement'),
+            'choices' => fn ($c) => $c->where('status', RoomChoice::PENDING),
+            'changes' => fn ($c) => $c->where('status', RoomChange::PRICED),
+            'meetings' => fn ($m) => $m->where('status', RoomMeeting::PENDING),
+            'documents' => fn ($d) => $d->where('needs_reading', true)->whereNull('read_at'),
+        ];
+
+        return $query->where(function ($q) use ($waits) {
+            foreach ($waits as $section => $where) {
+                $q->orWhere(fn ($r) => $r->whereHas($section, $where)->whereJsonDoesntContain('hidden_sections', $section));
+            }
+        });
+    }
+
+    /** "$12,500" or "12,500,000 IQD" (دینار in Kurdish, دينار in Arabic). */
     public function money(float|int|string|null $amount, ?string $lang = null): string
     {
         $amount = (float) $amount;
@@ -236,7 +377,7 @@ class ClientRoom extends Model
         $n = number_format($amount, $decimals);
 
         if ($this->currency === 'IQD') {
-            return $n.' '.(($lang ?? site_lang()) === 'ku' ? 'دینار' : 'IQD');
+            return $n.' '.(['ku' => 'دینار', 'ar' => 'دينار'][$lang ?? site_lang()] ?? 'IQD');
         }
 
         return '$'.$n;
@@ -252,24 +393,9 @@ class ClientRoom extends Model
         return ['total' => $total, 'paid' => $paid, 'percent' => $total > 0 ? (int) round($paid / $total * 100) : 0];
     }
 
-    /** A WhatsApp chat with the client, opening with $text — or null without a phone. */
-    public function whatsappUrl(?string $text = null): ?string
+    /** The client, as the visitor of their own room. */
+    public function visitor(bool $studio = false): RoomVisitor
     {
-        $digits = phone_digits($this->client_phone);
-
-        return $digits ? 'https://wa.me/'.$digits.(filled($text) ? '?text='.rawurlencode($text) : '') : null;
-    }
-
-    /** A site text (room_invite_text, room_news_text…) in the room's language, with its {name} {project} {url} {pin} filled in. */
-    public function message(string $key): string
-    {
-        $ku = $this->lang === 'ku';
-        $project = $this->project;
-
-        return str_replace(
-            ['{name}', '{project}', '{url}', '{pin}'],
-            [$this->client_name, $ku ? ($project->name_ku ?: $project->name) : $project->name, $this->url(), $this->pin],
-            $ku ? SiteText::ku($key) : SiteText::en($key),
-        );
+        return new RoomVisitor($this, studio: $studio);
     }
 }
