@@ -4,6 +4,10 @@
    project.css (tokens, top bar, hero, buttons, photo viewer).
    ========================================================= */
 
+/* what needs attention: late, declined, expiring */
+:root { --rm-warn: #A8461C; }
+:root[data-theme="dark"] { --rm-warn: #FF9F6B; }
+
 /* ---- The PIN ------------------------------------------------- */
 .rm-gate {
     min-height: 100vh; display: grid; place-items: center;
@@ -49,12 +53,14 @@
 .rm-preview {
     position: fixed; inset: auto 16px 16px; z-index: 30; margin: 0 auto; max-width: 720px;
     padding: 12px 18px; border-radius: 12px; font-size: 13px; line-height: 1.5;
-    background: color-mix(in srgb, var(--gold-text) 95%, transparent); color: #111;
+    background: #E8B834; color: #1D1A17;
     box-shadow: 0 12px 36px rgba(0,0,0,.4);
 }
 
 /* ---- Hero ----------------------------------------------------- */
 .rm-hero { height: min(58vh, 620px); min-height: 380px; }
+/* the words reach high up the picture: shade enough for a bright one */
+.rm-hero .pp-hero__shade { background: linear-gradient(to top, rgba(9,9,9,.88) 0%, rgba(9,9,9,.62) 55%, rgba(9,9,9,.3) 100%); }
 .rm-hero .pp-label { margin-bottom: 12px; }
 .rm-hero__hello { margin-top: 14px; font-size: clamp(16px, 1.6vw, 20px); font-weight: 300; color: var(--walnut); }
 .rm-hero__note { margin-top: 10px; max-width: 60ch; font-size: 15px; line-height: 1.7; font-weight: 300; color: var(--umber); white-space: pre-line; }
@@ -64,7 +70,7 @@
     position: sticky; top: 68px; z-index: 10;
     display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
     padding: 14px var(--gutter);
-    background: rgba(9,9,9,.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--plaster) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--line);
 }
 .rm-tab {
@@ -151,7 +157,7 @@
 .rm-status { margin-top: 14px; font-size: 13px; }
 .rm-status--pending { color: var(--gold-text); }
 .rm-status--approved { color: var(--done); }
-.rm-status--changes { color: #ff9f6b; }
+.rm-status--changes { color: var(--rm-warn); }
 .rm-decide { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin-top: 12px; }
 .rm-approve { height: 42px; padding: 0 22px; }
 .rm-changes summary { list-style: none; cursor: pointer; }
@@ -170,7 +176,7 @@
 .rm-change__price span { font-size: 13px; color: var(--muted); }
 .rm-change__note { margin-top: 10px; }
 .rm-status--accepted { color: var(--done); }
-.rm-status--declined { color: #ff9f6b; }
+.rm-status--declined { color: var(--rm-warn); }
 .rm-status a { color: inherit; border-bottom: 1px solid currentColor; }
 .rm-change-ask { margin-top: 18px; }
 
@@ -188,7 +194,7 @@
 .rm-stage__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; font-size: 15px; }
 .rm-stage__pc { margin-inline-start: auto; font-size: 13px; color: var(--muted); }
 .rm-stage__meta { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
-.rm-badge--late { background: rgba(255,159,107,.1); border-color: rgba(255,159,107,.4); color: #ff9f6b; }
+.rm-badge--late { background: color-mix(in srgb, var(--rm-warn) 10%, transparent); border-color: color-mix(in srgb, var(--rm-warn) 40%, transparent); color: var(--rm-warn); }
 
 /* ---- Documents shelf ---------------------------------------------- */
 .rm-docs__group { margin: 26px 0 8px; font-size: 13px; font-weight: 400; color: var(--muted); }
@@ -202,9 +208,9 @@
 .rm-doc__title:hover { color: var(--gold-text); }
 .rm-doc__meta { margin-top: 4px; font-size: 13px; color: var(--muted); }
 .rm-doc__meta a { color: inherit; border-bottom: 1px solid currentColor; }
-.rm-doc__expiry { color: #ff9f6b; }
+.rm-doc__expiry { color: var(--rm-warn); }
 .rm-doc__hint { margin: 0; font-size: 12px; color: var(--muted); }
-.rm-doc__hint--error { color: #ff9f6b; }
+.rm-doc__hint--error { color: var(--rm-warn); }
 
 /* ---- Meeting notes ---------------------------------------------- */
 .rm-decisions { margin: 12px 0 0; padding-inline-start: 22px; font-size: 14px; line-height: 1.65; }

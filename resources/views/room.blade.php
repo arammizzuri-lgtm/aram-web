@@ -54,7 +54,7 @@
     @endif
 
     <main>
-        <section class="pp-hero rm-hero">
+        <section class="pp-hero rm-hero" data-always-dark>
             @if ($cover)
                 <img class="pp-hero__img" src="{{ $cover }}" alt="" decoding="async" style="object-position: {{ $project->coverPosition() }}">
             @endif
