@@ -168,13 +168,13 @@ class ProjectShowcaseTest extends TestCase
 
         $this->actingAs($admin)->get(ProjectResource::getUrl('edit', ['record' => $project]))
             ->assertOk()
-            ->assertSee('Render vs. built')
+            ->assertSee('Render and built')
             ->assertSee('Film &amp; 360° tours', false);
 
         // the progress table loads after the page (Filament relation managers are lazy)
         $this->actingAs($admin);
         Livewire::test(UpdatesRelationManager::class, ['ownerRecord' => $project, 'pageClass' => EditProject::class])
             ->assertSee('Columns up')
-            ->assertSee('Add progress update');
+            ->assertSee('Post an update');
     }
 }

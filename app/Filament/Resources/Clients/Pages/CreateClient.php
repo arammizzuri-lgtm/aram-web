@@ -7,5 +7,7 @@ use Filament\Resources\Pages\CreateRecord;
 
 class CreateClient extends CreateRecord
 {
+    use \App\Filament\Concerns\WritesLanguages;
+
     protected static string $resource = ClientResource::class;
 }

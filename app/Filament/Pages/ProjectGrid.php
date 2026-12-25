@@ -8,15 +8,12 @@ use App\Models\Category;
 use App\Models\GridLayout;
 use App\Models\Project;
 use App\Support\Insights;
-use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Enums\Width;
-use Filament\Support\Icons\Heroicon;
-use UnitEnum;
 
 /**
- * Project Grid — the homepage's Selected Work as visitors see it, arranged by
+ * Homepage grid: the homepage's Selected Work as visitors see it, arranged by
  * hand.
  *
  * Since the 2026 redesign the homepage lays every project on three rows that
@@ -34,20 +31,10 @@ class ProjectGrid extends Page
 
     protected string $view = 'filament.pages.project-grid';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSquares2x2;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
-
-    protected static ?int $navigationSort = 2;
-
     // the rows want the whole width of the screen
     protected Width|string|null $maxContentWidth = Width::Full;
 
-    protected static ?string $navigationLabel = 'Project grid';
-
-    protected static ?string $title = 'Project Grid';
-
-    protected ?string $subheading = 'The homepage’s Selected Work: three drifting rows, in the order set here.';
+    protected static ?string $title = 'Homepage grid';
 
     /** @var array<int, array<string, mixed>> tiles the homepage rows show, in order */
     public array $tiles = [];
@@ -90,9 +77,9 @@ class ProjectGrid extends Page
 
         foreach ($projects as $project) {
             $reason = match (true) {
-                ! $project->is_published => 'Not published',
-                (bool) $project->map_only => 'Map-only pin',
-                $project->coverThumbUrl() === null => 'No image yet',
+                ! $project->is_published => 'Not live',
+                (bool) $project->map_only => 'Only on the map',
+                $project->coverThumbUrl() === null => 'No photograph yet',
                 default => null,
             };
 
@@ -185,8 +172,7 @@ class ProjectGrid extends Page
         $this->loadGrid();
 
         Notification::make()->success()
-            ->title('Grid saved')
-            ->body('The homepage rows now run in this order, at these sizes, covers and framings.')
+            ->title('Saved')
             ->send();
     }
 
@@ -218,7 +204,7 @@ class ProjectGrid extends Page
 
         if ($name !== '' && $tiles !== []) {
             GridLayout::query()->updateOrCreate(['name' => $name], ['tiles' => $tiles]);
-            Notification::make()->success()->title('Layout kept')->body("“{$name}” can be brought back from Layouts.")->send();
+            Notification::make()->success()->title("“{$name}” is kept under Layouts")->send();
         }
 
         return $this->layouts = $this->layoutList();

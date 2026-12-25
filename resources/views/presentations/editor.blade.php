@@ -25,6 +25,11 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $title }}</title>
     <link rel="icon" href="/favicon.svg">
+    <meta name="theme-color" content="#FAF8F4">
+    {{-- light or dark, as the admin is set --}}
+    <script>if ((localStorage.theme ?? 'light') === 'dark' || (localStorage.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark')</script>
+    <link rel="stylesheet" href="{{ $v('fonts/brand-fonts.css') }}">
+    <link rel="stylesheet" href="{{ $v('admin.css') }}">
     <link rel="stylesheet" href="{{ $v('css/presentations/editor.css') }}">
     <script type="importmap">{!! json_encode(['imports' => $imports], JSON_UNESCAPED_SLASHES) !!}</script>
 </head>

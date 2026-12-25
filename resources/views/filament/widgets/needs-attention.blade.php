@@ -1,21 +1,18 @@
-<x-filament-widgets::widget>
-    <div class="aram-card aram-todo">
-        <div class="aram-card__head">
-            <h3 class="aram-card__title">Needs attention</h3>
-        </div>
-
-        @if ($items->isEmpty())
-            <p class="aram-msg__empty">All caught up — nothing is waiting.</p>
-        @else
-            <div class="aram-todo__grid">
-                @foreach ($items as $item)
-                    <a href="{{ $item['url'] }}" class="aram-todo__item">
-                        <span class="aram-todo__num">{{ $item['count'] }}</span>
-                        <span class="aram-todo__label">{{ $item['label'] }}</span>
-                        <span class="aram-todo__go" aria-hidden="true">→</span>
-                    </a>
-                @endforeach
-            </div>
-        @endif
+{{-- App\Filament\Widgets\NeedsAttention --}}
+<section class="aram-card" aria-label="Waiting for you">
+    <div class="aram-card__head">
+        <h2 class="aram-card__title">Waiting for you</h2>
     </div>
-</x-filament-widgets::widget>
+    @forelse ($items as $item)
+        <a class="am-row" {{ \Filament\Support\generate_href_html($item['url']) }}>
+            <span class="am-row__icon">{{ \Filament\Support\generate_icon_html($item['icon']) }}</span>
+            <span class="am-row__text"><b>{{ $item['label'] }}</b><span>{{ $item['who'] }}</span></span>
+            <span class="am-row__count">{{ $item['count'] }}</span>
+        </a>
+    @empty
+        <div class="am-clear">
+            <span class="am-row__icon">{{ \Filament\Support\generate_icon_html(\Filament\Support\Icons\Heroicon::OutlinedCheck) }}</span>
+            <p><b>All caught up</b>New enquiries, visits, room answers, applications and reviews show here.</p>
+        </div>
+    @endforelse
+</section>

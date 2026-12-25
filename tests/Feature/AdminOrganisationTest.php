@@ -2,16 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Filament\AdminMenu;
+use App\Filament\Auth\Account;
 use App\Filament\Pages\CostEstimator;
 use App\Filament\Pages\EnquiryAlerts;
 use App\Filament\Pages\ManageSiteContent;
 use App\Filament\Pages\ReadAloudSettings;
 use App\Filament\Resources\Categories\Pages\EditCategory;
 use App\Filament\Resources\Clients\Pages\EditClient;
+use App\Filament\Resources\ContactMessages\ContactMessageResource;
 use App\Filament\Resources\Landmarks\Pages\CreateLandmark;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
+use App\Filament\Widgets\ContentHealth;
 use App\Filament\Widgets\NeedsAttention;
 use App\Models\Category;
 use App\Models\Client;
@@ -23,14 +27,15 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Support\SiteText;
 use Filament\Facades\Filament;
+use Filament\Resources\Resource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * How the admin is laid out: the sidebar in groups, and the dashboard's list
- * of what is waiting.
+ * How the admin is laid out: the menu and every page's place in it, and the
+ * home page's lists of what is waiting.
  */
 class AdminOrganisationTest extends TestCase
 {
@@ -43,27 +48,39 @@ class AdminOrganisationTest extends TestCase
 
     public function test_the_sidebar_is_in_groups_in_the_order_the_work_runs(): void
     {
-        $panel = Filament::getPanel('studio-aks-panel');
-        $groups = collect([...$panel->getResources(), ...$panel->getPages()])
-            ->map(fn (string $class) => $class::getNavigationGroup())->filter()->unique();
-        $this->assertEqualsCanonicalizing(['Portfolio', 'Clients', 'Careers', 'Website settings', 'System'], $groups->values()->all());
-
         $this->actingAs($this->admin())->get('/studio-aks-panel')->assertOk()->assertSeeInOrder([
-            'Portfolio', 'Projects', 'Project grid', 'Photos by room', 'Heritage landmarks',
-            'Clients', 'Enquiries', 'Client rooms', 'Visits', 'Review links', 'Client quotes', 'Homepage clients', 'Holiday cards', 'Partners', 'Project presentations',
-            'Careers', 'Positions', 'Applications',
-            'Website settings', 'Site content', 'Cost estimator', 'Read aloud', 'Enquiry alerts',
-            'System', 'Backups', 'Broken links',
+            'Home', 'Tasks',
+            'Clients', 'Enquiries', 'Visits', 'Client rooms', 'Presentations', 'Reviews',
+            'Website', 'Projects', 'Journal', 'Heritage', 'Partners', 'Careers', 'Holiday cards', 'Site content',
+            'Settings',
         ]);
+    }
+
+    public function test_every_page_has_one_place_in_the_menu_and_opens(): void
+    {
+        $this->actingAs($this->admin());
+        $panel = Filament::getPanel('studio-aks-panel');
+        $placed = collect(AdminMenu::groups())->collapse()->flatMap(fn (array $place) => array_keys($place[1]));
+
+        // a page added later without a place in AdminMenu could not be found by anyone
+        $this->assertEqualsCanonicalizing(array_values([...$panel->getResources(), ...$panel->getPages(), Account::class]), $placed->all());
+
+        foreach ($placed as $page) {
+            $this->get($page::getUrl())->assertOk();
+            if (is_subclass_of($page, Resource::class) && $page::hasPage('create')) {
+                $this->get($page::getUrl('create'))->assertOk();
+            }
+        }
     }
 
     public function test_needs_attention_lists_only_what_is_waiting(): void
     {
         $this->actingAs($this->admin());
-        $items = fn () => Livewire::test(NeedsAttention::class)->viewData('items')->pluck('count', 'label')->all();
+        $items = fn (string $widget) => Livewire::test($widget)->viewData('items')->pluck('count', 'label')->all();
 
-        $this->assertSame([], $items());
+        $this->assertSame([], $items(NeedsAttention::class));
         Livewire::test(NeedsAttention::class)->assertSee('All caught up');
+        $this->assertSame([], $items(ContentHealth::class));
 
         ContactMessage::create(['name' => 'A', 'email' => 'a@x.test', 'message' => 'Hello']);
         ContactMessage::create(['name' => 'B', 'email' => 'b@x.test', 'message' => 'Read', 'is_read' => true]);
@@ -74,13 +91,30 @@ class AdminOrganisationTest extends TestCase
         MissingPage::create(['path' => '/projects/old-name', 'hits' => 2, 'referrer' => url('/projects')]);
         MissingPage::create(['path' => '/wp-login.php', 'hits' => 9, 'referrer' => null]);   // not a link the studio can fix
 
+        // the people waiting for an answer, apart from what the website lacks
+        $this->assertSame(['New enquiries' => 1], $items(NeedsAttention::class));
         $this->assertSame([
-            'New enquiries' => 1,
             'Live projects: missing Kurdish or Arabic' => 1,
             'Live projects: not on the map' => 1,
             'Photos without a room' => 1,
             'Broken links on your own pages' => 1,
-        ], $items());
+        ], $items(ContentHealth::class));
+    }
+
+    public function test_one_waiting_opens_at_once_and_several_open_their_list(): void
+    {
+        $this->actingAs($this->admin());
+        $item = fn () => Livewire::test(NeedsAttention::class)->viewData('items')->sole();
+
+        $first = ContactMessage::create(['name' => 'Shilan', 'email' => 'a@x.test', 'message' => 'Hello']);
+        $this->assertSame(ContactMessageResource::getUrl('edit', ['record' => $first]), $item()['url']);
+        $this->assertStringContainsString('Shilan', $item()['who']);
+
+        foreach (['Dara', 'Naz', 'Hêvî'] as $name) {
+            ContactMessage::create(['name' => $name, 'email' => 'b@x.test', 'message' => 'Hello']);
+        }
+        $this->assertSame(ContactMessageResource::getUrl(), $item()['url']);
+        $this->assertStringEndsWith('and 1 more', $item()['who']);
     }
 
     public function test_content_health_finds_what_live_projects_lack_and_opens_them(): void
@@ -101,7 +135,7 @@ class AdminOrganisationTest extends TestCase
         $this->assertEqualsCanonicalizing([$pinOnly->id], Project::query()->needing('pin')->pluck('id')->all());
 
         // the dashboard line opens the list showing just those
-        $item = Livewire::test(NeedsAttention::class)->viewData('items')->firstWhere('label', 'Live projects: missing Kurdish or Arabic');
+        $item = Livewire::test(ContentHealth::class)->viewData('items')->firstWhere('label', 'Live projects: missing Kurdish or Arabic');
         $this->assertSame(1, $item['count']);
         parse_str((string) parse_url($item['url'], PHP_URL_QUERY), $query);
         Livewire::withQueryParams($query)->test(ListProjects::class)

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ClientRooms\RelationManagers;
 use App\Models\ClientRoom;
 use App\Models\RoomPayment;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -111,8 +112,7 @@ class PaymentsRelationManager extends RelationManager
                 Action::make('receipt')->label('Receipt')->icon(Heroicon::OutlinedEye)->color('gray')
                     ->visible(fn (RoomPayment $record) => filled($record->receipt_path))
                     ->url(fn (RoomPayment $record) => route('filament.studio-aks-panel.room-receipt', $record), shouldOpenInNewTab: true),
-                EditAction::make(),
-                DeleteAction::make()->iconButton(),
+                ActionGroup::make([EditAction::make(), DeleteAction::make()]),
             ])
             ->emptyStateHeading('No payment stages yet')
             ->emptyStateDescription('Write down each stage, what it comes to and when it is due. The client sees them with what is paid so far. Changes they accept and finishes with an extra cost are added by themselves.');

@@ -14,9 +14,7 @@ class TrafficSources extends Widget
 
     protected string $view = 'filament.widgets.traffic-sources';
 
-    protected static ?int $sort = 2;
-
-    protected int|string|array $columnSpan = ['default' => 'full', 'lg' => 1];
+    protected ?string $placeholderHeight = '20.25rem';
 
     protected function getViewData(): array
     {
@@ -26,7 +24,6 @@ class TrafficSources extends Widget
         return [
             'rows' => $rows,
             'max' => max(1, ...array_map(fn ($r) => $r['visitors'], $rows ?: [['visitors' => 0]])),
-            'range' => DashboardRange::label($this->pageFilters),
         ];
     }
 }

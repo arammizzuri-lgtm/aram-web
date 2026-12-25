@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Essays\Schemas;
 
+use App\Filament\Forms\Parts;
 use App\Filament\Resources\Landmarks\Schemas\LandmarkForm;
 use App\Models\Drawing;
 use App\Models\Essay;
@@ -22,6 +23,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Str;
 
 /**
  * The admin's form for a journal essay: its title, line and cover for the
@@ -33,34 +35,39 @@ use Filament\Support\Icons\Heroicon;
  */
 class EssayForm
 {
-    private const KU = ['dir' => 'rtl', 'lang' => 'ckb'];
-
-    private const AR = ['dir' => 'rtl', 'lang' => 'ar'];
-
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
-            Tabs::make('Essay')->persistTabInQueryString()->columnSpanFull()->tabs([
+            Tabs::make('Essay')->vertical()->contained(false)->persistTabInQueryString()->columnSpanFull()->tabs([
                 Tab::make('Essay')->icon(Heroicon::OutlinedDocumentText)->schema([
-                    Section::make('Title and line')->columns(3)->columnSpanFull()
-                        ->description('What the card on /journal says, and the top of the page.')
-                        ->schema([
-                            TextInput::make('title_en')->label('Title (English)')->required()->maxLength(200),
-                            TextInput::make('title_ku')->label('Title (Kurdish)')->maxLength(200)->extraInputAttributes(self::KU),
-                            TextInput::make('title_ar')->label('Title (Arabic)')->maxLength(200)->extraInputAttributes(self::AR),
-                            Textarea::make('summary_en')->label('One line (English)')->rows(3)->helperText('Under the title, and on the card.'),
-                            Textarea::make('summary_ku')->label('One line (Kurdish)')->rows(3)->extraInputAttributes(self::KU),
-                            Textarea::make('summary_ar')->label('One line (Arabic)')->rows(3)->extraInputAttributes(self::AR),
-                        ]),
-                    Section::make('Cover photograph')->columns(3)->columnSpanFull()->schema([
-                        FileUpload::make('image')->label('Cover photograph')->image()
-                            ->disk('public')->directory('journal')->visibility('public')->imagePreviewHeight('160')->maxSize(20480)
-                            ->helperText('Landscape. The card on /journal, the top of the page and the link preview. Your own photograph, or one you may use — then write its credit.'),
-                        TextInput::make('image_credit')->label('Photo credit')->maxLength(200),
-                        TextInput::make('image_source')->label('Photo source link')->url()->maxLength(300),
+                    Section::make('Title and line')->description('The top of the page, and its card in the journal.')->schema([
+                        Parts::languages('title_en', 'Title', max: 200, each: fn ($field, string $lang) => $field->required($lang === 'en')),
+                        Parts::languages('summary_en', 'One line under it', 3),
                     ]),
-                    Section::make('Drawing sheet on the card')->columnSpanFull()->collapsible()->collapsed()
-                        ->description('For an essay with plates and no cover photograph: its card on /journal shows a plan and a section from its own drawings, with a title block.')
+                    Section::make('Cover')->columns(2)->schema([
+                        FileUpload::make('image')->label('Photograph')->image()
+                            ->disk('public')->directory('journal')->visibility('public')->imagePreviewHeight('160')->maxSize(20480)
+                            ->helperText('Landscape, your own or one you may use. It is on the card, at the top of the page and in shared links.')
+                            ->columnSpanFull(),
+                        TextInput::make('image_credit')->label('Whose photograph')->maxLength(200),
+                        TextInput::make('image_source')->label('Link to its source')->url()->maxLength(300),
+                    ]),
+                ]),
+                Tab::make('The page')->icon(Heroicon::OutlinedNewspaper)->schema([
+                    Section::make('The page')->contained(false)
+                        ->description('Its sections, in the order they are read. In a text: an empty line between paragraphs, "- " for a list, "> " for a quotation, "## " for a small heading, **bold**, *italic*, [a link](https://…).')
+                        ->schema([
+                            Builder::make('sections')->hiddenLabel()
+                                ->blocks([...LandmarkForm::blocks(Essay::BLOCKS), ...self::blocks()])
+                                ->collapsible()->collapsed(fn (?array $state) => filled($state))
+                                ->cloneable()->reorderableWithButtons()->blockNumbers(false)
+                                ->blockPickerColumns(2)->blockPickerWidth('2xl')
+                                ->addActionLabel('Add a section'),
+                        ]),
+                ]),
+                Tab::make('Card and ending')->icon(Heroicon::OutlinedRectangleStack)->schema([
+                    Section::make('A drawing on the card')
+                        ->description('For an essay with plates and no cover photograph: its card shows a plan and a section of its own, with a title block.')
                         ->schema([
                             Grid::make(2)->schema([
                                 Select::make('extras.cover_plan')->label('Plan')->options(fn () => Drawing::options())->searchable(),
@@ -72,42 +79,32 @@ class EssayForm
                             LandmarkForm::tri('extras.note', 'Count', help: 'e.g. 12 PLANS · 5 SECTIONS'),
                             TextInput::make('extras.code')->label('Sheet code')->maxLength(40)->placeholder('CH-01 — CH-08'),
                         ]),
-                    Section::make('At the end, and for search engines')->columnSpanFull()->collapsible()->collapsed()->schema([
+                    Section::make('At the end of the page')->schema([
                         LandmarkForm::tri('extras.byline', 'Byline, beside the date', help: 'e.g. ARAM MIZURI RESEARCH'),
                         LandmarkForm::tri('extras.credit', 'Credit, under the summary', true, 2, '**bold**, [a link](https://…).'),
                         LandmarkForm::tri('extras.link', 'A button at the end'),
                         Grid::make(2)->schema([
-                            TextInput::make('extras.link_url')->label('Where it leads')->maxLength(300)
-                                ->helperText('A page of this site from its first slash (/kurdistan-heritage), kept in the reader\'s language, or a full https:// link.'),
-                            TextInput::make('extras.about')->label('The building or place it is about')->maxLength(200)->placeholder('Erbil Citadel'),
+                            TextInput::make('extras.link_url')->label('Where the button leads')->maxLength(300)
+                                ->helperText('A page of this site from its first slash (/kurdistan-heritage), kept in the reader’s language, or a full https:// link.'),
+                            TextInput::make('extras.about')->label('The building or place it is about')->maxLength(200)->placeholder('Erbil Citadel')
+                                ->helperText('For search engines.'),
                         ]),
                     ]),
-                    Section::make('Publishing')->columns(3)->columnSpanFull()->schema([
-                        TextInput::make('slug')->label('Web address')->prefix('/journal/')->maxLength(120)
+                ]),
+                Tab::make('Publishing')->icon(Heroicon::OutlinedGlobeAlt)->schema([
+                    Section::make('On the website')->columns(2)->schema([
+                        Parts::live()->default(false)->inline(false)->helperText('Off, it is a draft: only Preview shows it.'),
+                        DatePicker::make('date')->label('Date')->required()->default(now()),
+                        TextInput::make('slug')->label('Page address')->prefix('/journal/')->maxLength(120)
                             ->rules(['nullable', 'regex:/^[a-z0-9-]+$/'])
                             ->rule(fn (?Essay $record) => function (string $attribute, $value, Closure $fail) use ($record) {
                                 if (filled($value) && ! Essay::slugIsFree($value, $record?->id)) {
                                     $fail('Another page of the journal has this address.');
                                 }
                             })
-                            ->helperText('Small letters, digits and hyphens. Made from the English title when left empty.'),
-                        DatePicker::make('date')->label('Date')->required()->default(now())->native(false),
-                        Toggle::make('is_published')->label('Shown on the website')->default(false)->inline(false)
-                            ->helperText('A draft is reachable only through Preview.'),
+                            ->placeholder('made from the English title')
+                            ->helperText('Small letters, digits and hyphens.')->columnSpanFull(),
                     ]),
-                ]),
-                Tab::make('The page')->icon(Heroicon::OutlinedNewspaper)->schema([
-                    Section::make('The page')->columnSpanFull()
-                        ->description('Sections, in the order they are read: the same kinds as a heritage landmark\'s page, and the journal\'s own for an essay on buildings (figures at the top, chapters, plates). Text: a blank line between paragraphs, "- " for a list, "> " for a quotation, "## " for a small heading, **bold**, *italic*, [a link](https://…).')
-                        ->schema([
-                            Builder::make('sections')->label('')
-                                ->blocks([...LandmarkForm::blocks(Essay::BLOCKS), ...self::blocks()])
-                                ->collapsible()->collapsed(fn (?array $state) => filled($state))
-                                ->cloneable()->reorderableWithButtons()->blockNumbers(false)
-                                ->blockPickerColumns(2)->blockPickerWidth('2xl')
-                                ->addActionLabel('Add a section')
-                                ->columnSpanFull(),
-                        ]),
                 ]),
             ]),
         ]);
@@ -125,7 +122,7 @@ class EssayForm
             ->reorderable()->collapsible()->collapsed()->cloneable()->defaultItems(0)->addActionLabel($add);
         $drawings = fn (string $name, string $label, bool $plans) => $list($name, $label, [
             Select::make('drawing')->label('Drawing')->options(fn () => Drawing::options())->searchable()->required()
-                ->helperText('The essays\' own drawings, or a plan traced in Portfolio → Drawings.'),
+                ->helperText('The essays\' own drawings, or a plan traced in Journal → Drawings.'),
             $tri('caption', 'Caption under it', help: $plans ? 'e.g. "Ground floor"' : 'e.g. "Long section"'),
             ...($plans ? [Toggle::make('wide')->label('Wide: the whole width of the plate')] : []),
         ], 'Add a drawing', 'caption');
@@ -135,18 +132,18 @@ class EssayForm
                 $list('items', 'Figures', [$tri('label', 'Word'), TextInput::make('value')->label('Figure')->required()->maxLength(40)->placeholder('12')], 'Add a figure', 'label'),
             ]),
 
-            Block::make('chapter')->label(fn (?array $state) => 'Chapter'.(filled($state['heading_en'] ?? null) ? ' · '.$state['heading_en'] : ''))
+            Block::make('chapter')->label(Parts::kind('Chapter', fn (array $s) => $s['heading_en'] ?? null))
                 ->icon(Heroicon::OutlinedBookOpen)->schema([
                     Select::make('style')->label('Kind')->default('text')->native(false)
                         ->options(['text' => 'Text', 'sources' => 'Sources: the reading list, left to right']),
                     $tri('heading', 'Heading'),
                     Builder::make('parts')->label('Parts, in the order they are read')->blocks([
-                        Block::make('paragraphs')->label(fn (?array $state) => 'Paragraphs · '.LandmarkForm::words($state['text_en'] ?? ''))
+                        Block::make('paragraphs')->label(Parts::kind('Paragraphs', fn (array $s) => LandmarkForm::words($s['text_en'] ?? '')))
                             ->schema([$tri('text', 'Paragraphs', true, 8, 'A blank line between paragraphs; **bold**, *italic*, [a link](https://…).')]),
-                        Block::make('note')->label(fn (?array $state) => 'Note · '.LandmarkForm::words($state['text_en'] ?? ''))
+                        Block::make('note')->label(Parts::kind('Note', fn (array $s) => LandmarkForm::words($s['text_en'] ?? '')))
                             ->schema([$tri('text', 'Note, on a gold rule', true, 4)]),
                         Block::make('quote')->label('Quotation')->schema([$tri('text', 'Quotation', true, 3), $tri('cite', 'Whose words')]),
-                        Block::make('list')->label(fn (?array $state) => 'List · '.count($state['items'] ?? []))->schema([
+                        Block::make('list')->label(Parts::kind('List', fn (array $s) => count($s['items'] ?? [])))->schema([
                             Select::make('style')->label('Kind')->default('terms')->native(false)
                                 ->options(['terms' => 'Terms: a word and what it means', 'build' => 'How it is built: a part and how it is made']),
                             $list('items', 'Items', [
@@ -173,7 +170,7 @@ class EssayForm
                             $tri('text', 'Link text'),
                             TextInput::make('anchor')->label('Entry')->prefix('/journal/glossary#')->required()->maxLength(60)->rules(['regex:/^[a-z0-9-]+$/']),
                         ]),
-                        Block::make('refs')->label(fn (?array $state) => 'Sources · '.count($state['items'] ?? []))->schema([
+                        Block::make('refs')->label(Parts::kind('Sources', fn (array $s) => count($s['items'] ?? [])))->schema([
                             Repeater::make('items')->label('Sources')->schema([
                                 Textarea::make('text')->label('Source')->rows(2)->required()
                                     ->helperText('Authors (year), ‘Title’, *Journal or book* volume, pages. [doi.org/…](https://doi.org/…)'),
@@ -183,7 +180,7 @@ class EssayForm
                         ->blockPickerColumns(2)->addActionLabel('Add a part'),
                 ]),
 
-            Block::make('explainer')->label(fn (?array $state) => 'In one minute · '.count($state['scenes'] ?? []).' scenes')
+            Block::make('explainer')->label(Parts::kind('In one minute', fn (array $s) => ($s['scenes'] ?? []) ? Str::plural('scene', count($s['scenes']), true) : null))
                 ->icon(Heroicon::OutlinedPlayCircle)->schema([
                     $tri('heading', 'Heading'),
                     $list('scenes', 'Scenes, played one after another', [
@@ -210,7 +207,7 @@ class EssayForm
             ]),
 
             // a chart drawn like an architect's sheet; its drawing and texts are code (public/journal-charts.js)
-            Block::make('chart')->label(fn (?array $state) => 'Chart · '.($state['v'] ?? ''))->icon(Heroicon::OutlinedChartBar)->schema([
+            Block::make('chart')->label(Parts::kind('Chart', fn (array $s) => $s['v'] ?? null))->icon(Heroicon::OutlinedChartBar)->schema([
                 Select::make('v')->label('Chart')->required()->options([
                     'gap' => 'The winter gap, as storeys of 500 MW',
                     'stairs' => 'The Runaki tariff, as a staircase',
@@ -220,7 +217,7 @@ class EssayForm
                 ]),
             ]),
 
-            Block::make('plates')->label(fn (?array $state) => 'Plates · '.count($state['plates'] ?? []).(filled($state['heading_en'] ?? null) ? ' · '.$state['heading_en'] : ''))
+            Block::make('plates')->label(Parts::kind('Plates', fn (array $s) => [count($s['plates'] ?? []), $s['heading_en'] ?? null]))
                 ->icon(Heroicon::OutlinedRectangleGroup)->schema([
                     $tri('heading', 'Heading'),
                     $tri('key', 'A word on the plates', true, 3),

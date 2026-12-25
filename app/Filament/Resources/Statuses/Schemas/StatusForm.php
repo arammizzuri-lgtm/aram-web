@@ -13,24 +13,25 @@ class StatusForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make()
-                ->columns(2)
+            Section::make('The status')->columnSpanFull()
+                ->columns(3)
                 ->schema([
                     TextInput::make('name')
-                        ->label('Status text')
+                        ->label('Status')
                         ->required()->maxLength(80)
                         ->unique(ignoreRecord: true)
                         // Projects store this exact text, so it is locked once
                         // created (delete + recreate to change it).
                         ->disabledOn('edit')->dehydrated()
-                        ->helperText('The full status stored on each project, e.g. “Under Construction”. Set once, then leave it.'),
+                        ->placeholder('Under Construction')
+                        ->helperText('Every project of this status keeps it, so it is set once.'),
                     TextInput::make('badge')
-                        ->label('Short badge label')
+                        ->label('Short, for the card')
                         ->maxLength(40)
-                        ->placeholder('e.g. Concept')
-                        ->helperText('Shown on the grid card. Defaults to the status text if left blank.'),
+                        ->placeholder('Concept')
+                        ->helperText('Empty: the status itself.'),
                     Select::make('tone')
-                        ->label('Badge colour')
+                        ->label('Colour')
                         ->options(Status::TONES)
                         ->default('done')->required()->native(false),
                 ]),

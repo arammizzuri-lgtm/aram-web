@@ -6,6 +6,7 @@ use App\Models\ClientRoom;
 use App\Models\ProjectUpdate;
 use App\Models\RoomComment;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -97,7 +98,7 @@ class CommentsRelationManager extends RelationManager
             ])
             ->recordActions([
                 self::answer($room)->visible(fn (RoomComment $record) => ! $record->from_studio),
-                DeleteAction::make()->iconButton(),
+                ActionGroup::make([DeleteAction::make()]),
             ])
             ->emptyStateHeading('No conversation yet')
             ->emptyStateDescription('The client and the people in the room can comment under any progress update, or pin a comment to a spot on a drawing. You answer here, and they see it there.');

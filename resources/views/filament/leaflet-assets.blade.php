@@ -1,48 +1,11 @@
-{{-- Leaflet assets + the map-picker Alpine component for the admin panel.
-     Loaded once into every panel page <head> so the project form's map
-     picker (and any future map field) can initialise. Mirrors the public
-     site: Leaflet 1.9.4 + CartoDB dark tiles. --}}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<style>
-    .amp-wrap { --amp-gold: #E8B834; }
-    .amp-search { display: flex; gap: 0.5rem; margin-bottom: 0.6rem; }
-    .amp-search input {
-        flex: 1; background: rgba(255,255,255,0.04);
-        border: 1px solid rgba(255,255,255,0.12); border-radius: 0.5rem;
-        color: #e6e6e6; padding: 0.5rem 0.75rem; font-size: 0.875rem; outline: none;
-    }
-    .amp-search input:focus { border-color: var(--amp-gold); }
-    .amp-search button {
-        background: rgba(232,184,52,0.14); color: var(--amp-gold);
-        border: 1px solid rgba(232,184,52,0.35); border-radius: 0.5rem;
-        padding: 0 0.9rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
-        white-space: nowrap;
-    }
-    .amp-search button:hover { background: var(--amp-gold); color: #111; }
-    .amp-map {
-        height: 380px; width: 100%; border-radius: 0.75rem;
-        border: 1px solid rgba(255,255,255,0.12); overflow: hidden; z-index: 0;
-        background: #1a1a1c;
-    }
-    .amp-foot {
-        display: flex; align-items: center; justify-content: space-between;
-        gap: 0.75rem; margin-top: 0.55rem; font-size: 0.8rem; color: #9aa0a6;
-    }
-    .amp-coords { font-variant-numeric: tabular-nums; }
-    .amp-coords b { color: #e6e6e6; font-weight: 600; }
-    .amp-clear {
-        background: none; border: 1px solid rgba(255,255,255,0.15);
-        color: #c8c8c8; border-radius: 0.5rem; padding: 0.3rem 0.7rem;
-        font-size: 0.75rem; cursor: pointer;
-    }
-    .amp-clear:hover { border-color: #e06666; color: #e06666; }
-    .amp-pin svg { filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); }
-    .leaflet-container { background: #1a1a1c; }
-</style>
-
+{{-- The map with a pin, in the project, landmark and partner forms (forms/components/map-picker); its look
+     is in admin.css. Leaflet itself is fetched when the first map is opened, not on every page. --}}
 <script>
+    window.loadLeaflet = () => window.leafletLoading ??= new Promise((ready, failed) => {
+        const at = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet';
+        document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: at + '.css' }),
+            Object.assign(document.createElement('script'), { src: at + '.js', onload: ready, onerror: failed }));
+    });
     document.addEventListener('alpine:init', () => {
         Alpine.data('mapPicker', (config) => ({
             map: null,
@@ -50,26 +13,29 @@
             lat: null,
             lng: null,
             searching: false,
+            offline: false,
 
             init() {
                 this.lat = this._num(this.$wire.get(config.latPath));
                 this.lng = this._num(this.$wire.get(config.lngPath));
-                this.$nextTick(() => this.build());
+                window.loadLeaflet().then(() => this.build(), () => { this.offline = true; });
             },
 
             build() {
                 const has = this.lat !== null && this.lng !== null;
                 const map = L.map(this.$refs.map, {
                     zoomControl: true,
-                    attributionControl: false,
                     scrollWheelZoom: true,
                 }).setView(has ? [this.lat, this.lng] : config.center, has ? 15 : config.zoom);
+                map.attributionControl.setPrefix('');
 
-                if (config.tiles) {
-                    L.tileLayer(config.tiles, {
-                        subdomains: 'abcd', maxZoom: 19, detectRetina: true,
-                    }).addTo(map);
-                }
+                // the plot from above, and the streets where the map service has its key
+                const above = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics' });
+                const streets = config.tiles && L.tileLayer(document.documentElement.classList.contains('dark') ? config.tiles.dark : config.tiles.light, {
+                    subdomains: 'abcd', maxZoom: 19, detectRetina: true, attribution: '© OpenStreetMap, © CARTO',
+                });
+                (streets || above).addTo(map);
+                if (streets) L.control.layers({ Streets: streets, 'From above': above }).addTo(map);
 
                 this.map = map;
                 if (has) this._drawMarker(this.lat, this.lng);

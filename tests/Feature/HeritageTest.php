@@ -493,7 +493,7 @@ class HeritageTest extends TestCase
         $this->actingAs($admin)->get(LandmarkResource::getUrl('index'))->assertOk()->assertSee('Göbekli Tepe')->assertSee('Duplicate');
         $this->actingAs($admin)->get(LandmarkResource::getUrl('create'))->assertOk()->assertSee('Add a section')->assertSee('Built of')->assertSee('Its state today');
         $this->actingAs($admin)->get(LandmarkResource::getUrl('edit', ['record' => $l]))->assertOk()
-            ->assertSee('Preview')->assertSee('The hill')->assertSee('Cover photograph');
+            ->assertSee('Preview')->assertSee('The hill')->assertSee('Whose photograph');
         // a page with a "how it was built" section opens in the editor too
         $this->actingAs($admin)->get(LandmarkResource::getUrl('edit', ['record' => Landmark::where('slug', 'gobekli-tepe')->sole()]))->assertOk()
             ->assertSee('How it was built')->assertSee('How a ring was raised');

@@ -14,9 +14,7 @@ class TopProjects extends Widget
 
     protected string $view = 'filament.widgets.top-projects';
 
-    protected static ?int $sort = 1;
-
-    protected int|string|array $columnSpan = ['default' => 'full', 'lg' => 2];
+    protected ?string $placeholderHeight = '20rem';
 
     protected function getViewData(): array
     {
@@ -26,7 +24,6 @@ class TopProjects extends Widget
         return [
             'rows' => $rows,
             'max' => max(1, ...array_map(fn ($r) => $r['views'], $rows ?: [['views' => 0]])),
-            'range' => DashboardRange::label($this->pageFilters),
         ];
     }
 }

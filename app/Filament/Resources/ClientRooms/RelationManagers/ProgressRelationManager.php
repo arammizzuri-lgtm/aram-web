@@ -6,6 +6,7 @@ use App\Filament\Resources\Projects\RelationManagers\UpdatesRelationManager;
 use App\Models\ClientRoom;
 use App\Models\ProjectUpdate;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -36,6 +37,8 @@ class ProgressRelationManager extends UpdatesRelationManager
     protected static string $relationship = 'progress';
 
     protected static ?string $title = 'Updates from the site';
+
+    protected static ?string $modelLabel = 'update';
 
     protected static string|\BackedEnum|null $icon = Heroicon::OutlinedCamera;
 
@@ -89,34 +92,26 @@ class ProgressRelationManager extends UpdatesRelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->recordTitle(fn (ProjectUpdate $record) => self::name($record) ?: 'the update of '.$record->date->format('j M Y'))
+            ->recordTitle(fn (ProjectUpdate $record) => self::name($record) ?: $record->date->format('j M Y'))
             ->defaultSort('date', 'desc')
             ->modifyQueryUsing(fn ($query) => $query->with('member'))
             ->columns([
                 ImageColumn::make('preview')->label('')
                     ->state(fn (ProjectUpdate $r) => $r->imageUrls('sm')[0] ?? null)
-                    ->height(48)->extraImgAttributes(['style' => 'width:72px;object-fit:cover;border-radius:6px;']),
+                    ->height(44)->extraImgAttributes(['style' => 'width:66px;object-fit:cover'])->extraCellAttributes(['class' => 'am-pic']),
                 TextColumn::make('words')->label('Update')->wrap()->extraAttributes(['dir' => 'auto'])
-                    ->state(fn (ProjectUpdate $r) => $r->anyTitle('en') ?: Str::limit((string) $r->anyNote('en'), 140) ?: count((array) $r->images).' photos')
+                    ->state(fn (ProjectUpdate $r) => $r->anyTitle('en') ?: Str::limit((string) $r->anyNote('en'), 140) ?: ($n = count((array) $r->images)).' '.Str::plural('photo', $n))
                     ->description(fn (ProjectUpdate $r) => $r->anyTitle('en') && $r->anyNote('en') ? Str::limit($r->anyNote('en'), 140) : null),
                 TextColumn::make('date')->date('j M Y')
                     ->description(fn (ProjectUpdate $r) => $r->author_name ? 'by '.$r->author_name : null),
-                TextColumn::make('state')->label('Who sees it')->badge()
-                    ->state(fn (ProjectUpdate $r) => match (true) {
-                        $r->is_waiting => 'Waits for your OK',
-                        $r->in_journal && ! $r->is_private => 'The room, the site, the journal',
-                        ! $r->is_private => 'The room and the site',
-                        default => 'The room',
-                    })
-                    ->color(fn (ProjectUpdate $r) => $r->is_waiting ? 'warning' : ($r->is_private ? 'gray' : 'success')),
+                self::seenBy(),
             ])
             ->headerActions([self::add($this->room())])
             ->recordActions([
                 Action::make('ok')->label('OK, show it')->icon(Heroicon::OutlinedCheck)->color('success')
                     ->visible(fn (ProjectUpdate $record) => $record->is_waiting)
                     ->action(fn (ProjectUpdate $record) => self::approve($this->room(), $record)),
-                EditAction::make(),
-                DeleteAction::make()->iconButton(),
+                ActionGroup::make([EditAction::make(), DeleteAction::make()]),
             ])
             ->emptyStateHeading('No updates yet')
             ->emptyStateDescription('A few photos and a line after each visit is all it takes. The client sees them in the room and can comment under each one. Someone on the site can post them for you: add them under People.');

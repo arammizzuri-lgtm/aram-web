@@ -9,7 +9,7 @@ use Filament\Forms\Components\Field;
  * dragging, instead of typing coordinates. It does not persist a value itself
  * ({@see setUp()} marks it non-dehydrated); it reads and writes the sibling
  * `lat` / `lng` fields directly via Livewire, so the same pin drives the
- * public site map. Erbil-centred with the site's dark CartoDB tiles.
+ * public site map. It opens on Erbil.
  */
 class MapPicker extends Field
 {
@@ -39,11 +39,15 @@ class MapPicker extends Field
     }
 
     /**
-     * The keyed CARTO tile URL, or null when CARTO_BASEMAPS_KEY is unset —
-     * keyless CARTO tiles are only an "API KEY REQUIRED" watermark.
+     * The keyed CARTO street tiles, for the light and the dark theme; null when CARTO_BASEMAPS_KEY
+     * is unset (keyless tiles are only an "API KEY REQUIRED" watermark): the satellite view alone then.
+     *
+     * @return array{light: string, dark: string}|null
      */
-    public function getTiles(): ?string
+    public function getTiles(): ?array
     {
-        return carto_tiles('dark_all');
+        $light = carto_tiles('light_all');
+
+        return $light ? ['light' => $light, 'dark' => carto_tiles('dark_all')] : null;
     }
 }

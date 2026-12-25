@@ -20,13 +20,11 @@ use App\Filament\Resources\ClientRooms\Schemas\ClientRoomForm;
 use App\Filament\Resources\ClientRooms\Tables\ClientRoomsTable;
 use App\Filament\Resources\Projects\RelationManagers\TasksRelationManager;
 use App\Models\ClientRoom;
-use BackedEnum;
 use Filament\Resources\RelationManagers\RelationGroup;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 /**
  * Client rooms: each client's private pages for their project — progress,
@@ -38,15 +36,7 @@ class ClientRoomResource extends Resource
 {
     protected static ?string $model = ClientRoom::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
-
     protected static ?string $recordTitleAttribute = 'client_name';
-
-    protected static string|UnitEnum|null $navigationGroup = 'Clients';
-
-    protected static ?int $navigationSort = 2;
-
-    protected static ?string $navigationLabel = 'Client rooms';
 
     protected static ?string $modelLabel = 'client room';
 

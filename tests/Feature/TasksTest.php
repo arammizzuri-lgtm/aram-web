@@ -81,7 +81,7 @@ class TasksTest extends TestCase
         $this->assertSame('1', Tasks::getNavigationBadge());
 
         $page->call('move', $task->id, 'doing')->call('toggleStep', $task->id, 1)
-            ->assertSee('Weekly site visit')->assertSee('☑ 1/2')->assertSee('Ankawa House')->assertSee('↻ Every week');
+            ->assertSee('Weekly site visit')->assertSee('1 of 2 steps')->assertSee('Ankawa House')->assertSee('↻ Every week');
         $this->assertSame(['doing', [0, 1]], [$task->fresh()->status, [(int) $task->fresh()->checklist[0]['done'], (int) $task->fresh()->checklist[1]['done']]]);
 
         $page->call('move', $task->id, 'done');
@@ -135,7 +135,7 @@ class TasksTest extends TestCase
         $page = Livewire::test(Tasks::class);
 
         // done: the next one appears; undone, it goes again and this one is as it was
-        $page->call('move', $task->id, 'done')->assertNotified('Moved to Done — the next one is in To do');
+        $page->call('move', $task->id, 'done')->assertNotified('Moved to Done; the next one is in To do');
         $this->assertSame(2, Task::count());
         $undo($page)->assertNotified('Undone');
         $this->assertSame([1, 'todo', 'weekly', null, true], [Task::count(), $task->fresh()->status, $task->fresh()->repeat, $task->fresh()->done_at, $task->fresh()->pinned]);
@@ -204,11 +204,11 @@ class TasksTest extends TestCase
         // typed on the page: a preview, then Enter adds it; Undo takes it away
         $page = Livewire::test(Tasks::class)->set('quick', 'Call Dara tomorrow 4pm #client')
             ->assertSee('Due Sat 21 Nov, 16:00')->assertSee('Enter to add');
-        $page->call('quickAdd')->assertSet('quick', '')->assertNotified('Added “Call Dara” — due Sat 21 Nov, 16:00');
+        $page->call('quickAdd')->assertSet('quick', '')->assertNotified('Added “Call Dara”, due Sat 21 Nov, 16:00');
         $this->assertSame(['Call Dara', '2026-11-21 13:00:00', ['client']], [Task::sole()->title, Task::sole()->getRawOriginal('due_at'), Task::sole()->labels]);
         $page->dispatch('undo-task', token: session('task_undo')['token']);
         $this->assertSame(0, Task::count());
-        $page->call('quickAdd', '#client tomorrow')->assertNotified('Write what to do — and a day or time if it has one');
+        $page->call('quickAdd', '#client tomorrow')->assertNotified('Write what to do, and when if it has a day');
         $this->assertSame(0, Task::count());
     }
 
@@ -239,7 +239,12 @@ class TasksTest extends TestCase
 
         // the project's tab: each task's time, and the totals
         Livewire::test(TasksRelationManager::class, ['ownerRecord' => $this->project, 'pageClass' => EditProject::class])
-            ->assertSee('1h 45m')->assertSee('20m')->assertSee('2h 5m')->assertSee('1h 30m');
+            ->assertSee('1h 45m')->assertSee('20m')->assertSee('2h 5m')->assertSee('1h 30m')
+            // "Add, then another": the next one is offered at the same time, not moved by the time zone
+            ->mountTableAction('create')->setTableActionData(['title' => 'Order the tiles', 'due_at' => '2027-01-14 10:00'])
+            ->callMountedTableAction(['another' => true])
+            ->assertTableActionDataSet(fn (array $data) => $data['title'] === null && str_contains($data['due_at'], '2027-01-14') && str_contains($data['due_at'], '10:00'));
+        $this->assertSame('2027-01-14 07:00:00', Task::firstWhere('title', 'Order the tiles')->getRawOriginal('due_at'));
         $this->assertSame(['0m', '45m', '1h 30m', '6h', '2h 5m'], array_map(Task::hm(...), [0, 45, 90, 360, 125]));
     }
 
@@ -330,7 +335,7 @@ class TasksTest extends TestCase
             ->assertSee('Friday 20 November')->assertSee('4 left for today · 1 done')
             ->assertSee('Late drawing')->assertSee('Call the mayor')->assertSee('Pinned plan')->assertSee('Being timed')
             ->assertDontSee('After midnight')->assertDontSee('Filed today')->assertDontSee('in the next 7 days')
-            ->assertDontSee('Start →');   // to do here goes straight to Done
+            ->assertDontSee("'doing')", false);   // to do here goes straight to Done
 
         $page->call('move', $late->id, 'done')->assertSee('3 left for today · 2 done')->assertDontSee('Late drawing');
     }

@@ -8,28 +8,15 @@ use App\Filament\Resources\Statuses\Pages\ListStatuses;
 use App\Filament\Resources\Statuses\Schemas\StatusForm;
 use App\Filament\Resources\Statuses\Tables\StatusesTable;
 use App\Models\Status;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class StatusResource extends Resource
 {
     protected static ?string $model = Status::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCheckBadge;
-
     protected static ?string $recordTitleAttribute = 'name';
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
-
-    protected static ?int $navigationSort = 2;
-
-    protected static ?string $navigationLabel = 'Statuses';
-
-    protected static ?string $navigationParentItem = 'Projects';
 
     protected static ?string $pluralModelLabel = 'Project Statuses';
 

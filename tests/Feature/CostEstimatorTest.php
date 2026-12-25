@@ -62,7 +62,7 @@ class CostEstimatorTest extends TestCase
     {
         $admin = User::create(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'secret-password']);
         $this->actingAs($admin);
-        $this->get(CostEstimator::getUrl())->assertOk()->assertSee('An example, at the saved rates')->assertSee('$446,000 – $554,000');
+        $this->get(CostEstimator::getUrl())->assertOk()->assertSee('At the saved rates')->assertSee('$446,000 – $554,000');
 
         Livewire::test(CostEstimator::class)
             ->fillForm(['premium_low' => 500, 'premium_high' => 600, 'fee_basis' => 'per_m2', 'fee_low' => 10, 'fee_high' => 15, 'iqd_rate' => 0])

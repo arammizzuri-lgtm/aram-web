@@ -104,7 +104,7 @@ class BackupsTest extends TestCase
         $admin = User::create(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'secret-password']);
         $this->actingAs($admin);
 
-        $this->get(Backups::getUrl())->assertOk()->assertSee('before a deploy')->assertSee('Download the database')->assertSee('Download everything');
+        $this->get(Backups::getUrl())->assertOk()->assertSee('before an update')->assertSee('Download the database')->assertSee('Download everything');
 
         $response = $this->get($fresh)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->assertStringContainsString('attachment; filename=aram-mizuri-database-', $response->headers->get('Content-Disposition'));

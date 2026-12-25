@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 
 class EditEssay extends EditRecord
 {
+    use \App\Filament\Concerns\DrawsOpenSections;
     use \App\Filament\Concerns\ShowsTranslations;
 
     protected static string $resource = EssayResource::class;
@@ -28,7 +29,7 @@ class EditEssay extends EditRecord
             Action::make('open')->label('Open page')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
                 ->url(fn (Essay $record) => $record->url('en'), shouldOpenInNewTab: true)
                 ->visible(fn (Essay $record) => $record->is_published),
-            // the essay to every journal reader, each in their own language (Clients → Journal readers)
+            // the essay to every journal reader, each in their own language (Journal → Readers)
             Action::make('mailReaders')->label('Send to readers')->icon(Heroicon::OutlinedEnvelope)->color('gray')
                 ->visible(fn (Essay $record) => $record->is_published)
                 ->requiresConfirmation()
@@ -46,7 +47,7 @@ class EditEssay extends EditRecord
                 ->action(function (Essay $record) {
                     ['sent' => $sent, 'failed' => $failed] = JournalReaders::sendEssay($record);
                     $failed
-                        ? Notification::make()->warning()->title("Sent to {$sent}; {$failed} could not be sent")->body('Check the mailbox under Website settings → Enquiry alerts.')->send()
+                        ? Notification::make()->warning()->title("Sent to {$sent}; {$failed} could not be sent")->body('Check the mailbox under Settings → E-mail alerts.')->send()
                         : Notification::make()->success()->title("Sent to {$sent} ".($sent === 1 ? 'reader' : 'readers'))->send();
                 }),
             DeleteAction::make(),

@@ -7,5 +7,8 @@ use Filament\Resources\Pages\CreateRecord;
 
 class CreateLandmark extends CreateRecord
 {
+    use \App\Filament\Concerns\DrawsOpenSections;
+    use \App\Filament\Concerns\WritesLanguages;
+
     protected static string $resource = LandmarkResource::class;
 }

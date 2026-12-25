@@ -111,8 +111,8 @@ class ChoicesRelationManager extends RelationManager
             ])
             ->headerActions([self::add($room)])
             ->recordActions([
-                EditAction::make()->visible(fn (RoomChoice $record) => $record->isPending()),
                 ActionGroup::make([
+                    EditAction::make()->visible(fn (RoomChoice $record) => $record->isPending()),
                     Action::make('reopen')->label('Let them choose again')
                         ->icon(Heroicon::OutlinedArrowPath)
                         ->visible(fn (RoomChoice $record) => ! $record->isPending())

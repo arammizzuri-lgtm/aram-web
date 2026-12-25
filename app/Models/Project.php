@@ -24,7 +24,7 @@ class Project extends Model
     /** Texts whose empty Kurdish/Arabic (or English) are translated on save in the admin (App\Support\Translator). */
     public const TRANSLATE = ['name', 'typology', 'location', 'desc', 'narrative'];
 
-    use SoftDeletes;   // deleted goes to the trash first (Portfolio → Projects → Trashed)
+    use SoftDeletes;   // deleted goes to the trash first (the "Trashed" filter of Projects)
 
     /**
      * Tile footprints on the public bento grid, which flows into three rows:

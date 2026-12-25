@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\ClientRooms\RelationManagers;
 
-use App\Models\ClientRoom;
 use App\Models\RoomChange;
 use App\Models\RoomStage;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -88,8 +88,9 @@ class StagesRelationManager extends RelationManager
                     ->description(fn (RoomStage $r) => ! $r->isDone() && $r->pushBy($accepted)->isLate() ? 'Late' : null),
                 TextColumn::make('planned')->label('Planned')->placeholder('—')
                     ->state(fn (RoomStage $r) => $span($r->pushBy($accepted)->plannedStart(), $r->plannedEnd()))
-                    ->description(fn (RoomStage $r) => $r->pushBy($accepted)->pushEnd ? '+'.$r->pushEnd.' days from accepted changes' : null),
+                    ->description(fn (RoomStage $r) => $r->pushBy($accepted)->pushEnd ? '+'.$r->pushEnd.' '.str('day')->plural($r->pushEnd).' from accepted changes' : null),
                 TextColumn::make('actual')->label('Actual')->placeholder('—')
+                    ->extraHeaderAttributes(['class' => 'am-spare'])->extraCellAttributes(['class' => 'am-spare'])
                     ->state(fn (RoomStage $r) => $span($r->started_on, $r->finished_on)),
             ])
             ->headerActions([
@@ -102,8 +103,7 @@ class StagesRelationManager extends RelationManager
                     ->mutateDataUsing(fn (array $data) => ['sort_order' => (int) $room->stages()->max('sort_order') + 1] + self::finished($data)),
             ])
             ->recordActions([
-                self::edit(),
-                DeleteAction::make()->iconButton(),
+                ActionGroup::make([self::edit(), DeleteAction::make()]),
             ])
             ->emptyStateHeading('No timeline yet')
             ->emptyStateDescription('Start from the standard stages: Concept, Permit, Construction drawings, Construction, Handover, in the client\'s language. Rename, add or remove any of them. The client sees how far along each one is.');

@@ -7,11 +7,12 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
-use Filament\Support\Icons\Heroicon;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Icons\Heroicon;
 
 class EditProject extends EditRecord
 {
+    use \App\Filament\Concerns\DrawsOpenSections;
     use \App\Filament\Concerns\ShowsTranslations;
 
     protected static string $resource = ProjectResource::class;
@@ -32,10 +33,26 @@ class EditProject extends EditRecord
                 ->color(fn (): string => $this->record->statusClass() === 'build' ? 'primary' : 'gray')
                 ->url(fn (): string => route('filament.studio-aks-panel.project-board', $this->record), shouldOpenInNewTab: true)
                 ->visible(fn (): bool => $this->record->hasPage()),
-            DeleteAction::make()->label('Move to trash'),
+            DeleteAction::make(),
             RestoreAction::make(),
-            ForceDeleteAction::make()->label('Delete forever'),
+            ForceDeleteAction::make(),
         ];
+    }
+
+    /** Its page, its building progress and its tasks, as tabs across the top. */
+    public function hasCombinedRelationManagerTabsWithContent(): bool
+    {
+        return true;
+    }
+
+    public function getContentTabLabel(): ?string
+    {
+        return 'Project page';
+    }
+
+    public function getContentTabIcon(): Heroicon
+    {
+        return Heroicon::OutlinedBuildingOffice2;
     }
 
     protected function mutateFormDataBeforeFill(array $data): array

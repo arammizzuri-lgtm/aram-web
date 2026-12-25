@@ -136,7 +136,7 @@ class EditClientRoom extends EditRecord
                 $newLink,
                 DeleteAction::make()
                     ->modalDescription('The room, its drawings, receipts and conversation are deleted, and nobody can open it any more. The project, its progress updates and its materials stay.'),
-            ])->icon(Heroicon::OutlinedEllipsisVertical)->color('gray'),
+            ])->label('More')->icon(Heroicon::EllipsisHorizontal)->color('gray')->iconButton()->extraAttributes(['class' => 'am-more']),
         ];
     }
 
@@ -148,11 +148,6 @@ class EditClientRoom extends EditRecord
     public function getTitle(): string
     {
         return $this->room()->client_name;
-    }
-
-    public function getBreadcrumbs(): array
-    {
-        return [ClientRoomResource::getUrl() => 'Client rooms', $this->room()->client_name];
     }
 
     public function hasCombinedRelationManagerTabsWithContent(): bool

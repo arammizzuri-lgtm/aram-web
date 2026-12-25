@@ -110,8 +110,8 @@ class MembersRelationManager extends RelationManager
             ])
             ->headerActions([self::add($this->room())])
             ->recordActions([
-                EditAction::make(),
                 ActionGroup::make([
+                    EditAction::make(),
                     Action::make('open')->label('See their room')->icon(Heroicon::OutlinedEye)
                         ->url(fn (RoomMember $record) => $record->url(), shouldOpenInNewTab: true),
                     ...self::access('room_member_invite'),

@@ -27,9 +27,9 @@ class EditTestimonial extends EditRecord
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
                 ->url(fn (): string => $this->record->project?->hasPage() ? $this->record->project->pageUrl() : site_url('/', 'en').'#quotes', shouldOpenInNewTab: true)
                 ->visible(fn (): bool => (bool) $this->record->is_published),
-            DeleteAction::make()->label('Move to trash'),
+            DeleteAction::make(),
             RestoreAction::make(),
-            ForceDeleteAction::make()->label('Delete forever'),
+            ForceDeleteAction::make(),
         ];
     }
 

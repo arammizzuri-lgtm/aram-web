@@ -283,7 +283,7 @@ class ClientRoom extends Model
         $item = fn (string $section, string $name, string $text, $on) => ['section' => $section, 'name' => $name, 'text' => $text, 'on' => $on];
 
         return collect([
-            ...$this->payments->filter->isOverdue()->map(fn ($p) => $item('payments', $p->label, '('.$this->money($p->amount, 'en').') was due', $p->due_on)),
+            ...$this->payments->filter->isOverdue()->map(fn ($p) => $item('payments', $p->label, $this->money($p->amount, 'en').' was due', $p->due_on)),
             ...$this->timeline()->filter(fn ($s) => ! $s->isDone() && $s->isLate())->map(fn ($s) => $item('progress', $s->name, 'was planned to finish', $s->plannedEnd())),
             ...$this->documents->filter(fn ($d) => $d->isExpired() || $d->expiresSoon())
                 ->map(fn ($d) => $item('documents', $d->title, $d->isExpired() ? 'expired' : 'expires', $d->expires_on)),

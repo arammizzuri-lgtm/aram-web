@@ -13,7 +13,7 @@
         $items = collect($idx)->map(fn ($i) => $svcAll[$i] ?? null)->filter()->values();
         $pick = $items->flatMap(fn ($s) => \App\Support\Services::projects($s, $projects))
             ->first(fn ($p) => ! $p->map_only && $p->coverImage());
-        // the pictures chosen for the tab in the admin (Website content → Services), else the project's cover
+        // the pictures chosen for the tab in the admin (Site content → Services), else the project's cover
         $imgs = collect(json_decode(setting('services_imgs_'.($g + 1)), true) ?: [])->map(fn ($i) => \App\Models\Project::resolveImage($i))->filter()->values();
         $svcPanels[] = ['n' => $g + 1, 'items' => $items, 'project' => $pick, 'imgs' => $imgs, 'go' => \App\Support\Services::link($items->first(), $projects)];
     }

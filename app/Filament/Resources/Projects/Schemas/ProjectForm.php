@@ -5,6 +5,10 @@ namespace App\Filament\Resources\Projects\Schemas;
 use App\Filament\Forms\Components\CalloutPicker;
 use App\Filament\Forms\Components\CoverPicker;
 use App\Filament\Forms\Components\MapPicker;
+use App\Filament\Forms\Parts;
+use App\Filament\Pages\ProjectGrid;
+use App\Filament\Resources\Categories\CategoryResource;
+use App\Filament\Resources\Statuses\StatusResource;
 use App\Models\Category;
 use App\Models\Project;
 use App\Models\Status;
@@ -14,9 +18,9 @@ use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
@@ -25,6 +29,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
 
 class ProjectForm
 {
@@ -39,134 +44,72 @@ class ProjectForm
 
     public static function configure(Schema $schema): Schema
     {
-        // Four tabs instead of one long page; the tab stays in the address, so
-        // a reload keeps you where you were. A field left wrong in another tab
-        // opens that tab.
+        // The parts of a project down the side; the one open stays in the address, so
+        // a reload keeps you where you were. A field left wrong in another part opens it.
         return $schema->components([
-            Tabs::make('Project')->persistTabInQueryString()->columnSpanFull()->tabs([
+            Tabs::make('Project')->vertical()->contained(false)->persistTabInQueryString()->columnSpanFull()->tabs([
                 Tab::make('Details')->icon(Heroicon::OutlinedInformationCircle)->schema(self::details()),
+                Tab::make('Place')->icon(Heroicon::OutlinedMapPin)->schema(self::place()),
                 Tab::make('Story')->icon(Heroicon::OutlinedDocumentText)->schema(self::story()),
                 Tab::make('Photographs')->icon(Heroicon::OutlinedPhoto)->schema(self::photographs()),
                 Tab::make('More on the page')->icon(Heroicon::OutlinedSquaresPlus)->schema(self::more()),
+                Tab::make('Publishing')->icon(Heroicon::OutlinedGlobeAlt)->schema(self::publishing()),
             ]),
         ]);
     }
 
-    /** Its name and address, where it shows on the site, and where and when it was built. */
+    /** What it is: its name, type, state, year and size. */
     private static function details(): array
     {
+        $list = fn (string $words, string $resource) => new HtmlString($words.' <a href="'.e($resource::getUrl()).'" target="_blank">Edit the list</a>');
+
         return [
-            Section::make('Name')
-                ->columns(3)
-                ->schema([
-                    TextInput::make('name')
-                        ->label('Name (English)')
-                        ->required()->maxLength(160),
-                    TextInput::make('name_ku')
-                        ->label('Name (Kurdish)')
-                        ->maxLength(160)
-                        ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ckb']),
-                    TextInput::make('name_ar')
-                        ->label('Name (Arabic)')
-                        ->maxLength(160)
-                        ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ar']),
-                    TextInput::make('slug')
-                        ->label('Page address')
-                        ->prefix(fn (): string => url('/projects').'/')
-                        ->maxLength(191)
-                        ->unique(ignoreRecord: true)
-                        ->placeholder('made from the English name')
-                        ->helperText('The project’s own page, in English; the Kurdish page is the same address under /ku. '
-                            .'Filled in from the name when the project is first saved. Changing it breaks links that have already been shared.')
-                        ->columnSpanFull(),
-                ]),
+            Section::make('The project')->columns(2)->schema([
+                Parts::languages('name', 'Name', max: 160, each: fn ($field, string $lang) => $field->required($lang === 'en')),
+                Select::make('categories')->label('Categories')
+                    ->multiple()->options(fn () => Category::options())->required()->native(false)
+                    ->helperText(fn () => $list('Every one that fits. The first is the label on its card.', CategoryResource::class)),
+                Select::make('status')->options(fn () => Status::options())->required()->native(false)
+                    ->helperText(fn () => $list('How far it is.', StatusResource::class)),
+                // Kurdish and Arabic pages: blank shows the English
+                Parts::languages('typology', 'Typology', max: 120, each: fn ($field, string $lang) => $field->placeholder($lang === 'en' ? 'Cultural / Civic' : null)),
+                TextInput::make('year')->maxLength(40)->placeholder('2022 – 2024'),
+                TextInput::make('area')->label('Plot area')->maxLength(40)->suffix('m²')->placeholder('8,400')
+                    // show the bare number while editing; store it with the unit
+                    ->formatStateUsing(fn (?string $state): ?string => self::stripAreaUnit($state))
+                    ->dehydrateStateUsing(fn (?string $state): ?string => self::formatArea($state)),
+            ]),
+        ];
+    }
 
-            Section::make('On the site')
-                ->columns(3)
-                ->schema([
-                    Select::make('categories')
-                        ->label('Categories')
-                        ->multiple()
-                        ->options(fn () => Category::options())
-                        ->required()->native(false)
-                        ->helperText('Pick every category that fits — e.g. Residential and Exterior. '
-                            .'The first one is the project’s main label on the card. '
-                            .'Manage the list under Portfolio → Projects → Categories.'),
-                    Select::make('status')
-                        ->options(fn () => Status::options())->required()->native(false)
-                        ->helperText('Manage the list under Portfolio → Projects → Statuses.'),
-                    Select::make('size')
-                        ->label('Tile size')
-                        ->options([
-                            'default' => 'Auto — the homepage rows pick by its place',
-                            'small' => 'Small — 1 × 1',
-                            'large' => 'Large, featured — 2 × 2',
-                            'wide' => 'Wide — 2 × 1',
-                        ])->default('default')->required()->native(false)
-                        ->helperText('Its tile on the homepage rows and the /projects wall (where Auto is 1 × 1). Easiest to set on Portfolio → Project grid, where you see the rows.'),
-                    TextInput::make('num')
-                        ->label('Display number')->maxLength(10)
-                        // Pre-filled with the next number in upload order, so the
-                        // sequence keeps itself. Clearing it hands the job back to
-                        // the model; typing your own number overrides both.
-                        ->default(fn (): string => Project::nextNum())
-                        ->placeholder(fn (): string => Project::nextNum())
-                        ->helperText('Set automatically in the order projects are added. Change it only to force a specific number.'),
-                    Toggle::make('is_published')
-                        ->label('Published (visible on site)')->default(true),
-                    Toggle::make('map_only')
-                        ->label('Map-only (pin + statistics, no gallery card)')
-                        ->helperText('For projects with no photos: shows a pin on the map and counts in the statistics, but never appears in Selected Works and needs no images. The pin card shows title, type, year, plot area and location.')
-                        ->default(false),
-                ]),
-
-            Section::make('What, where and when')
-                ->columns(3)
-                ->schema([
-                    TextInput::make('typology')->maxLength(120)->placeholder('Cultural / Civic'),
-                    // Kurdish and Arabic pages: blank shows the English
-                    TextInput::make('typology_ku')->label('Typology (Kurdish)')->maxLength(120)
+    /** Where it is, and its pin. */
+    private static function place(): array
+    {
+        return [
+            Section::make('Where it is')->columns(3)->schema([
+                TextInput::make('city')->maxLength(120)->placeholder('Erbil')
+                    ->helperText('Counted in the “Cities” figure on the site.'),
+                TextInput::make('country')->maxLength(120)->placeholder('Kurdistan Region')
+                    ->helperText('Counted in the “Countries” figure.'),
+                TextInput::make('neighbourhood')->label('Neighbourhood')->maxLength(120)->placeholder('Kawrgusk')
+                    ->helperText('Shown on the map when the project is opened.'),
+                Grid::make(2)->columnSpanFull()->schema([
+                    TextInput::make('location_ku')->label('The whole place in one line (Kurdish)')->maxLength(191)
+                        ->helperText('Left empty, the English place is shown.')
                         ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ckb']),
-                    TextInput::make('typology_ar')->label('Typology (Arabic)')->maxLength(120)
+                    TextInput::make('location_ar')->label('The whole place in one line (Arabic)')->maxLength(191)
+                        ->placeholder('فيوتشر سيتي، أربيل، كوردستان')
                         ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ar']),
-                    TextInput::make('year')->maxLength(40)->placeholder('2022 – 2024'),
-                    TextInput::make('city')
-                        ->maxLength(120)->placeholder('Erbil')
-                        ->helperText('Counts toward the “Cities” statistic.'),
-                    TextInput::make('country')
-                        ->maxLength(120)->placeholder('Kurdistan Region')
-                        ->helperText('Counts toward the “Countries” statistic.'),
-                    TextInput::make('area')
-                        ->label('Plot area')
-                        ->maxLength(40)
-                        ->suffix('m²')
-                        ->placeholder('8,400')
-                        ->helperText('Enter the number only — “m²” is added automatically.')
-                        // show the bare number while editing; store it with the unit
-                        ->formatStateUsing(fn (?string $state): ?string => self::stripAreaUnit($state))
-                        ->dehydrateStateUsing(fn (?string $state): ?string => self::formatArea($state)),
-                    TextInput::make('neighbourhood')
-                        ->label('Neighbourhood / area')
-                        ->maxLength(120)->placeholder('Kawrgusk')
-                        ->helperText('Shown on the map when the project is opened.'),
-                    Grid::make(2)->columnSpanFull()->schema([
-                        TextInput::make('location_ku')->label('Location (Kurdish)')->maxLength(191)
-                            ->helperText('The whole place in one line. Left blank, the English location is shown.')
-                            ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ckb']),
-                        TextInput::make('location_ar')->label('Location (Arabic)')->maxLength(191)
-                            ->helperText('The whole place in one line, e.g. «فيوتشر سيتي، أربيل، كوردستان». Left blank, the English location is shown.')
-                            ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ar']),
-                    ]),
-                    // The map picker below writes to these; kept as hidden fields
-                    // so they still persist to the lat/lng columns and drive the
-                    // public site map.
-                    Hidden::make('lat'),
-                    Hidden::make('lng'),
-                    MapPicker::make('map_picker')
-                        ->label('Map pin position')
-                        ->helperText('This is the exact pin shown on the public map. Leave empty for no pin.')
-                        ->columnSpanFull(),
                 ]),
+            ]),
+            Section::make('On the map')->schema([
+                // The map picker writes to these; kept as hidden fields so they still
+                // persist to the lat/lng columns and drive the public site map.
+                Hidden::make('lat'),
+                Hidden::make('lng'),
+                MapPicker::make('map_picker')->label('Its pin')
+                    ->helperText('The pin on the site’s map. Without one, the project is not on it.'),
+            ]),
         ];
     }
 
@@ -174,28 +117,18 @@ class ProjectForm
     private static function story(): array
     {
         return [
-            Section::make()
-                ->columns(3)
-                ->schema([
-                    Textarea::make('desc')->label('Description (English)')->rows(7),
-                    Textarea::make('desc_ku')->label('Description (Kurdish)')->rows(7)
-                        ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ckb']),
-                    Textarea::make('desc_ar')->label('Description (Arabic)')->rows(7)
-                        ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ar']),
-                    Textarea::make('narrative')->label('Architect’s narrative (English)')->rows(4)
-                        ->helperText('Shown as a quote on the project’s page. Each language shows only its own — leave one empty to show none there.'),
-                    Textarea::make('narrative_ku')->label('Architect’s narrative (Kurdish)')->rows(4)
-                        ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ckb']),
-                    Textarea::make('narrative_ar')->label('Architect’s narrative (Arabic)')->rows(4)
-                        ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ar']),
-                    // Written the same way on every project, a material on a project's
-                    // page opens the others built with it — so the ones already used
-                    // are offered as they are typed.
-                    TagsInput::make('materials')->placeholder('Add a material and press Enter')
-                        ->suggestions(fn () => Project::query()->pluck('materials')->flatten()->filter()->unique()->sort()->values()->all())
-                        ->helperText('Pick a material already used on another project where it is the same one: the project’s page then links to every project built with it.')
-                        ->columnSpanFull(),
-                ]),
+            Section::make('In words')->schema([
+                Parts::languages('desc', 'Description', 7),
+                Parts::languages('narrative', 'Architect’s narrative', 4, 'Shown as a quotation on the project’s page, in this language only.'),
+            ]),
+            Section::make('Materials')->schema([
+                // Written the same way on every project, a material on a project's
+                // page opens the others built with it — so the ones already used
+                // are offered as they are typed.
+                TagsInput::make('materials')->hiddenLabel()->placeholder('Add a material and press Enter')
+                    ->suggestions(fn () => Project::query()->pluck('materials')->flatten()->filter()->unique()->sort()->values()->all())
+                    ->helperText('Pick one already used on another project where it is the same: the page then links to every project built with it.'),
+            ]),
         ];
     }
 
@@ -203,14 +136,13 @@ class ProjectForm
     private static function photographs(): array
     {
         return [
-            Section::make('Images')
+            Section::make('Photographs')
                 // the cover and the notes are chosen on photographs already saved
-                ->description(fn (string $operation): string => $operation === 'create'
-                    ? 'Upload photos and/or paste image URLs — both work. Once the project is saved, choose its cover and put notes on the photographs here.'
-                    : 'Upload photos and/or paste image URLs — both work. Choose the card cover and its focal point below.')
+                ->description(fn (string $operation): string => 'Drag them into the order of the gallery.'.($operation === 'create'
+                    ? ' Once the project is saved, its cover is chosen here and notes are put on them.' : ''))
                 ->schema([
                     FileUpload::make('uploads')
-                        ->label('Upload images')
+                        ->hiddenLabel()
                         ->multiple()->image()
                         ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
                         ->reorderable()->appendFiles()
@@ -220,16 +152,7 @@ class ProjectForm
                         ->panelLayout('grid')
                         ->imagePreviewHeight('110')
                         ->openable()
-                        ->imageEditor()
-                        ->helperText('Drag thumbnails to set the gallery order.'),
-                    Repeater::make('image_links')
-                        ->label('Image URLs')
-                        ->schema([
-                            TextInput::make('url')->url()->required()
-                                ->label('Image URL')->placeholder('https://…'),
-                        ])
-                        ->addActionLabel('Add image URL')
-                        ->reorderable()->collapsible()->defaultItems(0),
+                        ->imageEditor(),
                     // The picker below writes to these; kept as hidden so they persist.
                     // The focal point defaults to the centre — on create there are
                     // no images yet, so the picker never runs and would otherwise
@@ -237,22 +160,33 @@ class ProjectForm
                     Hidden::make('cover'),
                     Hidden::make('cover_x')->default(50),
                     Hidden::make('cover_y')->default(50),
-                    CoverPicker::make('cover_picker')
-                        ->label('Card cover & focal point')
-                        ->hiddenOn('create')
-                        ->columnSpanFull(),
+                ]),
+
+            Section::make('Card cover & focal point')
+                ->hiddenOn('create')
+                ->schema([CoverPicker::make('cover_picker')->hiddenLabel()]),
+
+            Section::make('From another website')
+                ->description('Photographs that stay where they are, by their address. They come after the ones above.')
+                ->collapsible()->collapsed(fn (?Project $record) => ! collect($record?->imgs)->contains(fn ($img) => str_starts_with((string) $img, 'http')))
+                ->schema([
+                    Repeater::make('image_links')->hiddenLabel()
+                        ->table([TableColumn::make('Address of the photograph')])
+                        ->schema([TextInput::make('url')->url()->required()->placeholder('https://…')])
+                        ->addActionLabel('Add an address')
+                        ->reorderable()->defaultItems(0),
                 ]),
 
             Section::make('Notes on the photographs')
-                ->description('Point out what a visitor would ask about — a material, a detail, why a window is where it is. Each note shows on the project page as a numbered point with its words, the way a drawing’s callouts do. Save the photographs first.')
+                ->description('What a visitor would ask about: a material, a detail, why a window is where it is. Each is a numbered point on the project’s page.')
                 ->collapsible()
                 ->hiddenOn('create')
                 ->schema([
                     CalloutPicker::make('callouts')->hiddenLabel()->columnSpanFull(),
                 ]),
 
-            Section::make('Render vs. built')
-                ->description('A render and a photograph of the finished building from the same angle. The project page lays one over the other with a slider between them. Shown only when both are set.')
+            Section::make('Render and built')
+                ->description('A render and a photograph of the finished building from the same angle, with a slider between them. Shown when both are here.')
                 ->columns(2)
                 ->collapsible()
                 ->schema([
@@ -266,18 +200,50 @@ class ProjectForm
         ];
     }
 
+    /** Whether, where and how it shows on the site. */
+    private static function publishing(): array
+    {
+        return [
+            Section::make('On the website')->columns(2)->schema([
+                Parts::live()->helperText('Off, it stays here and nobody sees it.'),
+                Toggle::make('map_only')->label('Only a pin on the map')->default(false)
+                    ->helperText('For a project without photographs: a pin with its title, type, year, plot area and place, counted in the site’s figures, and no card among the works.'),
+                Select::make('size')->label('Size of its tile')
+                    ->options([
+                        'default' => 'Auto: the homepage rows choose by its place',
+                        'small' => 'Small: 1 × 1',
+                        'large' => 'Large, featured: 2 × 2',
+                        'wide' => 'Wide: 2 × 1',
+                    ])->default('default')->required()->native(false)
+                    ->helperText(fn () => new HtmlString('On the homepage and the projects page. <a href="'.e(ProjectGrid::getUrl()).'" target="_blank">See the rows</a>')),
+                TextInput::make('num')->label('Number')->maxLength(10)
+                    // Pre-filled with the next number in upload order, so the
+                    // sequence keeps itself. Clearing it hands the job back to
+                    // the model; typing your own number overrides both.
+                    ->default(fn (): string => Project::nextNum())
+                    ->placeholder(fn (): string => Project::nextNum())
+                    ->helperText('Given in the order projects are added. Change it only for a number of your own.'),
+                TextInput::make('slug')
+                    ->label('Page address')
+                    ->prefix(fn (): string => url('/projects').'/')
+                    ->maxLength(191)
+                    ->unique(ignoreRecord: true)
+                    ->placeholder('made from the English name')
+                    ->helperText('The Kurdish page is the same address under /ku, the Arabic under /ar. Changing it breaks links already shared.')
+                    ->columnSpanFull(),
+            ]),
+        ];
+    }
+
     /** Below the story: sections, the architect's voice, films and tours. */
     private static function more(): array
     {
         return [
             Section::make('Sections')
-                ->description('Anything more to tell, below the story: chapters of text, a statement, figures, a drawing. '
-                    .'They are shown in this order, each numbered as a chapter. To put photographs between them, add "Photographs" '
-                    .'and say how many: the gallery continues from where it stopped. Photographs not placed this way follow the last section. '
-                    .'Text: a blank line between paragraphs, "- " for a list, "## " for a small heading, **bold**, *italic*.')
+                ->description('More to tell, below the story, in this order. “Photographs” puts the next ones of the gallery between two sections; those not placed follow the last. In a text: an empty line between paragraphs, "- " for a list, "## " for a small heading, **bold**, *italic*.')
                 ->collapsible()
                 ->schema([
-                    Builder::make('sections')->label('')
+                    Builder::make('sections')->hiddenLabel()
                         ->blocks(self::blocks())
                         ->collapsible()->collapsed(fn (?array $state) => filled($state))
                         ->cloneable()->reorderableWithButtons()->blockNumbers(false)
@@ -286,7 +252,7 @@ class ProjectForm
                 ]),
 
             Section::make('The architect’s voice')
-                ->description('A minute in your own voice about this project — recorded on your phone, in Kurdish or English. It plays on the project page, under the story. A page in the other language plays the one there is, and says which language it is in.')
+                ->description('A minute about this project, recorded on your phone. It plays under the story; a page in the other language plays the one there is and says so.')
                 ->columns(2)
                 ->collapsible()
                 ->schema([
@@ -302,10 +268,10 @@ class ProjectForm
                 ]),
 
             Section::make('Film & 360° tours')
-                ->description('Paste the link from the address bar of YouTube, Vimeo, Matterport or Kuula. Nothing is uploaded here — the video stays where it is hosted and plays on the project page only when a visitor presses play.')
+                ->description('A link from YouTube, Vimeo, Matterport or Kuula. It plays on the project’s page when a visitor presses play.')
                 ->collapsible()
                 ->schema([
-                    Repeater::make('media')->label('')
+                    Repeater::make('media')->hiddenLabel()
                         ->schema([
                             TextInput::make('url')->label('Link')->required()->url()
                                 ->placeholder('https://www.youtube.com/watch?v=…')
@@ -315,8 +281,8 @@ class ProjectForm
                                     }
                                 })
                                 ->columnSpanFull(),
-                            TextInput::make('caption_en')->label('Caption (English)')->maxLength(160),
-                            TextInput::make('caption_ku')->label('Caption (Kurdish)')->maxLength(160)
+                            TextInput::make('caption_en')->label('Caption in English')->maxLength(160),
+                            TextInput::make('caption_ku')->label('Caption in Kurdish')->maxLength(160)
                                 ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ckb']),
                         ])
                         ->columns(2)
@@ -329,57 +295,42 @@ class ProjectForm
         ];
     }
 
-    /** A text written three times: English, Kurdish, Arabic (English stands in where one is left empty). */
-    private static function tri(string $field, string $label, bool $area = false, int $rows = 3): Grid
-    {
-        $make = fn (string $lang, string $name, array $attrs) => ($area
-            ? Textarea::make($field.'_'.$lang)->rows($rows)
-            : TextInput::make($field.'_'.$lang)->maxLength(400))
-            ->label($label.' ('.$name.')')->extraInputAttributes($attrs);
-
-        return Grid::make(3)->schema([
-            $make('en', 'English', []),
-            $make('ku', 'Kurdish', ['dir' => 'rtl', 'lang' => 'ckb']),
-            $make('ar', 'Arabic', ['dir' => 'rtl', 'lang' => 'ar']),
-        ]);
-    }
-
     /** The kinds of section a project's page can be given (Project::BLOCKS). */
     private static function blocks(): array
     {
         return [
-            Block::make('text')->label(fn (?array $state) => filled($state['heading_en'] ?? null) ? 'Text · '.$state['heading_en'] : 'Text')
+            Block::make('text')->label(Parts::kind('Text', fn (array $s) => $s['heading_en'] ?? null))
                 ->schema([
-                    self::tri('heading', 'Heading'),
-                    self::tri('body', 'Text', true, 8),
+                    Parts::languages('heading_en', 'Heading'),
+                    Parts::languages('body_en', 'Text', 8),
                 ]),
             Block::make('quote')->label('Statement')
                 ->schema([
-                    self::tri('text', 'One strong line', true, 3),
-                    self::tri('by', 'Who said it (optional)'),
+                    Parts::languages('text_en', 'One strong line', 3),
+                    Parts::languages('by_en', 'Who said it (optional)'),
                 ]),
             Block::make('figures')->label('Figures')
                 ->schema([
-                    self::tri('heading', 'Heading (optional)'),
+                    Parts::languages('heading_en', 'Heading (optional)'),
                     Repeater::make('items')->label('Figures')->schema([
                         TextInput::make('value')->label('Figure')->required()->maxLength(40)->placeholder('1,200 m²'),
-                        self::tri('label', 'What it counts'),
+                        Parts::languages('label_en', 'What it counts'),
                     ])->addActionLabel('Add a figure')->reorderable()->defaultItems(1)->maxItems(6)
                         ->itemLabel(fn (array $state): ?string => $state['value'] ?? null),
                 ]),
-            Block::make('photos')->label(fn (?array $state) => 'Photographs · '.(filled($state['count'] ?? null) ? 'the next '.$state['count'] : 'all the rest'))
+            Block::make('photos')->label(Parts::kind('Photographs', fn (array $s) => filled($s['count'] ?? null) ? 'the next '.$s['count'] : 'all the rest'))
                 ->schema([
                     TextInput::make('count')->label('How many photographs here')->numeric()->minValue(1)->maxValue(40)
                         ->helperText('The next photographs of the gallery, in its order. Left empty: all that remain.'),
                 ]),
-            Block::make('image')->label(fn (?array $state) => filled($state['caption_en'] ?? null) ? 'Drawing · '.$state['caption_en'] : 'Drawing or diagram')
+            Block::make('image')->label(Parts::kind('Drawing or diagram', fn (array $s) => $s['caption_en'] ?? null))
                 ->schema([
                     FileUpload::make('image')->label('A plan, section, diagram or sketch')->image()->required()
                         ->directory('projects/sections')->disk('public')->visibility('public')
                         ->imagePreviewHeight('160')->openable()->maxSize(20480),
-                    self::tri('caption', 'Caption'),
+                    Parts::languages('caption_en', 'Caption'),
                     Toggle::make('sheet')->label('On a drawing sheet')->default(true)
-                        ->helperText('Shown whole on a pale sheet with a thin frame — for line drawings on white. Off: edge to edge, as a photograph.'),
+                        ->helperText('Whole, on a pale sheet with a thin frame, for line drawings. Off: edge to edge, as a photograph.'),
                 ]),
         ];
     }

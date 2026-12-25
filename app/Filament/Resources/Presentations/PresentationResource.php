@@ -6,8 +6,8 @@ use App\Filament\Resources\Presentations\Pages\ManagePresentations;
 use App\Models\Presentation;
 use App\Models\PresentationPreset;
 use App\Models\Project;
-use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Radio;
@@ -18,12 +18,12 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
-use UnitEnum;
 
 /**
  * Project presentations: the list of them — make, rename, duplicate, delete,
@@ -34,13 +34,7 @@ class PresentationResource extends Resource
 {
     protected static ?string $model = Presentation::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPresentationChartBar;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Clients';
-
-    protected static ?int $navigationSort = 8;
-
-    protected static ?string $navigationLabel = 'Project presentations';
+    protected static ?string $recordTitleAttribute = 'name';
 
     protected static ?string $modelLabel = 'presentation';
 
@@ -116,7 +110,7 @@ class PresentationResource extends Resource
             ->defaultSort('updated_at', 'desc')
             ->recordUrl(fn (Presentation $record) => $record->editorUrl())
             ->columns([
-                TextColumn::make('name')->label('Presentation')->wrap()->sortable()
+                TextColumn::make('name')->label('Presentation')->wrap()->sortable()->weight(FontWeight::SemiBold)
                     ->searchable(query: fn (Builder $query, string $search) => $query->where(fn (Builder $q) => $q
                         ->where('name', 'like', "%{$search}%")
                         ->orWhere('project_name', 'like', "%{$search}%")
@@ -127,17 +121,19 @@ class PresentationResource extends Resource
                 TextColumn::make('updated_at')->label('Last worked on')->since()->sortable(),
             ])
             ->recordActions([
-                Action::make('open')->label('Open')->icon(Heroicon::OutlinedPencilSquare)
-                    ->url(fn (Presentation $record) => $record->editorUrl()),
-                EditAction::make()->label('Rename')->icon(Heroicon::OutlinedTag)->modalHeading('Rename the presentation'),
-                Action::make('duplicate')->label('Duplicate')->icon(Heroicon::OutlinedDocumentDuplicate)->color('gray')
-                    ->action(function (Presentation $record) {
-                        $copy = $record->duplicate();
-                        Notification::make()->success()->title('“'.$copy->name.'” is ready')
-                            ->body('Open it and put the new project\'s information and drawings in — the original is not touched.')->send();
-                    }),
-                DeleteAction::make()
-                    ->modalDescription('Its pages are deleted for good. A file another presentation also uses is kept for that one.'),
+                ActionGroup::make([
+                    Action::make('open')->label('Open')->icon(Heroicon::OutlinedPencilSquare)
+                        ->url(fn (Presentation $record) => $record->editorUrl()),
+                    EditAction::make()->label('Rename')->icon(Heroicon::OutlinedTag)->modalHeading('Rename the presentation'),
+                    Action::make('duplicate')->label('Duplicate')->icon(Heroicon::OutlinedDocumentDuplicate)->color('gray')
+                        ->action(function (Presentation $record) {
+                            $copy = $record->duplicate();
+                            Notification::make()->success()->title('“'.$copy->name.'” is ready')
+                                ->body('Open it and put the new project\'s information and drawings in. The original is not touched.')->send();
+                        }),
+                    DeleteAction::make()
+                        ->modalDescription('Its pages are deleted for good. A file another presentation also uses is kept for that one.'),
+                ]),
             ])
             ->emptyStateHeading('No presentations yet')
             ->emptyStateDescription('Make one for a project: pick a template, fill in the project\'s information, upload the drawings and renders, and download a PDF for the client.');

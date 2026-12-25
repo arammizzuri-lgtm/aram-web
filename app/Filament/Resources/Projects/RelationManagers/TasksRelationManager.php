@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Projects\RelationManagers;
 use App\Filament\Pages\Tasks;
 use App\Models\Task;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -15,6 +16,7 @@ use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /** The studio's tasks for one project — or one client room (both have tasks()); the same tasks as on the Tasks board. */
 class TasksRelationManager extends RelationManager
@@ -51,15 +53,18 @@ class TasksRelationManager extends RelationManager
                 TextColumn::make('estimate_minutes')->label('Estimate')->placeholder('—')
                     ->formatStateUsing(fn (int $state) => Task::hm($state))
                     ->summarize(Sum::make()->label('Estimated')->formatStateUsing(fn ($state) => Task::hm((int) $state))),
-                TextColumn::make('spent_minutes')->label('Time spent')
-                    ->formatStateUsing(fn (Task $record) => $record->spent() ? Task::hm($record->spent()) : '—')
+                TextColumn::make('spent_minutes')->label('Time spent')->placeholder('—')
+                    ->state(fn (Task $record) => $record->spent() ? Task::hm($record->spent()) : null)
                     ->color(fn (Task $record) => $record->isOverEstimate() ? 'danger' : null)
                     ->summarize(Sum::make()->label('Spent')->formatStateUsing(fn ($state) => Task::hm((int) $state))),
             ])
             ->headerActions([
-                CreateAction::make()->label('Add a task'),
+                CreateAction::make()->label('Add a task')->modalSubmitActionLabel('Add')
+                    ->createAnotherAction(fn (Action $action) => $action->label('Add, then another'))
+                    // the next one starts at the same time: refilled by Filament, its default would be moved by the time zone twice
+                    ->preserveFormDataWhenCreatingAnother(fn (array $data) => ['due_at' => Carbon::parse($data['due_at'], Task::TZ)]),
                 Action::make('board')->label('Open the board')->color('gray')->url(Tasks::getUrl()),
             ])
-            ->recordActions([EditAction::make(), DeleteAction::make()]);
+            ->recordActions([ActionGroup::make([EditAction::make(), DeleteAction::make()])]);
     }
 }

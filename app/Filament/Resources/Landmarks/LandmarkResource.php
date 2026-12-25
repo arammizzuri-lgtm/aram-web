@@ -8,14 +8,11 @@ use App\Filament\Resources\Landmarks\Pages\ListLandmarks;
 use App\Filament\Resources\Landmarks\Schemas\LandmarkForm;
 use App\Filament\Resources\Landmarks\Tables\LandmarksTable;
 use App\Models\Landmark;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 /**
  * The landmarks of Kurdistan's architectural heritage (/kurdistan-heritage):
@@ -26,15 +23,7 @@ class LandmarkResource extends Resource
 {
     protected static ?string $model = Landmark::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
-
     protected static ?string $recordTitleAttribute = 'name_en';
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
-
-    protected static ?int $navigationSort = 4;
-
-    protected static ?string $navigationLabel = 'Heritage landmarks';
 
     protected static ?string $modelLabel = 'landmark';
 

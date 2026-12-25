@@ -4,7 +4,7 @@
 
 <x-dynamic-component :component="$getFieldWrapperView()" :field="$field">
     @if (empty($images))
-        <div class="clp-empty">Upload photographs and save first — then place notes on them here.</div>
+        <div class="clp-empty">Add photographs and save: notes are put on them here.</div>
     @else
         <div class="clp" wire:ignore
              x-data="calloutPicker({ state: $wire.$entangle(@js($getStatePath())), images: @js($images) })">
@@ -32,9 +32,9 @@
                 <template x-for="(n, k) in notesOn()" :key="n.key">
                     <li class="clp-note" :class="{ 'is-on': n.key === selected }" x-on:focusin="selected = n.key">
                         <span class="clp-num" x-text="k + 1"></span>
-                        <input type="text" maxlength="90" placeholder="Note (English) — e.g. Hand-cut Amadiyah limestone" x-model="n.en" x-on:input.debounce.300ms="save()">
-                        <input type="text" maxlength="90" dir="rtl" lang="ckb" placeholder="تێبینی (کوردی)" x-model="n.ku" x-on:input.debounce.300ms="save()">
-                        <button type="button" class="clp-remove" x-on:click="remove(n)" title="Remove this note">✕</button>
+                        <input type="text" maxlength="90" class="am-field" placeholder="In English: Hand-cut Amadiyah limestone" x-model="n.en" x-on:input.debounce.300ms="save()">
+                        <input type="text" maxlength="90" dir="rtl" lang="ckb" class="am-field" placeholder="بە کوردی" x-model="n.ku" x-on:input.debounce.300ms="save()">
+                        <button type="button" class="clp-remove" x-on:click="remove(n)" title="Remove this note" aria-label="Remove this note">✕</button>
                     </li>
                 </template>
             </ol>

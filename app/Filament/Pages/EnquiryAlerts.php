@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Models\SiteSetting;
 use App\Support\StudioMail;
-use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -19,10 +18,9 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use UnitEnum;
 
 /**
- * Where the new-enquiry e-mails go, and the mailbox that sends them.
+ * Settings → E-mail alerts: what is e-mailed to the studio, where, and the mailbox that sends it.
  *
  * Kept here rather than in .env because this host has no shell and caches
  * its configuration on deploy — see App\Support\StudioMail. The "Send a test
@@ -33,17 +31,9 @@ class EnquiryAlerts extends Page
 {
     use HasUnsavedDataChangesAlert;   // leaving with changes not saved asks first
 
-    protected string $view = 'filament.pages.enquiry-alerts';
+    protected string $view = 'filament.pages.settings';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Website settings';
-
-    protected static ?int $navigationSort = 4;
-
-    protected static ?string $navigationLabel = 'Enquiry alerts';
-
-    protected static ?string $title = 'Enquiry alerts';
+    protected static ?string $title = 'E-mail alerts';
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
@@ -68,48 +58,43 @@ class EnquiryAlerts extends Page
         $hasPassword = filled(setting(StudioMail::PASSWORD));
 
         return $schema->statePath('data')->components([
-            Section::make('Who is told')
-                ->description('Every enquiry from the website is e-mailed here, with buttons to reply, WhatsApp or call the person who wrote.')
-                ->schema([
-                    Toggle::make('enabled')->label('E-mail me when an enquiry arrives')->default(true),
-                    Toggle::make('weekly')->label('Weekly report — every Sunday morning, last week on the website')
-                        ->helperText('Visitors and how they found you, the projects viewed most, WhatsApp taps and every enquiry, compared with the week before. Sent to the same addresses.')
-                        ->default(true),
-                    Toggle::make('morning')->label('Morning tasks — every day from 08:00, what is late and what is due today')
-                        ->helperText('From admin → Tasks, with the time each needs. None on a day with nothing to do.')
-                        ->default(true),
-                    TextInput::make('to')
-                        ->label('Send alerts to')
-                        ->placeholder(setting('contact_email_new', 'Info@arammizuri.com'))
-                        ->helperText('One address, or several separated by commas. Left empty, alerts go to the studio e-mail shown on the site.'),
-                ]),
+            Section::make('What you are sent')->schema([
+                Toggle::make('enabled')->label('Every enquiry, as it arrives')->default(true)
+                    ->helperText('With buttons to reply, WhatsApp or call the person who wrote.'),
+                Toggle::make('weekly')->label('The week on the website, every Sunday morning')->default(true)
+                    ->helperText('Visitors and how they found you, the projects viewed most and every enquiry, beside the week before.'),
+                Toggle::make('morning')->label('Today’s tasks, every morning from 08:00')->default(true)
+                    ->helperText('What is late and what is due today. Nothing is sent on a day with nothing to do.'),
+                TextInput::make('to')->label('Send them to')
+                    ->placeholder(setting('contact_email_new', 'Info@arammizuri.com'))
+                    ->helperText('One address, or several with commas between them. While it is empty, they go to the e-mail shown on the website.'),
+            ]),
 
             Section::make('The mailbox that sends them')
-                ->description('Create a mailbox for the website in cPanel → Email Accounts (for example website@yourdomain), then copy its details from "Connect Devices" → "Mail Client Manual Settings" → Outgoing Server. Until this is filled in, the server\'s default mail settings are used.')
+                ->description('Make one for the website in cPanel → Email Accounts, then copy its details from Connect Devices → Outgoing Server. Until this is filled in, the server’s own mail is used.')
                 ->columns(2)
                 ->schema([
                     // the server's name — an e-mail address here was the common mistake
-                    TextInput::make('host')->label('Outgoing server (SMTP)')->placeholder('mail.yourdomain.com')
-                        ->helperText('A server name, like mail.arammizuri.com — not an e-mail address.')
+                    TextInput::make('host')->label('Outgoing server')->placeholder('mail.arammizuri.com')
                         ->rule('regex:/^\s*[A-Za-z0-9.-]+\.[A-Za-z]{2,}\s*$/')
-                        ->validationMessages(['regex' => 'This is the server\'s name, like mail.arammizuri.com — not an e-mail address. The address goes in Username.'])
+                        ->validationMessages(['regex' => 'This is the server’s name, like mail.arammizuri.com. The e-mail address goes in Mailbox.'])
                         ->dehydrateStateUsing(fn ($state) => strtolower(trim((string) $state))),
                     Select::make('port')->label('Port')
-                        ->options(['465' => '465 — SSL/TLS (recommended)', '587' => '587 — STARTTLS'])
+                        ->options(['465' => '465, SSL/TLS (recommended)', '587' => '587, STARTTLS'])
                         ->native(false)->default('465')->selectablePlaceholder(false),
                     // with a server set, the mailbox and its password are needed too, or nothing is sent
-                    TextInput::make('username')->label('Username (the full mailbox address)')->email()
+                    TextInput::make('username')->label('Mailbox')->email()
                         ->placeholder('website@arammizuri.com')
                         ->requiredWith('host')
-                        ->validationMessages(['required_with' => 'The mailbox address is needed with the server — without it, nothing is sent.']),
-                    TextInput::make('password')->label('Password')
+                        ->validationMessages(['required_with' => 'The mailbox’s address is needed with the server; without it nothing is sent.']),
+                    TextInput::make('password')->label('Its password')
                         ->password()->revealable()
-                        ->placeholder($hasPassword ? '•••••••• saved — leave empty to keep' : '')
-                        ->helperText('The mailbox\'s own password. Stored encrypted.')
+                        ->placeholder($hasPassword ? 'Saved. Leave empty to keep it.' : '')
+                        ->helperText('Stored encrypted.')
                         ->required(fn (Get $get) => filled($get('host')) && ! $hasPassword)
-                        ->validationMessages(['required' => 'The mailbox\'s password is needed the first time.']),
-                    TextInput::make('from')->label('Send as (optional)')->email()
-                        ->placeholder('the mailbox address')
+                        ->validationMessages(['required' => 'The mailbox’s password is needed the first time.']),
+                    TextInput::make('from')->label('Shown as the sender')->email()
+                        ->placeholder('The mailbox’s own address')
                         ->columnSpanFull(),
                 ]),
         ]);
@@ -133,19 +118,19 @@ class EnquiryAlerts extends Page
 
         $this->form->fill(array_merge($state, ['password' => '']));
         $this->rememberData();   // saved: nothing left to warn about
-        Notification::make()->success()->title('Alert settings saved')->send();
+        Notification::make()->success()->title('Saved')->send();
     }
 
     protected function getHeaderActions(): array
     {
         return [
             Action::make('weeklyNow')
-                ->label('Send last week\'s report now')
+                ->label('Send last week’s report')
                 ->icon(Heroicon::OutlinedChartBar)
                 ->color('gray')
                 ->requiresConfirmation()
-                ->modalDescription(fn () => 'The weekly report for last week (Sunday to Saturday), sent now to: '
-                    .(implode(', ', StudioMail::recipients()) ?: 'nobody — no valid address'))
+                ->modalDescription(fn () => 'Last week, Sunday to Saturday, goes to '
+                    .(implode(', ', StudioMail::recipients()) ?: 'nobody: there is no valid address').'.')
                 ->action(function () {
                     [$start, $end] = \App\Support\WeeklyReport::lastWeek();
                     $error = \App\Support\WeeklyReport::send($start, $end);
@@ -158,8 +143,8 @@ class EnquiryAlerts extends Page
                 ->icon(Heroicon::OutlinedPaperAirplane)
                 ->color('gray')
                 ->requiresConfirmation()
-                ->modalDescription(fn () => 'Uses the saved settings (save first if you have changed them) and sends to: '
-                    .(implode(', ', StudioMail::recipients()) ?: 'nobody — no valid address'))
+                ->modalDescription(fn () => 'With the settings as they were last saved, to '
+                    .(implode(', ', StudioMail::recipients()) ?: 'nobody: there is no valid address').'.')
                 ->action(function () {
                     $error = StudioMail::send(new class extends Mailable
                     {

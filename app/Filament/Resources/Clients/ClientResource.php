@@ -8,28 +8,19 @@ use App\Filament\Resources\Clients\Pages\ListClients;
 use App\Filament\Resources\Clients\Schemas\ClientForm;
 use App\Filament\Resources\Clients\Tables\ClientsTable;
 use App\Models\Client;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class ClientResource extends Resource
 {
     protected static ?string $model = Client::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
-
     protected static ?string $recordTitleAttribute = 'name';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Clients';
+    protected static ?string $modelLabel = 'client logo';
 
-    protected static ?int $navigationSort = 5;
-
-    protected static ?string $navigationLabel = 'Homepage clients';
-
-    protected static ?string $pluralModelLabel = 'Homepage clients (logo strip)';
+    protected static ?string $pluralModelLabel = 'client logos';
 
     public static function form(Schema $schema): Schema
     {

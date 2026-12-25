@@ -5,7 +5,6 @@ namespace App\Filament\Pages;
 use App\Models\SiteSetting;
 use App\Models\Testimonial;
 use App\Support\ReadAloud;
-use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -18,7 +17,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
 use RuntimeException;
-use UnitEnum;
 
 /**
  * "Read aloud" on client quotes that have no voice note: whether it is
@@ -30,15 +28,7 @@ class ReadAloudSettings extends Page
 {
     use HasUnsavedDataChangesAlert;   // leaving with changes not saved asks first
 
-    protected string $view = 'filament.pages.read-aloud';
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSpeakerWave;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Website settings';
-
-    protected static ?int $navigationSort = 3;
-
-    protected static ?string $navigationLabel = 'Read aloud';
+    protected string $view = 'filament.pages.settings';
 
     protected static ?string $title = 'Read aloud';
 
@@ -64,24 +54,24 @@ class ReadAloudSettings extends Page
     {
         return $schema->statePath('data')->components([
             Section::make('On the website')
-                ->description('A quote without a voice note gets a “Read aloud” button, marked “computer voice” so that no one takes it for the client. The portrait still draws itself while it is read. English is read by the visitor’s own phone or computer — free, with nothing to set up.')
+                ->description('A client quote without a voice note gets a button that reads it out, marked “computer voice”. English is read by the visitor’s own phone, free.')
                 ->schema([
-                    Toggle::make('enabled')->label('Offer “Read aloud” on quotes without a voice note')->default(true),
+                    Toggle::make('enabled')->label('Live on the website')->default(true),
                 ]),
 
             Section::make('The Kurdish voice')
-                ->description(new HtmlString('Phones almost never have a Kurdish voice, so Kurdish quotes are read by <a href="https://www.kurdishtts.com/pricing" target="_blank" rel="noopener" style="text-decoration:underline">kurdishtts.com</a> (Sorani). Each quote is read once, when it is saved, and the recording is kept: a quote costs its length in characters once, not every time it is played. Their free plan is for testing only — readings published on the website need a paid plan (Creator or above), and their terms let you keep what was made while the plan was active.'))
+                ->description(new HtmlString('Phones have no Kurdish voice, so Kurdish quotes are read by <a href="https://www.kurdishtts.com/pricing" target="_blank" rel="noopener" class="aram-card__link">kurdishtts.com</a>, once each, and the recording is kept. For a public website they ask for a paid plan, Creator or above; what was made while it was active stays yours.'))
                 ->columns(2)
                 ->schema([
-                    TextInput::make('api_key')->label('API key (TTS)')
+                    TextInput::make('api_key')->label('API key')
                         ->password()->revealable()
-                        ->placeholder(ReadAloud::hasKey() ? '•••••••• saved — leave empty to keep' : 'From kurdishtts.com → Settings → API')
-                        ->helperText('Stored encrypted. Never sent to the website’s visitors.')
+                        ->placeholder(ReadAloud::hasKey() ? 'Saved. Leave empty to keep it.' : 'From kurdishtts.com → Settings → API')
+                        ->helperText('Stored encrypted.')
                         ->columnSpanFull(),
                     Select::make('speaker')->label('Voice')
                         ->options(fn () => ReadAloud::speakers() ?: [ReadAloud::speaker() => ReadAloud::speaker()])
                         ->searchable()->native(false)->selectablePlaceholder(false)
-                        ->helperText('453 Sorani voices — women first. Try one with “Hear this voice” after saving.'),
+                        ->helperText('453 Sorani voices, women first. Save, then try one with “Hear this voice”.'),
                     Select::make('speed')->label('Speed')
                         ->options(['0.85' => 'Slower', '0.95' => 'A little slower', '1' => 'Normal', '1.1' => 'A little faster'])
                         ->native(false)->selectablePlaceholder(false)->default('1'),
@@ -103,7 +93,7 @@ class ReadAloudSettings extends Page
 
         $this->form->fill(array_merge($state, ['api_key' => '']));
         $this->rememberData();   // saved: nothing left to warn about
-        Notification::make()->success()->title('Read-aloud settings saved')
+        Notification::make()->success()->title('Saved')
             ->body(ReadAloud::kurdishReady() ? 'Use “Read the Kurdish quotes now” for quotes saved before, or after changing the voice.' : null)
             ->send();
     }
@@ -116,7 +106,7 @@ class ReadAloudSettings extends Page
                 ->icon(Heroicon::OutlinedPlay)
                 ->color('gray')
                 ->modalHeading('The Kurdish voice')
-                ->modalDescription('The saved voice and speed (save first if you have changed them), reading one sentence.')
+                ->modalDescription('One sentence in the voice and speed as they were last saved.')
                 ->modalContent(fn () => $this->sample())
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel('Close'),
@@ -124,8 +114,9 @@ class ReadAloudSettings extends Page
             Action::make('readAll')
                 ->label('Read the Kurdish quotes now')
                 ->icon(Heroicon::OutlinedArrowPath)
+                ->color('gray')
                 ->requiresConfirmation()
-                ->modalDescription('Every Kurdish quote without a voice note of its own is read in the saved voice — those already read in it are left as they are.')
+                ->modalDescription('Every Kurdish quote without a voice note is read in the saved voice. Those already read in it are left as they are.')
                 ->action(function () {
                     $made = 0;
                     $errors = [];
@@ -154,10 +145,10 @@ class ReadAloudSettings extends Page
         try {
             $audio = ReadAloud::synthesize(self::SAMPLE);
         } catch (RuntimeException $e) {
-            return new HtmlString('<p style="color:rgb(220,38,38)">'.e($e->getMessage()).'</p>');
+            return new HtmlString('<p class="am-wrong">'.e($e->getMessage()).'</p>');
         }
 
         return new HtmlString('<audio controls autoplay style="width:100%" src="data:audio/mpeg;base64,'.base64_encode($audio).'"></audio>'
-            .'<p dir="rtl" style="margin-top:10px;opacity:.75">'.e(self::SAMPLE).'</p>');
+            .'<p dir="rtl" lang="ckb" class="aram-card__note" style="margin-top:.6rem">'.e(self::SAMPLE).'</p>');
     }
 }

@@ -4,35 +4,29 @@ namespace App\Filament\Pages;
 
 use App\Models\SiteSetting;
 use App\Support\SiteText;
-use BackedEnum;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Concerns\HasUnsavedDataChangesAlert;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
-use UnitEnum;
 
 /**
- * Site Content editor — one section of the public site at a time. Every bilingual
- * string on the site is registered in App\Support\SiteText and its English +
- * Kurdish fields are generated here automatically, so nothing needs wiring by
- * hand. A handful of non-text objects (metrics, images, contact numbers) and
- * the add/remove social-links repeater are appended to the relevant tabs.
+ * Site content: the words on the website, one section of it at a time (?section=…, the list at the
+ * side). Every text is registered in App\Support\SiteText, and its English, Kurdish and Arabic
+ * fields come from there, so nothing is wired by hand. They are plain fields of the page's own view:
+ * as Filament fields the longest section came to 600 of them and a page of 2 MB. What is not a text
+ * (addresses, numbers, pictures, links) stands above them, in Filament's form.
  *
- * One section is built at a time (?section=…, the links across the top of
- * the page). Built all at once, the three languages came to some 1,250
- * fields and a 3 MB page that took longer to make than shared hosting
- * allows a request — the page simply failed. Saving stores only the section
- * on screen, so the others are never touched.
+ * Saving stores the section on screen, so the others are never touched.
  */
 class ManageSiteContent extends Page
 {
@@ -40,15 +34,7 @@ class ManageSiteContent extends Page
 
     protected string $view = 'filament.pages.manage-site-content';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Website settings';
-
-    protected static ?int $navigationSort = 1;
-
-    protected static ?string $navigationLabel = 'Site content';
-
-    protected static ?string $title = 'Site Content';
+    protected static ?string $title = 'Site content';
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
@@ -65,28 +51,27 @@ class ManageSiteContent extends Page
     #[Url]
     public bool $missing = false;
 
-    public const MEDIA = 'Numbers & Media';
-
     public const GOOGLE = 'Google';
 
+    /** How many texts a search lists: enough to see that it wants narrowing. */
+    public const MOST = 60;
+
     /**
-     * The sections by the part of the site they belong to, so the row of
-     * links stays short. A section added later and not placed here shows
-     * under "Other" until it is.
+     * The sections by the part of the site they belong to. A section added
+     * later and not placed here shows under "Other" until it is.
      */
     private const GROUPS = [
-        'Everywhere' => ['Navigation & UI', 'Search & sharing', self::GOOGLE, 'Footer', 'Saved & sharing', 'Page not found', 'Loading & waiting'],
-        'Home page' => ['Hero', 'Map', 'Clients', 'Client quotes', 'Projects gallery', 'Services', 'Process', 'Heritage', 'About', 'Contact', self::MEDIA],
-        'Projects' => ['Projects page', 'Project page', 'Project overlay', 'Rooms', 'Journal'],
+        'Everywhere' => ['Navigation & UI', 'Footer', 'Search & sharing', self::GOOGLE, 'Saved & sharing', 'Page not found', 'Loading & waiting'],
+        'Home page' => ['Hero', 'Map', 'Clients', 'Client quotes', 'Projects gallery', 'Services', 'Process', 'Heritage', 'About', 'Contact'],
+        'Projects' => ['Projects page', 'Project page', 'Project overlay', 'Rooms'],
         'For clients' => ['Client rooms', 'Book a visit', 'Client review page', 'Cost estimate', 'Sketch', 'Site boards', 'Holiday cards'],
-        'Heritage' => ['Kurdistan heritage'],
-        'Studio' => ['Architect page', 'Careers', 'Partners'],
+        'Other pages' => ['Architect page', 'Journal', 'Kurdistan heritage', 'Partners', 'Careers'],
     ];
 
     /** slug => section name, in the order they appear on the site */
     public static function sections(): array
     {
-        return collect([...array_keys(SiteText::tabs()), self::GOOGLE, self::MEDIA])
+        return collect([...array_keys(SiteText::tabs()), self::GOOGLE])
             ->mapWithKeys(fn ($name) => [Str::slug($name) => $name])->all();
     }
 
@@ -96,65 +81,50 @@ class ManageSiteContent extends Page
         $sections = self::sections();
         $groups = [];
         foreach (self::GROUPS as $group => $names) {
-            $groups[$group] = array_intersect($sections, $names);
+            foreach ($names as $name) {
+                $slug = Str::slug($name);
+                isset($sections[$slug]) && $groups[$group][$slug] = $name;
+            }
         }
-        $placed = array_merge(...array_values(self::GROUPS));
-        $groups['Other'] = array_diff($sections, $placed);
+        $groups['Other'] = array_diff($sections, ...array_values($groups));
 
         return array_filter($groups);
     }
 
-    /** The group the section on screen belongs to. */
-    public function currentGroup(): string
+    /** The texts with these words, in their name or in any of the three languages: their keys. */
+    public static function matches(string $find): array
     {
-        foreach (self::groups() as $group => $sections) {
-            if (isset($sections[$this->section])) {
-                return $group;
-            }
+        $find = trim($find);
+        if (mb_strlen($find) < 2) {
+            return [];
         }
 
-        return array_key_first(self::groups());
+        return array_keys(array_filter(SiteText::map(), fn (array $def, string $key) => collect([$def['label'], $key, SiteText::en($key), SiteText::ku($key), SiteText::ar($key)])
+            ->contains(fn (string $text) => mb_stripos($text, $find) !== false), ARRAY_FILTER_USE_BOTH));
     }
 
     /**
-     * The texts the search box matches (by their name or their words in any
-     * language), or those missing a translation — each linking straight to
-     * its field. Null when neither is asked for.
+     * The texts the search box matches, or those missing a translation, each
+     * linking straight to its field. Null when neither is asked for.
      *
      * @return list<array{section: string, label: string, url: string, values: array<string, string>, missing: list<string>}>|null
      */
     public function results(): ?array
     {
-        $find = trim($this->find);
-        if (! $this->missing && mb_strlen($find) < 2) {
+        if (! $this->missing && mb_strlen(trim($this->find)) < 2) {
             return null;
         }
 
         $untranslated = SiteText::untranslated();
-        $out = [];
-        foreach (SiteText::tabs() as $tab => $entries) {
-            foreach ($entries as $key => $def) {
-                if ($this->missing && ! isset($untranslated[$key])) {
-                    continue;
-                }
-                $values = ['EN' => SiteText::en($key), 'KU' => SiteText::ku($key), 'AR' => SiteText::ar($key)];
-                if (! $this->missing && ! collect([$def[0], $key, ...array_values($values)])->contains(fn ($text) => mb_stripos($text, $find) !== false)) {
-                    continue;
-                }
-                $out[] = [
-                    'section' => $tab,
-                    'label' => $def[0],
-                    'url' => static::getUrl(['section' => Str::slug($tab)]).'#t-'.$key,
-                    'values' => $values,
-                    'missing' => $untranslated[$key] ?? [],
-                ];
-                if (count($out) === 60) {
-                    return $out;   // enough to see the search wants narrowing
-                }
-            }
-        }
+        $keys = $this->missing ? array_keys($untranslated) : self::matches($this->find);
 
-        return $out;
+        return array_map(fn (string $key) => [
+            'section' => SiteText::map()[$key]['tab'],
+            'label' => SiteText::map()[$key]['label'],
+            'url' => static::getUrl(['section' => Str::slug(SiteText::map()[$key]['tab'])]).'#t-'.$key,
+            'values' => ['en' => SiteText::en($key), 'ku' => SiteText::ku($key), 'ar' => SiteText::ar($key)],
+            'missing' => $untranslated[$key] ?? [],
+        ], array_slice($keys, 0, self::MOST));
     }
 
     /** The name of the section on screen. */
@@ -163,31 +133,52 @@ class ManageSiteContent extends Page
         return self::sections()[$this->section] ?? array_values(self::sections())[0];
     }
 
+    /**
+     * The section's texts in cards, by the first words of their names: "Form — send
+     * button" is in Form, as Send button. Those with no such words, or alone with
+     * theirs, come first, under General.
+     *
+     * @return array<string, array<string, array{name: string, long: bool}>> card => [key => text]; long: it may have lines of its own
+     */
+    public function cards(): array
+    {
+        $cards = ['General' => []];
+        foreach (SiteText::tabs()[$this->currentSection()] ?? [] as $key => $def) {
+            [$card, $name] = str_contains($def[0], ' — ') ? explode(' — ', $def[0], 2) : ['General', $def[0]];
+            $cards[$card][$key] = ['name' => Str::ucfirst($name), 'long' => ($def[3] ?? 'text') === 'area'];
+        }
+        foreach ($cards as $card => $texts) {
+            if ($card !== 'General' && count($texts) === 1) {
+                $key = array_key_first($texts);
+                $cards['General'][$key] = ['name' => SiteText::map()[$key]['label']] + $texts[$key];
+                unset($cards[$card]);
+            }
+        }
+
+        return array_filter($cards);
+    }
+
     public function mount(): void
     {
         if (! isset(self::sections()[$this->section])) {
             $this->section = array_key_first(self::sections());
         }
 
-        // the section's own strings only — in English, Kurdish and Arabic
-        $state = [];
-        foreach (SiteText::tabs()[$this->currentSection()] ?? [] as $key => $def) {
-            $state["{$key}_en"] = SiteText::en($key);
-            $state["{$key}_ku"] = SiteText::ku($key);
-            $state["{$key}_ar"] = SiteText::ar($key);
-        }
-
-        // Non-text singles come straight from the settings table; the social
-        // repeater is filled from the normalised socials() helper.
         $settings = SiteSetting::allKeyed();
-        foreach ([1, 2, 3] as $n) {   // picture lists are kept as JSON
-            $settings["services_imgs_{$n}"] = json_decode((string) ($settings["services_imgs_{$n}"] ?? ''), true) ?: [];
+        $this->form->fill([
+            ...Arr::only($settings, array_keys($this->form->getFlatFields(withHidden: true))),
+            ...$this->currentSection() === 'Services'   // picture lists are kept as JSON
+                ? array_map(fn ($list) => json_decode((string) $list, true) ?: [], Arr::only($settings, ['services_imgs_1', 'services_imgs_2', 'services_imgs_3'])) : [],
+            ...$this->currentSection() === 'Footer' ? ['footer_socials' => socials()] : [],
+        ]);
+
+        // an Arabic still missing shows as empty, not as the English that stands in for it
+        $untranslated = SiteText::untranslated();
+        foreach (SiteText::tabs()[$this->currentSection()] ?? [] as $key => $def) {
+            $this->data["{$key}_en"] = SiteText::en($key);
+            $this->data["{$key}_ku"] = SiteText::ku($key);
+            $this->data["{$key}_ar"] = in_array('ar', $untranslated[$key] ?? [], true) ? '' : SiteText::ar($key);
         }
-        $this->form->fill(array_merge(
-            $settings,
-            $state,
-            $this->currentSection() === 'Footer' ? ['footer_socials' => socials()] : [],
-        ));
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -195,63 +186,78 @@ class ManageSiteContent extends Page
         return $schema->statePath('data');
     }
 
+    /** What the section has besides its texts. */
     public function form(Schema $schema): Schema
     {
-        $current = $this->currentSection();
-        $tabs = [];
+        return $schema->components(match ($this->currentSection()) {
+            // the homepage services tabs' pictures, shown in turn (home/brand-services)
+            'Services' => [Section::make('Pictures')
+                ->description('For each tab on the homepage. They change every 3 seconds, in this order; landscape, about 4 by 3. With none, the cover of the first project that fits is shown.')
+                ->schema(array_map(fn (int $n) => FileUpload::make("services_imgs_{$n}")
+                    ->label(SiteText::en('services_tab_'.$n))
+                    ->image()->multiple()->reorderable()->appendFiles()->panelLayout('grid')
+                    ->disk('public')->directory('services')->visibility('public')->maxSize(20480), [1, 2, 3]))],
 
-        foreach (SiteText::tabs() as $tabName => $entries) {
-            if ($tabName !== $current) {
-                continue;
-            }
-            $fields = [];
-            foreach ($entries as $key => $def) {
-                $label = $def[0];
-                $type = $def[3] ?? 'text';
-                $fields[] = $this->biField("{$key}_en", "{$label} — EN", $type, false)
-                    ->extraFieldWrapperAttributes(['id' => 't-'.$key, 'class' => 'aram-sc-field']);
-                $fields[] = $this->biField("{$key}_ku", "{$label} — KU", $type, true);
-                $fields[] = $this->biField("{$key}_ar", "{$label} — AR", $type, true, 'ar');
-            }
+            'About' => [Section::make('Portrait')->schema([
+                TextInput::make('about_portrait_img')->label('Address of the photograph')->maxLength(2000),
+            ])],
 
-            foreach ($this->extrasFor($tabName) as $extra) {
-                $fields[] = $extra;
-            }
+            // Proof of ownership for Google Search Console and Bing Webmaster
+            // Tools: the code each gives for its "HTML tag" method, put on the
+            // homepage as a <meta> (partials/site-verification).
+            'Search & sharing' => [Section::make('Proof that the website is yours')
+                ->description('Asked for by the pages where Google and Bing report how the site is found. Choose their “HTML tag” method and paste the whole tag here, or only its code.')
+                ->columns(2)->schema([
+                    TextInput::make('google_site_verification')->label('Google Search Console')->maxLength(2000)
+                        ->placeholder('<meta name="google-site-verification" …>')
+                        ->dehydrateStateUsing(fn ($state) => self::verificationCode($state)),
+                    TextInput::make('bing_site_verification')->label('Bing Webmaster Tools')->maxLength(2000)
+                        ->placeholder('<meta name="msvalidate.01" …>')
+                        ->dehydrateStateUsing(fn ($state) => self::verificationCode($state)),
+                ])],
 
-            $tabs[] = Section::make($tabName)->description('English · Kurdish · Arabic')->schema([
-                // English, Kurdish, Arabic side by side
-                Grid::make(3)->schema($fields),
-            ]);
-        }
+            // The studio's Google Business Profile: its link (the contact
+            // map opens it, and search engines are told it is the studio's),
+            // the link that opens "write a review" (clients are offered it
+            // once they have sent their words), and the rating and number of
+            // reviews shown on the homepage. The badge shows once the link
+            // and the rating are set.
+            self::GOOGLE => [Section::make('Google Business Profile')
+                ->description('With the link and the rating here, the rating shows beside the client quotes and the contact map opens your profile. Clients who have sent their words are asked to write them on Google too.')
+                ->columns(2)->schema([
+                    TextInput::make('google_profile_url')->label('Link to the profile')->url()->maxLength(2000)
+                        ->placeholder('https://maps.app.goo.gl/…')->helperText('Google Maps → your studio → Share → Copy link'),
+                    TextInput::make('google_review_url')->label('Link for writing a review')->url()->maxLength(2000)
+                        ->placeholder('https://g.page/r/…/review')->helperText('Business Profile → Ask for reviews → copy the link'),
+                    // numbers, so no length limit: on a number Filament makes it a digits rule, which refuses 4.9
+                    TextInput::make('google_rating')->label('Rating')->numeric()->minValue(1)->maxValue(5)
+                        ->placeholder('4.9')->helperText('As the profile shows it. Bring it up to date now and then.'),
+                    TextInput::make('google_review_count')->label('Number of reviews')->numeric()->minValue(0)->placeholder('23'),
+                ])],
 
-        if ($current === self::GOOGLE) {
-            $tabs[] = Section::make('Google Business Profile')
-                ->description('Once the link and the rating are set: a rating badge with the client quotes, the contact map opens your listing, and a client who has sent their words is asked to write them on Google too. Copy the rating and the number of reviews from the profile now and then.')
-                ->schema([Grid::make(2)->schema($this->extrasFor(self::GOOGLE))]);
-        }
+            'Contact' => [Section::make('Addresses and numbers')->columns(2)->schema([
+                TextInput::make('contact_email_new')->label('E-mail')->maxLength(2000),
+                TextInput::make('contact_whatsapp')->label('WhatsApp')->maxLength(2000)->placeholder('+964 750 000 0000')
+                    ->helperText('While it is empty, no WhatsApp button shows on the website.'),
+                TextInput::make('contact_phone')->label('Phone 1')->maxLength(2000),
+                TextInput::make('contact_phone2')->label('Phone 2')->maxLength(2000),
+            ])],
 
-        // A dedicated home for the numeric metrics and images (not text).
-        if ($current === self::MEDIA) {
-        $tabs[] = Section::make(self::MEDIA)->icon(Heroicon::OutlinedPhoto)->schema([
-            Grid::make(2)->schema([
-                $this->text('about_stat1_num', 'Metric 1 — number'),
-                $this->text('about_stat1_label', 'Metric 1 — label'),
-                $this->text('about_stat2_num', 'Metric 2 — number (also hero "Clients")'),
-                $this->text('about_stat2_label', 'Metric 2 — label'),
-                $this->text('about_stat3_num', 'Metric 3 — number'),
-                $this->text('about_stat3_label', 'Metric 3 — label'),
-                $this->text('about_stat4_num', 'Metric 4 — number'),
-                $this->text('about_stat4_label', 'Metric 4 — label'),
-                $this->text('about_area_num', 'Total area — number (digits only)'),
-                $this->text('about_area_unit', 'Total area — unit (e.g. m²)'),
-                $this->text('about_area_label', 'Total area — caption'),
-                $this->area('about_area_note', 'Total area — note'),
-                $this->text('about_portrait_img', 'Portrait image URL', true),
-            ]),
-        ]);
-        }
+            'Footer' => [Section::make('At the bottom of every page')->schema([
+                Repeater::make('footer_socials')->label('Social profiles')
+                    ->table([TableColumn::make('Name'), TableColumn::make('Address')])
+                    ->schema([
+                        TextInput::make('label')->label('Name')->required()->placeholder('Facebook')->maxLength(60),
+                        TextInput::make('url')->label('Address')->placeholder('https://facebook.com/yourstudio')->maxLength(2000),
+                    ])
+                    ->reorderable()->addActionLabel('Add a profile')->default([]),
+                TextInput::make('footer_kurdish')->label('Kurdish signature')->maxLength(2000)->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ckb'])
+                    ->helperText('Shown on the English pages.'),
+                Textarea::make('footer_copy')->label('Copyright')->rows(3)->helperText('One line for each row.'),
+            ])],
 
-        return $schema->components($tabs);
+            default => [],
+        });
     }
 
     /**
@@ -269,81 +275,17 @@ class ManageSiteContent extends Page
         return preg_replace('/[^A-Za-z0-9_\-]/', '', $state);
     }
 
-    /** Extra non-text fields grafted onto a given text tab. */
-    private function extrasFor(string $tab): array
-    {
-        return match ($tab) {
-            // Proof of ownership for Google Search Console and Bing Webmaster
-            // Tools: the code each gives for its "HTML tag" method, put on the
-            // homepage as a <meta> (partials/site-verification).
-            // the homepage services tabs' pictures, shown in turn (home/brand-services)
-            'Services' => array_map(fn (int $n) => FileUpload::make("services_imgs_{$n}")
-                ->label('Tab '.$n.' — pictures ('.SiteText::en('services_tab_'.$n).')')
-                ->helperText('One or more; they change every 3 seconds, in this order (drag to reorder). Landscape, about 4 : 3. Empty: the first matching project’s cover.')
-                ->image()->multiple()->reorderable()->appendFiles()->panelLayout('grid')
-                ->disk('public')->directory('services')->visibility('public')->maxSize(20480)
-                ->columnSpanFull(), [1, 2, 3]),
-
-            'Search & sharing' => [
-                $this->text('google_site_verification', 'Google Search Console — verification code (from the "HTML tag" method)', true)
-                    ->placeholder('Paste the whole <meta …> tag, or only its content="…" code')
-                    ->dehydrateStateUsing(fn ($state) => self::verificationCode($state)),
-                $this->text('bing_site_verification', 'Bing Webmaster Tools — verification code (msvalidate.01, "HTML Meta Tag" method)', true)
-                    ->placeholder('Paste the whole <meta …> tag, or only its content="…" code')
-                    ->dehydrateStateUsing(fn ($state) => self::verificationCode($state)),
-            ],
-            // The studio's Google Business Profile: its link (the contact
-            // map opens it, and search engines are told it is the studio's),
-            // the link that opens "write a review" (clients are offered it
-            // once they have sent their words), and the rating and number of
-            // reviews shown on the homepage — copied from the profile, so
-            // update them now and then. The badge shows once the link and the
-            // rating are set.
-            self::GOOGLE => [
-                $this->text('google_profile_url', 'Google Business Profile — its link (Google Maps → your studio → Share → Copy link)', true)
-                    ->placeholder('https://maps.app.goo.gl/…')->url(),
-                $this->text('google_review_url', 'Google — the "write a review" link (Business Profile → Ask for reviews → copy)', true)
-                    ->placeholder('https://g.page/r/…/review')->url(),
-                // numbers, so no length limit: on a number Filament makes it a digits rule, which refuses 4.9
-                TextInput::make('google_rating')->label('Google rating, as shown on the profile (e.g. 4.9)')
-                    ->placeholder('4.9')->numeric()->minValue(1)->maxValue(5),
-                TextInput::make('google_review_count')->label('Number of Google reviews')
-                    ->placeholder('23')->numeric()->minValue(0),
-            ],
-            'Contact' => [
-                $this->text('contact_email_new', 'Email address (value)', true),
-                $this->text('contact_phone', 'Phone 01 — number (value)'),
-                $this->text('contact_phone2', 'Phone 02 — number (value)'),
-                $this->text('contact_whatsapp', 'WhatsApp number (value) — every WhatsApp button stays hidden while this is empty', true)
-                    ->placeholder('+964 750 000 0000'),
-            ],
-            'Footer' => [
-                $this->text('footer_kurdish', 'Kurdish signature', true, true),
-                $this->area('footer_copy', 'Copyright (one line per row)', true),
-                Repeater::make('footer_socials')
-                    ->label('Social profiles — add / remove / reorder')
-                    ->schema([
-                        TextInput::make('label')->label('Label')->required()
-                            ->placeholder('e.g. Facebook')->maxLength(60),
-                        TextInput::make('url')->label('Profile URL')
-                            ->placeholder('https://facebook.com/yourstudio')->maxLength(2000),
-                    ])
-                    ->columns(2)
-                    ->reorderable()
-                    ->collapsible()
-                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
-                    ->addActionLabel('Add social profile')
-                    ->default([])
-                    ->columnSpanFull(),
-            ],
-            default => [],
-        };
-    }
-
     public function save(): void
     {
-        DB::transaction(function () {
-            foreach ($this->form->getState() as $key => $value) {
+        $values = $this->form->getState();
+        foreach (array_keys(SiteText::tabs()[$this->currentSection()] ?? []) as $key) {
+            foreach (['en', 'ku', 'ar'] as $lang) {
+                $values["{$key}_{$lang}"] = $this->data["{$key}_{$lang}"] ?? '';
+            }
+        }
+
+        DB::transaction(function () use ($values) {
+            foreach ($values as $key => $value) {
                 if ($key === 'footer_socials') {
                     SiteSetting::updateOrCreate(
                         ['key' => 'footer_socials'],
@@ -362,7 +304,7 @@ class ManageSiteContent extends Page
         SiteSetting::flushCache();
 
         $this->rememberData();   // saved: nothing left to warn about
-        Notification::make()->success()->title('Site content updated')->send();
+        Notification::make()->success()->title('Saved')->send();
     }
 
     /** Normalise repeater rows to a compact JSON array, dropping blank labels. */
@@ -378,43 +320,5 @@ class ManageSiteContent extends Page
             ->all();
 
         return json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    }
-
-    /* ---- field builders ---- */
-
-    private function biField(string $key, string $label, string $type, bool $rtl, string $lang = 'ckb'): TextInput|Textarea
-    {
-        $field = $type === 'area'
-            ? Textarea::make($key)->label($label)->rows(3)
-            : TextInput::make($key)->label($label)->maxLength(3000);
-
-        if ($rtl) {
-            $field->extraInputAttributes(['dir' => 'rtl', 'lang' => $lang]);
-        }
-
-        return $field;
-    }
-
-    private function text(string $key, string $label, bool $full = false, bool $rtl = false): TextInput
-    {
-        $field = TextInput::make($key)->label($label)->maxLength(2000);
-        if ($full) {
-            $field->columnSpanFull();
-        }
-        if ($rtl) {
-            $field->extraInputAttributes(['dir' => 'rtl']);
-        }
-
-        return $field;
-    }
-
-    private function area(string $key, string $label, bool $full = false): Textarea
-    {
-        $field = Textarea::make($key)->label($label)->rows(3);
-        if ($full) {
-            $field->columnSpanFull();
-        }
-
-        return $field;
     }
 }

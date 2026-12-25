@@ -6,10 +6,11 @@ use App\Enums\ApplicationStatus;
 use App\Models\JobApplication;
 use App\Models\JobOpening;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -22,17 +23,16 @@ class JobApplicationsTable
         return $table
             ->defaultSort('created_at', 'desc')
             ->modifyQueryUsing(fn ($query) => $query->with('opening'))
-            ->recordClasses(fn (JobApplication $r) => $r->is_read ? null : 'font-semibold')
             ->columns([
-                IconColumn::make('is_read')->label('')
-                    ->icon(fn (bool $state) => $state ? null : 'heroicon-s-sparkles')
-                    ->color('info')->tooltip(fn (bool $state) => $state ? null : 'Not opened yet'),
-                TextColumn::make('name')->searchable()->sortable()->description(fn (JobApplication $r) => $r->email),
+                // an envelope until it is opened, as on Enquiries
+                TextColumn::make('name')->searchable()->sortable()->weight(FontWeight::SemiBold)
+                    ->icon(fn (JobApplication $r) => $r->is_read ? null : Heroicon::Envelope)->iconColor('warning')
+                    ->tooltip(fn (JobApplication $r) => $r->is_read ? null : 'Not opened yet')
+                    ->description(fn (JobApplication $r) => $r->email),
                 TextColumn::make('position')->label('Position')
-                    ->state(fn (JobApplication $r) => $r->positionLabel())->badge()
-                    ->color(fn (JobApplication $r) => $r->opening ? 'primary' : 'gray'),
+                    ->state(fn (JobApplication $r) => $r->positionLabel())->visibleFrom('md'),
                 SelectColumn::make('status')->options(ApplicationStatus::class)->selectablePlaceholder(false)
-                    ->width('10rem'),
+                    ->width('10rem')->visibleFrom('md'),
                 TextColumn::make('created_at')->label('Received')->since()->sortable()
                     ->dateTimeTooltip('j M Y, H:i', 'Asia/Baghdad'),
             ])
@@ -45,8 +45,10 @@ class JobApplicationsTable
                 Action::make('cv')->label('CV')->icon(Heroicon::OutlinedDocumentText)
                     ->url(fn (JobApplication $r) => route('filament.studio-aks-panel.application-cv', $r), shouldOpenInNewTab: true)
                     ->visible(fn (JobApplication $r) => $r->cvExists()),
-                EditAction::make()->label('Open'),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    EditAction::make()->label('Open')->icon(Heroicon::OutlinedInbox),
+                    DeleteAction::make(),
+                ]),
             ])
             ->emptyStateHeading('No applications yet')
             ->emptyStateDescription('Applications from the careers page appear here, each with its CV.');

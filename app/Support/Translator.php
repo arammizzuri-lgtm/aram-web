@@ -16,7 +16,7 @@ use Throwable;
  * in English (or only in Kurdish), the other two are translated by Claude and
  * put in their fields, ready to be read over. A filled field is never touched,
  * so a translation corrected by hand stays as it is. Set up under
- * Website settings → Translation (App\Filament\Pages\TranslationSettings).
+ * Settings → Translation (App\Filament\Pages\TranslationSettings).
  */
 class Translator
 {
@@ -56,6 +56,14 @@ class Translator
         }
     }
 
+    /** A text's three columns, from its English one: name, name_ku, name_ar; title_en, title_ku, title_ar. */
+    public static function columns(string $en): array
+    {
+        $base = str_ends_with($en, '_en') ? substr($en, 0, -3) : $en;
+
+        return ['en' => $en, 'ku' => $base.'_ku', 'ar' => $base.'_ar'];
+    }
+
     /**
      * Before a record is saved from the admin: for each field (its English
      * column; Kurdish and Arabic sit beside it as _ku/_ar), translate from the
@@ -70,8 +78,7 @@ class Translator
 
         $items = [];
         foreach ($fields as $en) {
-            $base = str_ends_with($en, '_en') ? substr($en, 0, -3) : $en;
-            $cols = ['en' => $en, 'ku' => $base.'_ku', 'ar' => $base.'_ar'];
+            $cols = self::columns($en);
             $text = array_map(fn ($col) => trim((string) $record->getAttribute($col)), $cols);
             $from = $text['en'] !== '' ? 'en' : ($text['ku'] !== '' ? 'ku' : null);
             foreach ($from ? array_keys(array_filter($text, fn ($t) => $t === '')) : [] as $to) {

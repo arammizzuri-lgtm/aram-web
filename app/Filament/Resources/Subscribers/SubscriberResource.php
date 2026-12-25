@@ -4,25 +4,18 @@ namespace App\Filament\Resources\Subscribers;
 
 use App\Filament\Resources\Subscribers\Pages\ListSubscribers;
 use App\Models\Subscriber;
-use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Resources\Resource;
-use Filament\Support\Icons\Heroicon;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use UnitEnum;
 
 /** The journal's e-mail readers, from the footer's sign-up. */
 class SubscriberResource extends Resource
 {
     protected static ?string $model = Subscriber::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Clients';
-
-    protected static ?string $navigationLabel = 'Journal readers';
 
     protected static ?string $modelLabel = 'reader';
 
@@ -30,13 +23,16 @@ class SubscriberResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('email')->searchable()->copyable(),
-                TextColumn::make('lang')->label('Language')->badge(),
+                TextColumn::make('email')->label('E-mail')->searchable()->copyable()->weight(FontWeight::SemiBold),
+                TextColumn::make('lang')->label('Language')->visibleFrom('md')
+                    ->formatStateUsing(fn (string $state) => ['en' => 'English', 'ku' => 'Kurdish', 'ar' => 'Arabic'][$state] ?? $state),
                 TextColumn::make('created_at')->label('Signed up')->since()->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
-            ->recordActions([DeleteAction::make()])
-            ->toolbarActions([DeleteBulkAction::make()]);
+            ->recordActions([ActionGroup::make([DeleteAction::make()])])
+            ->toolbarActions([DeleteBulkAction::make()])
+            ->emptyStateHeading('No readers yet')
+            ->emptyStateDescription('People who sign up on the journal appear here. A new essay can be e-mailed to them from its own page.');
     }
 
     public static function canCreate(): bool

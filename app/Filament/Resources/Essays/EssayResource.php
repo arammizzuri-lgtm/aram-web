@@ -8,12 +8,9 @@ use App\Filament\Resources\Essays\Pages\ListEssays;
 use App\Filament\Resources\Essays\Schemas\EssayForm;
 use App\Filament\Resources\Essays\Tables\EssaysTable;
 use App\Models\Essay;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 /**
  * The journal's essays written in the admin (/journal/{slug}): a title, a
@@ -25,15 +22,7 @@ class EssayResource extends Resource
 {
     protected static ?string $model = Essay::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedNewspaper;
-
     protected static ?string $recordTitleAttribute = 'title_en';
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
-
-    protected static ?int $navigationSort = 5;
-
-    protected static ?string $navigationLabel = 'Journal essays';
 
     protected static ?string $modelLabel = 'essay';
 

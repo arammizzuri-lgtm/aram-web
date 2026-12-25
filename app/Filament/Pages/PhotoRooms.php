@@ -4,13 +4,10 @@ namespace App\Filament\Pages;
 
 use App\Models\Project;
 use App\Support\Rooms;
-use BackedEnum;
 use Filament\Pages\Page;
-use Filament\Support\Icons\Heroicon;
-use UnitEnum;
 
 /**
- * Photos by room — every project's photographs on one page, each with the
+ * Photos by room: every project's photographs on one page, each with the
  * rooms to choose from: one tap says "this is a kitchen". Visitors can then
  * see every kitchen, every façade the studio has made, together (/photos).
  *
@@ -21,20 +18,20 @@ class PhotoRooms extends Page
 {
     protected string $view = 'filament.pages.photo-rooms';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
-
-    protected static ?int $navigationSort = 3;
-
-    protected static ?string $navigationLabel = 'Photos by room';
-
     protected static ?string $title = 'Photos by room';
 
-    protected ?string $subheading = 'Say which room each photograph shows — one tap — and visitors can see every kitchen, every façade you have made, together.';
+    protected ?string $subheading = 'Tap the room each photograph shows. Visitors can then see every kitchen, or every façade, together.';
 
     /** untagged | all */
     public string $show = 'untagged';
+
+    /** How many are drawn; the rest wait under "Show more" */
+    public int $limit = 24;
+
+    public function updatedShow(): void
+    {
+        $this->reset('limit');
+    }
 
     public function setRoom(int $project, string $img, string $room): void
     {

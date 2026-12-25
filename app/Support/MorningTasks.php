@@ -20,7 +20,7 @@ class MorningTasks
 
     public const LAST = 'tasks_morning_sent';   // the Erbil day it last went
 
-    /** On unless switched off in the admin (Website settings → Enquiry alerts). */
+    /** On unless switched off in the admin (Settings → E-mail alerts). */
     public static function enabled(): bool
     {
         return setting(self::ENABLED, '1') !== '0';

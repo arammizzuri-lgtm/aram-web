@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ClientRooms\RelationManagers;
 use App\Models\ClientRoom;
 use App\Models\RoomChange;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -110,7 +111,7 @@ class ChangesRelationManager extends RelationManager
                     ->extraAttributes(['dir' => 'auto']),
                 TextColumn::make('price')->placeholder('—')
                     ->formatStateUsing(fn ($state) => $room->money($state, 'en'))
-                    ->description(fn (RoomChange $r) => $r->extra_days ? '+'.$r->extra_days.' days' : null),
+                    ->description(fn (RoomChange $r) => $r->extra_days ? '+'.$r->extra_days.' '.Str::plural('day', $r->extra_days) : null),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn (string $state) => RoomChange::statuses()[$state] ?? $state)
                     ->color(fn (string $state) => [RoomChange::ASKED => 'danger', RoomChange::ACCEPTED => 'success', RoomChange::DECLINED => 'gray'][$state] ?? 'warning')
@@ -120,12 +121,12 @@ class ChangesRelationManager extends RelationManager
             ])
             ->headerActions([self::add($room)])
             ->recordActions([
-                self::edit($room),
+                self::edit($room)->name('price')->visible(fn (RoomChange $record) => $record->status === RoomChange::ASKED),
                 Action::make('openFile')->label('Open')
                     ->icon(Heroicon::OutlinedEye)->color('gray')
                     ->visible(fn (RoomChange $record) => filled($record->file_path))
                     ->url(fn (RoomChange $record) => route('filament.studio-aks-panel.room-change', $record), shouldOpenInNewTab: true),
-                DeleteAction::make()->iconButton(),
+                ActionGroup::make([self::edit($room), DeleteAction::make()]),
             ])
             ->emptyStateHeading('No changes yet')
             ->emptyStateDescription('Offer one with its price and the days it adds, or price one the client asks for in the room. They accept it (it becomes a payment stage of its own) or decline it, saying why. You get an e-mail either way.');

@@ -6,15 +6,18 @@ import { LAYOUTS, TEXT_LABELS, SECTIONS, INFO, AREA_UNITS, FONTS, THEMES, PRESET
     newPage, slot, uid, clone, resolveTheme, pageSize, mm, isoName, parseRange, fileName, bytes, sourceSize, structure, relayout, sectionName, nextRevision, fmtDate,
     word, toNum, fmtNum, areaTotals } from '@pm/model';
 import { ROLE_NAMES, layoutPage } from '@pm/layout';
-import { PageView } from '@pm/view';
+import { PageView, Icon } from '@pm/view';
 import { guessSection, titleFromName } from '@pm/uploads';
 import { exportPdf, exportImages, download, downloadBlob, JPG_SIZES } from '@pm/export';
 import { Q, MAP_LOOKS, TILESETS, mapStyle, world, latLng, onMap, tilesFor, tileUrl, plotArea, distance, fmtDistance, fmtCoords } from '@pm/map';
 
 // ── Small form pieces ──
-const Field = ({ label, hint, children, row }) => html`<label class=${`pm-f${row ? ' pm-f--row' : ''}`}>
-    ${label && html`<span class="pm-f__l">${label}</span>`}${children}${hint && html`<span class="pm-f__h">${hint}</span>`}
-</label>`;
+const Field = ({ label, hint, children, row }) => {
+    const one = [Text, Select, Range, Color].includes(children && children.type);   // around buttons, a label would press the first one
+    return html`<${one ? 'label' : 'div'} class=${`pm-f${row ? ' pm-f--row' : ''}`} role=${one ? null : 'group'} aria-label=${one ? null : label}>
+        ${label && html`<span class="pm-f__l">${label}</span>`}${children}${hint && html`<span class="pm-f__h">${hint}</span>`}
+    <//>`;
+};
 const Text = ({ value, on, placeholder, area, type, dir = 'auto' }) => (area
     ? html`<textarea class="pm-in" rows=${area} dir=${dir} placeholder=${placeholder} value=${value || ''} onInput=${(e) => on(e.target.value)}></textarea>`
     : html`<input class="pm-in" type=${type || 'text'} dir=${type ? null : dir} placeholder=${placeholder} value=${value || ''} onInput=${(e) => on(e.target.value)} />`);
@@ -29,7 +32,7 @@ const Btn = ({ on, children, kind = '', title, disabled }) => html`<button type=
 const Group = ({ title, children, open = true }) => html`<details class="pm-g" open=${open}><summary>${title}</summary><div class="pm-g__b">${children}</div></details>`;
 const Dialog = ({ title, onClose, children, wide, foot }) => html`<div class="pm-dlg" onMouseDown=${(e) => e.target === e.currentTarget && onClose()}>
     <div class=${`pm-dlg__box${wide ? ' pm-dlg__box--wide' : ''}`} role="dialog" aria-label=${title}>
-        <header><h2>${title}</h2><button type="button" class="pm-x" aria-label="Close" onClick=${onClose}>×</button></header>
+        <header><h2>${title}</h2><button type="button" class="pm-x" aria-label="Close" onClick=${onClose}><${Icon} name="x" /></button></header>
         <div class="pm-dlg__body">${children}</div>
         ${foot && html`<footer>${foot}</footer>`}
     </div>
@@ -148,8 +151,8 @@ function ElementBox({ app }) {
             <${Field} label="Letters"><${Seg} value=${ov.up === undefined ? '' : ov.up ? '1' : '0'} on=${(v) => setOv({ up: v === '' ? undefined : v === '1' })} options=${[['', 'Template'], ['1', 'CAPITALS'], ['0', 'As typed']]} /><//>`}
         ${kind === 'logo' && html`<${Field} label="Colour"><${Color} value=${ov.color || th.text} on=${(v) => setOv({ color: v }, 'color')} /><//>`}
         ${fr && html`<${Field} label="Place on the page"><div class="pm-seg pm-seg--icons">
-            ${[['⇤', 0, null, 'Left'], ['↔', 0.5, null, 'Centre'], ['⇥', 1, null, 'Right'], ['⤒', null, 0, 'Top'], ['↕', null, 0.5, 'Middle'], ['⤓', null, 1, 'Bottom']]
-        .map(([icon, ax, ay, title]) => html`<button type="button" title=${`${title} of the page's content area`} onClick=${() => alignTo(ax, ay)}>${icon}</button>`)}
+            ${[['left', 0, null, 'Left'], ['centre', 0.5, null, 'Centre'], ['right', 1, null, 'Right'], ['top', null, 0, 'Top'], ['middle', null, 0.5, 'Middle'], ['bottom', null, 1, 'Bottom']]
+        .map(([icon, ax, ay, title]) => html`<button type="button" title=${`${title} of the page's content area`} aria-label=${title} onClick=${() => alignTo(ax, ay)}><${Icon} name=${icon} /></button>`)}
         </div><//>`}
         ${free && html`<div class="pm-row"><${Btn} kind="is-sm" on=${() => app.arrange(free.id, 1)}>Bring forward<//><${Btn} kind="is-sm" on=${() => app.arrange(free.id, -1)}>Send back<//></div>`}
         ${(ov.f || ov.sz || ov.align || ov.color || ov.font || ov.up !== undefined) && !free && html`<${Btn} kind="is-sm" on=${() => app.commit((d) => { delete d.pages[S.page].ov[key]; })}>Back to the layout's place and style<//>`}
@@ -202,7 +205,7 @@ export function PageTab({ app }) {
     return html`
         ${S.key && html`<${ElementBox} app=${app} />`}
         <${Group} title=${L.name}>
-            <${Field} label="Layout"><${Btn} kind="is-wide" on=${() => app.dialog({ type: 'layout' })} title="See this page in each layout">${L.name} — change…<//><//>
+            <${Field} label="Layout"><${Btn} kind="is-wide" on=${() => app.dialog({ type: 'layout' })} title="See this page in each layout"><span>${L.name}</span><span class="pm-note">Change…</span><//><//>
             ${L.texts.map((f) => html`<${Field} label=${page.layout === 'drawing' && f === 'title' ? 'Floor / drawing name' : TEXT_LABELS[f]}>
                 <${Text} area=${f === 'body' || f === 'notes' ? 7 : f === 'caption' ? 3 : null} value=${page[f]}
                     placeholder=${f === 'body' ? 'Write the project overview here.' : f === 'title' && page.layout === 'contents' ? 'Contents' : ''}
@@ -328,7 +331,7 @@ function AreasEditor({ app, page, set }) {
         ${floors.map((f, fi) => html`<div class="pm-floor" key=${f.id}>
             <div class="pm-floor__h">
                 <input class="pm-in" dir="auto" value=${f.name} placeholder="Floor — e.g. Ground floor" onInput=${(e) => set((p) => { p.areas[fi].name = e.target.value; }, `af:${f.id}`)} />
-                <button type="button" class="pm-x" title="Remove this floor and its rooms" onClick=${() => set((p) => { p.areas.splice(fi, 1); })}>×</button>
+                <button type="button" class="pm-x" title="Remove this floor and its rooms" onClick=${() => set((p) => { p.areas.splice(fi, 1); })}><${Icon} name="x" /></button>
             </div>
             ${f.rooms.map((r, ri) => html`<div class="pm-room" key=${r.id}>
                 <input class="pm-in" dir="auto" ref=${(el) => { names.current[r.id] = el; }} value=${r.name} placeholder="Room" onPaste=${paste(fi, ri)} onKeyDown=${enter(fi)}
@@ -336,11 +339,11 @@ function AreasEditor({ app, page, set }) {
                 <input class=${`pm-in${r.area.trim() && Number.isNaN(toNum(r.area)) ? ' is-warn' : ''}`} dir="ltr" inputmode="decimal" value=${r.area} placeholder=${unit} onKeyDown=${enter(fi)}
                     title=${r.area.trim() && Number.isNaN(toNum(r.area)) ? 'Not a number: it is printed as written, and not added up' : ''}
                     onInput=${(e) => set((p) => { p.areas[fi].rooms[ri].area = e.target.value; }, `aa:${r.id}`)} />
-                <button type="button" class="pm-x" title="Remove this room" onClick=${() => set((p) => { p.areas[fi].rooms.splice(ri, 1); })}>×</button>
+                <button type="button" class="pm-x" title="Remove this room" onClick=${() => set((p) => { p.areas[fi].rooms.splice(ri, 1); })}><${Icon} name="x" /></button>
             </div>`)}
-            <div class="pm-row"><${Btn} kind="is-sm" on=${() => addRoom(fi)}>+ Room<//><span class="pm-floor__sum">${fmtNum(sums[fi])} ${unit}</span></div>
+            <div class="pm-row"><${Btn} kind="is-sm" on=${() => addRoom(fi)}><${Icon} name="add" />Room<//><span class="pm-floor__sum">${fmtNum(sums[fi])} ${unit}</span></div>
         </div>`)}
-        <${Btn} kind="is-sm" on=${addFloor}>+ Floor<//>
+        <${Btn} kind="is-sm" on=${addFloor}><${Icon} name="add" />Floor<//>
         <p class="pm-note">Enter adds the next room. Rows copied from a spreadsheet — each room's name and its area — can be pasted into a room's name. The area's unit is the built-up area's, under Project.</p>
         ${total > 0 && html`<div class="pm-row pm-row--wrap"><strong class="pm-floor__sum">Total ${fmtNum(total)} ${unit}</strong>
             <${Btn} kind="is-sm" on=${() => app.commit((d) => { d.info.builtArea = String(Math.round(total * 100) / 100); })}>Use it as the built-up area<//></div>`}`;
@@ -534,7 +537,7 @@ export function SiteDialog({ app, onClose }) {
                         <input class="pm-in" ref=${(el) => { names.current[p.id] = el; }} value=${p.name} placeholder="Name it, e.g. Erbil Citadel"
                             onInput=${(e) => setSite((s) => { s.places.find((x) => x.id === p.id).name = e.target.value; }, `place:${p.id}`)} />
                         <small>${pinned ? fmtDistance(distance(site, p)) : '—'}</small>
-                        <button type="button" class="pm-x" title="Take it off" onClick=${() => setSite((s) => { s.places = s.places.filter((x) => x.id !== p.id); })}>×</button>
+                        <button type="button" class="pm-x" title="Take it off" onClick=${() => setSite((s) => { s.places = s.places.filter((x) => x.id !== p.id); })}><${Icon} name="x" /></button>
                     </div>`)}
                     ${!site.places.length && html`<p class="pm-note">No places yet.</p>`}
                 </div>`}
@@ -564,7 +567,7 @@ function Revisions({ app }) {
         return html`<div class="pm-rev">
                 <div class="pm-rev__h"><strong>Rev ${e.rev}</strong><small>${fmtDate(e.date)}</small>
                     <button type="button" class="pm-x" title="Take it out of the history (and delete its copy)" disabled=${!!busy}
-                        onClick=${() => confirm(`Take revision ${e.rev} out of the history?${r ? ' Its stored copy is deleted.' : ''}`) && act(`del${e.id}`, () => app.deleteRevision(e, r))}>×</button></div>
+                        onClick=${() => confirm(`Take revision ${e.rev} out of the history?${r ? ' Its stored copy is deleted.' : ''}`) && act(`del${e.id}`, () => app.deleteRevision(e, r))}><${Icon} name="x" /></button></div>
                 <${Text} value=${e.note} placeholder="What changed" on=${(v) => app.commit((d) => { d.revisions.find((x) => x.id === e.id).note = v; }, `rev:${e.id}`)} />
                 ${r ? html`<div class="pm-row">
                     <${Btn} kind="is-sm" disabled=${!!busy} on=${() => act(`copy${e.id}`, () => app.copyRevision(r))}>${busy === `copy${e.id}` ? 'Copying…' : 'Open a copy'}<//>
@@ -602,7 +605,7 @@ export function DesignTab({ app }) {
                     <i style=${{ background: th.colors.bg, color: th.colors.text, borderColor: th.colors.line }}><b style=${{ background: th.colors.accent }}></b>Aa</i>${th.name}</button>`)}
                 ${saved.map((p) => html`<button type="button" class=${t.name === p.name ? 'is-on' : ''} onClick=${() => app.applyTheme(`saved:${p.id}`)}>
                     <i style=${{ background: p.data.colors.bg, color: p.data.colors.text, borderColor: p.data.colors.line }}><b style=${{ background: p.data.colors.accent }}></b>Aa</i>${p.name}
-                    <span class="pm-themes__x" title="Delete this template" onClick=${(e) => { e.stopPropagation(); app.deletePreset(p); }}>×</span></button>`)}
+                    <span class="pm-themes__x" title="Delete this template" onClick=${(e) => { e.stopPropagation(); app.deletePreset(p); }}><${Icon} name="x" /></span></button>`)}
             </div>
             <p class="pm-note">Changing template restyles every page and keeps all the content.</p>
             <${Btn} kind="is-sm" on=${() => app.saveTheme()}>Save this design as a template…<//>
@@ -662,7 +665,7 @@ export function AddPageDialog({ app, onClose }) {
         return list.length > 0 && html`<h3 class="pm-h">${g === 'Yours' ? 'Your layouts' : g}</h3><div class="pm-designs">
             ${list.map((c) => html`<button type="button" class="pm-design" onClick=${() => add(c.page)}>
                 <${DesignThumb} app=${app} page=${c.page} at=${at} /><strong>${c.name}</strong><span>${c.hint}</span>
-                ${c.preset && html`<i class="pm-design__x" title="Delete this layout" onClick=${(e) => { e.stopPropagation(); app.deletePreset(c.preset); }}>×</i>`}
+                ${c.preset && html`<i class="pm-design__x" title="Delete this layout" onClick=${(e) => { e.stopPropagation(); app.deletePreset(c.preset); }}><${Icon} name="x" /></i>`}
             </button>`)}</div>`;
     })}
         <h3 class="pm-h">A section divider, by its name</h3>
@@ -796,7 +799,7 @@ export function LibraryDialog({ app, target, onClose }) {
     const assets = [...app.S.assets.values()].filter((a) => !a.brand);
     const used = JSON.stringify(app.S.doc.pages);
     const remove = (e, a) => { e.stopPropagation(); if (confirm(`Remove “${a.name}” from this presentation? The stored file is deleted.`)) app.removeAsset(a); };
-    const x = (a) => !used.includes(a.hash) && html`<b class="pm-lib__x" title="Not used on any page — remove the file" onClick=${(e) => remove(e, a)}>×</b>`;
+    const x = (a) => !used.includes(a.hash) && html`<b class="pm-lib__x" title="Not used on any page — remove the file" onClick=${(e) => remove(e, a)}><${Icon} name="x" /></b>`;
     async function pickPdf(a, n) {
         try {
             if (!(a.meta.previews || []).includes(n)) {
@@ -864,7 +867,7 @@ export function PresentDialog({ app, onClose }) {
         ${view(i)}
         ${i + 1 < n && html`<div class="pm-present__next" aria-hidden="true">${view(i + 1)}</div>`}
         <span class="pm-present__n">${i + 1} / ${n}</span>
-        <button type="button" class="pm-present__x" title="End (Esc)" onClick=${(e) => { e.stopPropagation(); onClose(); }}>×</button>
+        <button type="button" class="pm-present__x" title="End (Esc)" onClick=${(e) => { e.stopPropagation(); onClose(); }}><${Icon} name="x" /></button>
     </div>`;
 }
 
@@ -881,6 +884,9 @@ export function ExportDialog({ app, onClose }) {
     const [range, setRange] = useState(S.picks.size > 1 ? app.picksRange() : `1-${n}`);
     const [name, setName] = useState(fileName(S.doc, S.name));
     const [state, setState] = useState(null);   // { done, total, label } | { error } | { size } | { sent }
+    const said = useRef();   // what came of it stands last: bring it into view, and drop it once something else is asked for
+    useEffect(() => { if (state) said.current.scrollIntoView({ block: 'end' }); }, [state]);
+    useEffect(() => setState(null), [format, to]);
     const indices = which === 'all' ? S.doc.pages.map((_, i) => i) : which === 'page' ? [S.page] : parseRange(range, n);
     const warns = (indices || []).flatMap((i) => app.lay(i, false).warnings.map((w) => ({ ...w, page: i + 1 })));
     const lowres = warns.filter((w) => w.type === 'lowres'), empty = warns.filter((w) => w.type === 'empty'), other = warns.filter((w) => w.type !== 'lowres' && w.type !== 'empty');
@@ -933,12 +939,14 @@ export function ExportDialog({ app, onClose }) {
             ${empty.length > 0 && html`<p>Empty image places are left blank: page${empty.length > 1 ? 's' : ''} ${[...new Set(empty.map((w) => w.page))].join(', ')}.</p>`}
             ${other.map((w) => html`<p>Page ${w.page}: ${warningText(w)}</p>`)}
         </div>`}
+        <div class="pm-said" ref=${said}>
         ${state && state.total && html`<div class="pm-progress"><progress max=${state.total} value=${state.done}></progress><span>${state.label}</span></div>`}
         ${state && state.error && html`<p class="pm-error">${state.error}</p>`}
-        ${state && state.sent && html`<div class="pm-ok"><p>Sent — ${state.pages} ${state.pages === 1 ? 'page' : 'pages'},${bytes(state.size)}. It is in ${state.sent.client}’s room, waiting for their approval.</p>
+        ${state && state.sent && html`<div class="pm-ok"><p>Sent — ${state.pages} ${state.pages === 1 ? 'page' : 'pages'}, ${bytes(state.size)}. It is in ${state.sent.client}’s room, waiting for their approval.</p>
             <div class="pm-row"><a class="pm-btn is-sm" href=${state.sent.room} target="_blank" rel="noopener">Open the room</a>
             ${state.sent.whatsapp && html`<a class="pm-btn is-sm" href=${state.sent.whatsapp} target="_blank" rel="noopener">Tell them on WhatsApp</a>`}</div></div>`}
         ${state && state.size && !state.sent && html`<p class="pm-ok">Done — ${state.file || `${state.pages} ${state.pages === 1 ? 'page' : 'pages'}`}, ${bytes(state.size)}. It is in your downloads.</p>`}
+        </div>
     <//>`;
 }
 
@@ -982,8 +990,8 @@ export function BrandPanel({ app }) {
                     ${LOGO_LANGS.map(([l, name]) => html`<small>${name}</small>${['light', 'dark'].map((g) => {
                         const h = ((b.logos || {})[l] || {})[g];
                         return html`<div class=${`pm-logovar is-${g}`}>
-                            <button type="button" title=${h ? 'Replace' : 'Upload'} onClick=${() => choose(`v:${l}:${g}`)}>${h ? html`<img src=${app.media.url(h, 'preview')} alt="" />` : '+ Upload'}</button>
-                            ${h && html`<button type="button" class="pm-x" title="Remove" onClick=${() => set((x) => { delete x.logos[l][g]; })}>×</button>`}
+                            <button type="button" title=${h ? 'Replace' : 'Upload'} onClick=${() => choose(`v:${l}:${g}`)}>${h ? html`<img src=${app.media.url(h, 'preview')} alt="" />` : 'Upload'}</button>
+                            ${h && html`<button type="button" class="pm-x" title="Remove" onClick=${() => set((x) => { delete x.logos[l][g]; })}><${Icon} name="x" /></button>`}
                         </div>`;
                     })}`)}
                 </div><//>

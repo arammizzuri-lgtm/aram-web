@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ClientRooms\RelationManagers;
 use App\Models\ClientRoom;
 use App\Models\RoomMeeting;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -113,12 +114,12 @@ class MeetingsRelationManager extends RelationManager
             ])
             ->headerActions([self::add($room)])
             ->recordActions([
-                self::edit($room),
+                self::edit($room)->name('correct')->visible(fn (RoomMeeting $record) => $record->status === RoomMeeting::OBJECTED),
                 Action::make('openFile')->label('Open')
                     ->icon(Heroicon::OutlinedEye)->color('gray')
                     ->visible(fn (RoomMeeting $record) => filled($record->file_path))
                     ->url(fn (RoomMeeting $record) => route('filament.studio-aks-panel.room-meeting', $record), shouldOpenInNewTab: true),
-                DeleteAction::make()->iconButton(),
+                ActionGroup::make([self::edit($room), DeleteAction::make()]),
             ])
             ->emptyStateHeading('No meeting notes yet')
             ->emptyStateDescription('After a meeting, write down what was decided, one point per line, and add a photo or PDF of the notes if you have one. The client agrees in the room or says what is not right. You get an e-mail either way.');

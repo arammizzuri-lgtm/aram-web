@@ -117,7 +117,7 @@ class JournalEssaysTest extends TestCase
         $e = $this->essay();
 
         $this->get(EssayResource::getUrl('index'))->assertOk()->assertSee('Building with earth');
-        $this->get(EssayResource::getUrl('create'))->assertOk()->assertSee('Cover photograph')->assertSee('Add a section');
+        $this->get(EssayResource::getUrl('create'))->assertOk()->assertSee('Whose photograph')->assertSee('Add a section');
         $this->get(EssayResource::getUrl('edit', ['record' => $e]))->assertOk()->assertSee('Preview')->assertSee('The wall');
 
         Livewire::test(CreateEssay::class)
@@ -283,7 +283,7 @@ class JournalEssaysTest extends TestCase
         $this->get(EssayResource::getUrl('index'))->assertOk()->assertSee('The houses of the Citadel, in plan, section and elevation')->assertSee('The Qaysari');
         $this->get(EssayResource::getUrl('edit', ['record' => $e]))->assertOk()
             ->assertSee('Chapter · A town of courtyards')->assertSee('Plates · 8 · The plates')->assertSee('Figures at the top')
-            ->assertSee('Drawing sheet on the card');
+            ->assertSee('A drawing on the card');
 
         // saved as it is, nothing is lost: not a word, a drawing, nor the diagrams' shapes, which the form only carries
         Livewire::test(EditEssay::class, ['record' => $e->getKey()])->call('save')->assertHasNoFormErrors();

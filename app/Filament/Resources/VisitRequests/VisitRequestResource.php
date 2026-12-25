@@ -4,35 +4,33 @@ namespace App\Filament\Resources\VisitRequests;
 
 use App\Filament\Resources\VisitRequests\Pages\ListVisitRequests;
 use App\Models\VisitRequest;
-use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TimePicker;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use UnitEnum;
+use Illuminate\Support\Str;
 
 /**
  * Visits asked for on the website (/visit). Each waits here: Confirm keeps
  * the day and time they asked for (or the one suggested, once they agree);
  * "Suggest another time" picks a new one. Either way the WhatsApp message
- * is then ready, in their language.
+ * is then ready, in their language. A row opens what they wrote, in full.
  */
 class VisitRequestResource extends Resource
 {
     protected static ?string $model = VisitRequest::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Clients';
-
-    protected static ?int $navigationSort = 2;
-
-    protected static ?string $navigationLabel = 'Visits';
+    protected static ?string $recordTitleAttribute = 'name';
 
     protected static ?string $modelLabel = 'visit';
 
@@ -42,12 +40,12 @@ class VisitRequestResource extends Resource
 
         return $table
             ->defaultSort('created_at', 'desc')
-            ->recordClasses(fn (VisitRequest $r) => $r->status === VisitRequest::WAITING ? 'font-semibold' : null)
+            ->stackedOnMobile()
             ->columns([
-                TextColumn::make('name')->searchable()->wrap()->description(fn (VisitRequest $r) => $r->phone),
-                TextColumn::make('kind')->badge()->color('gray')
-                    ->formatStateUsing(fn (string $state) => VisitRequest::KINDS[$state] ?? $state),
-                TextColumn::make('wanted_on')->label('Asked for')->date('D j M Y')->sortable()
+                TextColumn::make('name')->searchable()->wrap()->weight(FontWeight::SemiBold)->description(fn (VisitRequest $r) => str_replace(' ', "\u{A0}", (string) $r->phone)),
+                TextColumn::make('kind')->label('Visit')->wrap()->formatStateUsing(fn (string $state) => VisitRequest::KINDS[$state] ?? $state)
+                    ->description(fn (VisitRequest $r) => Str::limit((string) $r->about, 90) ?: null),
+                TextColumn::make('wanted_on')->label('Asked for')->date('D j M')->sortable()
                     ->description(fn (VisitRequest $r) => $r->wanted_time),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn (string $state) => ucfirst($state))
@@ -56,10 +54,9 @@ class VisitRequestResource extends Resource
                         VisitRequest::SUGGESTED => 'info',
                         default => 'warning',
                     })
-                    ->description(fn (VisitRequest $r) => $r->status === VisitRequest::WAITING ? null
-                        : ($r->status === VisitRequest::SUGGESTED ? 'Suggested ' : '').$when($r)),
-                TextColumn::make('about')->limit(60)->wrap()->visibleFrom('md'),
+                    ->description(fn (VisitRequest $r) => $r->status === VisitRequest::WAITING ? null : $when($r)),
                 TextColumn::make('created_at')->label('Received')->since()->sortable()
+                    ->extraHeaderAttributes(['class' => 'am-spare'])->extraCellAttributes(['class' => 'am-spare'])
                     ->dateTimeTooltip('j M Y, H:i', 'Asia/Baghdad'),
             ])
             ->recordActions([
@@ -68,19 +65,37 @@ class VisitRequestResource extends Resource
                     ->requiresConfirmation()
                     ->modalDescription(fn (VisitRequest $r) => $when($r).($r->status === VisitRequest::SUGGESTED ? ' — the time you suggested.' : ' — as they asked.'))
                     ->action(fn (VisitRequest $r) => self::settle($r, VisitRequest::CONFIRMED, $r->day()->toDateString(), $r->time())),
-                Action::make('suggest')->label('Suggest another time')->icon(Heroicon::OutlinedClock)
-                    ->visible(fn (VisitRequest $r) => $r->status !== VisitRequest::CONFIRMED)
-                    ->fillForm(fn (VisitRequest $r) => ['set_on' => $r->day()->toDateString(), 'set_time' => $r->time()])
-                    ->schema([
-                        DatePicker::make('set_on')->label('Day')->required()->minDate(now('Asia/Baghdad')->startOfDay()),
-                        TimePicker::make('set_time')->label('Time')->required()->seconds(false)->format('H:i'),
-                    ])
-                    ->action(fn (VisitRequest $r, array $data) => self::settle($r, VisitRequest::SUGGESTED, $data['set_on'], $data['set_time'])),
-                Action::make('whatsapp')->label('WhatsApp')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('success')
-                    ->visible(fn (VisitRequest $r) => $r->status !== VisitRequest::WAITING && filled($r->whatsappUrl()))
-                    ->url(fn (VisitRequest $r) => $r->whatsappUrl(), shouldOpenInNewTab: true),
-                DeleteAction::make(),
-            ]);
+                ActionGroup::make([
+                    ViewAction::make()->label('Open')->icon(Heroicon::OutlinedCalendarDays)->modalWidth('lg')
+                        ->modalHeading(fn (VisitRequest $r) => $r->name)
+                        ->schema([
+                            TextEntry::make('about')->hiddenLabel()->extraAttributes(['dir' => 'auto', 'class' => 'am-words'])
+                                ->formatStateUsing(fn (string $state) => nl2br(e($state)))->html(),
+                            Grid::make(2)->schema([
+                                TextEntry::make('kind')->label('Visit')->formatStateUsing(fn (string $state) => VisitRequest::KINDS[$state] ?? $state),
+                                TextEntry::make('wanted_on')->label('Asked for')->state(fn (VisitRequest $r) => $r->wanted_on->format('D j M Y').', '.$r->wanted_time),
+                                TextEntry::make('phone')->url(fn (VisitRequest $r) => 'tel:'.preg_replace('/[^+\d]/', '', (string) $r->phone)),
+                                TextEntry::make('lang')->label('Wrote in')
+                                    ->formatStateUsing(fn (string $state) => ['en' => 'English', 'ku' => 'Kurdish', 'ar' => 'Arabic'][$state] ?? $state),
+                            ]),
+                        ]),
+                    Action::make('whatsapp')->label('WhatsApp')->icon(Heroicon::OutlinedChatBubbleLeftRight)
+                        ->visible(fn (VisitRequest $r) => $r->status !== VisitRequest::WAITING && filled($r->whatsappUrl()))
+                        ->url(fn (VisitRequest $r) => $r->whatsappUrl(), shouldOpenInNewTab: true),
+                    Action::make('suggest')->label('Suggest another time')->icon(Heroicon::OutlinedClock)
+                        ->modalSubmitActionLabel('Suggest this time')->modalWidth('md')
+                        ->visible(fn (VisitRequest $r) => $r->status !== VisitRequest::CONFIRMED)
+                        ->fillForm(fn (VisitRequest $r) => ['set_on' => $r->day()->toDateString(), 'set_time' => $r->time()])
+                        ->schema([
+                            DatePicker::make('set_on')->label('Day')->required()->minDate(now('Asia/Baghdad')->startOfDay()),
+                            TimePicker::make('set_time')->label('Time')->required()->seconds(false)->format('H:i'),
+                        ])
+                        ->action(fn (VisitRequest $r, array $data) => self::settle($r, VisitRequest::SUGGESTED, $data['set_on'], $data['set_time'])),
+                    DeleteAction::make(),
+                ]),
+            ])
+            ->emptyStateHeading('No visits asked for')
+            ->emptyStateDescription('When someone books a visit on the website, it arrives here for you to confirm or to suggest another time.');
     }
 
     /** Confirm it or suggest another time, then hand over the WhatsApp message. */

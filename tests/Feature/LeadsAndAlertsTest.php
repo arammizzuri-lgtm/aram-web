@@ -103,7 +103,7 @@ class LeadsAndAlertsTest extends TestCase
 
         $admin = User::create(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'secret-password']);
         $this->actingAs($admin)->get(MissingPageResource::getUrl())->assertOk()
-            ->assertSee('/projects/old-villa')->assertSee('From this site — a link to fix');
+            ->assertSee('/projects/old-villa')->assertSee('From this site: a link to correct');
     }
 
     public function test_the_error_alert_says_what_broke_and_where(): void

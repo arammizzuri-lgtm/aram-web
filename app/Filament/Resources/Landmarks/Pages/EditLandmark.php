@@ -13,6 +13,7 @@ use Filament\Support\Icons\Heroicon;
 
 class EditLandmark extends EditRecord
 {
+    use \App\Filament\Concerns\DrawsOpenSections;
     use \App\Filament\Concerns\ShowsTranslations;
 
     protected static string $resource = LandmarkResource::class;
@@ -26,9 +27,9 @@ class EditLandmark extends EditRecord
             Action::make('open')->label('Open page')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
                 ->url(fn (Landmark $record) => $record->url('en'), shouldOpenInNewTab: true)
                 ->visible(fn (Landmark $record) => $record->is_published && ! $record->trashed()),
-            DeleteAction::make()->label('Move to trash'),
+            DeleteAction::make(),
             RestoreAction::make(),
-            ForceDeleteAction::make()->label('Delete forever'),
+            ForceDeleteAction::make(),
         ];
     }
 }

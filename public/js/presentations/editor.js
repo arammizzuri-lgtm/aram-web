@@ -5,7 +5,7 @@ import { html, render, useState, useEffect, useRef } from 'htm-preact';
 import { normalize, brandLogos, LOGO_LANGS, starterPages, newPage, slot, uid, clone, LAYOUTS, SECTIONS, structure, resolveTheme, isDivider, sourceSize, relayout, sectionName } from '@pm/model';
 import { initText, ensureFonts } from '@pm/text';
 import { layoutPage, fontsOf } from '@pm/layout';
-import { PageView, createMedia } from '@pm/view';
+import { PageView, createMedia, Icon } from '@pm/view';
 import { createUploader } from '@pm/uploads';
 import { PageTab, ProjectTab, DesignTab, AddPageDialog, LayoutDialog, ImportDialog, LibraryDialog, PreviewDialog, PresentDialog, ExportDialog, BrandPanel, SiteDialog } from '@pm/panels';
 
@@ -14,6 +14,7 @@ const root = document.getElementById('app');
 const brandMode = !boot.presentation;
 const px = (n) => `${n}px`;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const narrow = () => window.innerWidth <= 900;   // one column, the pages a tab of their own (editor.css)
 
 // ── State ──
 const S = {
@@ -21,7 +22,7 @@ const S = {
     name: brandMode ? '' : boot.presentation.name,
     doc: null,
     page: 0, key: null, picks: new Set(), crop: false,
-    tab: 'page', dlg: null, zoom: 'fit', guides: [],
+    tab: narrow() ? 'pages' : 'page', dlg: null, zoom: 'fit', guides: [],
     save: 'saved', saveError: '',
     assets: new Map(boot.assets.map((a) => [a.hash, a])),
     presets: boot.presets, brand: boot.brand, revisions: boot.revisions || [],
@@ -35,6 +36,7 @@ function draw() {
 }
 const cache = new Map();
 let sigDoc = null, sig = '';
+window.addEventListener('resize', () => { if (S.tab === 'pages' && !narrow()) S.tab = 'page'; draw(); });
 /** Something outside the document changed what pages look like (a font arrived, a logo was made, the branding). */
 function refresh() { cache.clear(); sigDoc = null; draw(); }
 
@@ -409,16 +411,15 @@ function TopBar() {
     const status = { saved: 'Saved', dirty: 'Unsaved changes…', saving: 'Saving…', error: S.saveError }[S.save];
     const leave = async (e) => { if (S.save !== 'saved') { e.preventDefault(); await saveNow(); if (S.save === 'saved') location.href = boot.urls.list; } };
     return html`<header class="pm-top">
-        <a class="pm-back" href=${boot.urls.list} onClick=${leave} title="Back to all presentations">←</a>
+        <a class="pm-back" href=${boot.urls.list} onClick=${leave} title="Back to all presentations" aria-label="Back to all presentations"><${Icon} name="back" /></a>
         <input class="pm-name" value=${S.name} maxlength="160" aria-label="The presentation's name" onInput=${(e) => { S.name = e.target.value; dirty(); }} />
         <span class=${`pm-save is-${S.save}`} role="status">${status}</span>
         <span class="pm-sp"></span>
-        <${Btn} kind="is-icon" title="Undo (Ctrl+Z)" disabled=${hist.i <= 0} on=${() => step(-1)}>↶<//>
-        <${Btn} kind="is-icon" title="Redo (Ctrl+Shift+Z)" disabled=${hist.i >= hist.stack.length - 1} on=${() => step(1)}>↷<//>
+        <${Btn} kind="is-icon" title="Undo (Ctrl+Z)" disabled=${hist.i <= 0} on=${() => step(-1)}><${Icon} name="undo" /><//>
+        <${Btn} kind="is-icon" title="Redo (Ctrl+Shift+Z)" disabled=${hist.i >= hist.stack.length - 1} on=${() => step(1)}><${Icon} name="redo" /><//>
         <select class="pm-in pm-zoom" value=${S.zoom} onChange=${(e) => { S.zoom = e.target.value; draw(); }} aria-label="Zoom">
             ${[['fit', 'Fit'], ['0.5', '50%'], ['0.75', '75%'], ['1', '100%'], ['1.5', '150%'], ['2', '200%']].map(([v, l]) => html`<option value=${v} selected=${S.zoom === v}>${l}</option>`)}
         </select>
-        <${Btn} on=${() => app.openImport()}>Upload<//>
         <${Btn} on=${() => app.dialog({ type: 'preview' })}>Preview<//>
         <${Btn} on=${() => app.dialog({ type: 'present' })} title="Full screen, a page at a time — for showing it to the client" disabled=${!S.doc.pages.length}>Present<//>
         <${Btn} kind="is-primary" on=${() => app.dialog({ type: 'export' })}>Export<//>
@@ -449,15 +450,17 @@ function Pages() {
         draw();
     };
     const picked = () => S.doc.pages.map((p, i) => (S.picks.has(p.id) ? i : -1)).filter((i) => i >= 0);
+    const wide = narrow() ? Math.min(176, Math.floor((window.innerWidth - 36) / 2)) : 176;   // two to a row on a phone
 
     return html`<aside class="pm-left" onDragOver=${(e) => e.preventDefault()} onDrop=${land}>
         <div class="pm-left__top">
-            <${Btn} kind="is-primary" on=${() => app.dialog({ type: 'add' })}>+ Add page<//>
+            <${Btn} on=${() => app.dialog({ type: 'add' })}><${Icon} name="add" />Add page<//>
             <${Btn} on=${() => app.openImport()}>Upload<//>
         </div>
         <div class="pm-pages">
             ${S.doc.pages.map((p, i) => {
-        const L = lay(i), w = L.w >= L.h ? 176 : 124, on = i === S.page, pick = S.picks.has(p.id) && S.picks.size > 1;
+        const L = lay(i), w = L.w >= L.h ? wide : Math.round(wide * 0.7), on = i === S.page, pick = S.picks.has(p.id) && S.picks.size > 1;
+        const them = pick ? picked() : [i], tool = (icon, title, fn, off) => html`<button type="button" title=${title} aria-label=${title} disabled=${off} onClick=${(e) => { e.stopPropagation(); fn(); }}><${Icon} name=${icon} /></button>`;
         return html`
                 ${isDivider(p) && html`<div class="pm-sec" draggable="true" title="Drag to move the whole section" onDragStart=${(e) => start(e, sectionRange(i))}>
                     <span>${String(st[i].dividerNo).padStart(2, '0')}</span>${p.title || 'Section'}</div>`}
@@ -468,8 +471,10 @@ function Pages() {
                     <div class="pm-thumb__p"><${PageView} lay=${L} scale=${w / L.w} media=${media} small=${true} />
                         ${L.warnings.some((x) => x.type === 'lowres') && html`<i class="pm-thumb__w" title="An image here is too small for its printed size">!</i>`}
                         <span class="pm-thumb__tools">
-                            <button type="button" title="Duplicate this page" onClick=${(e) => { e.stopPropagation(); app.duplicatePage(i); }}>⧉</button>
-                            <button type="button" title="Delete" onClick=${(e) => { e.stopPropagation(); app.deletePages(pick ? picked() : [i]); }}>×</button>
+                            ${tool('up', 'Move earlier', () => app.movePages(them, them[0] - 1), them[0] === 0)}
+                            ${tool('down', 'Move later', () => app.movePages(them, them.at(-1) + 2), them.at(-1) === S.doc.pages.length - 1)}
+                            ${tool('copy', 'Duplicate this page', () => app.duplicatePage(i))}
+                            ${tool('trash', 'Delete', () => app.deletePages(them))}
                         </span>
                     </div>
                 </div>`;
@@ -520,9 +525,10 @@ function Stage() {
     function down(e) {
         if (e.button !== 0) return;
         const handle = e.target.dataset ? e.target.dataset.h : null, p0 = point(e);
-        const key = handle ? S.key : hit(p0);
+        const key = handle ? S.key : hit(p0), held = key === S.key;
         if (!handle) { if (key !== S.key) S.crop = false; S.key = key; if (key) S.tab = 'page'; draw(); }
         if (!key || !L.frames[key]) return;
+        if (e.pointerType === 'touch' && !held) return;   // a finger chooses first, then drags: on anything else it scrolls
         e.preventDefault();
         const f0 = L.frames[key], base = S.doc, s0 = slotFor(page, key);
         const item = L.items.find((it) => it.t === 'image' && it.key === key);
@@ -553,11 +559,13 @@ function Stage() {
         const up = () => {
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', up);
             S.guides = [];
             if (last) { S.doc = base; commit(last); } else draw();
         };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
     }
     const dbl = (e) => {
         const key = hit(point(e));
@@ -595,9 +603,9 @@ function Stage() {
 }
 
 function Right() {
-    const tabs = [['page', 'Page'], ['project', 'Project'], ['design', 'Design']];
+    const tabs = [['pages', 'Pages'], ['page', 'Page'], ['project', 'Project'], ['design', 'Design']];
     return html`<aside class="pm-right">
-        <nav class="pm-tabs">${tabs.map(([id, l]) => html`<button type="button" class=${S.tab === id ? 'is-on' : ''} onClick=${() => app.tab(id)}>${l}</button>`)}</nav>
+        <nav class="pm-tabs">${tabs.map(([id, l]) => html`<button type="button" class=${`${id === 'pages' ? 'pm-narrow ' : ''}${S.tab === id ? 'is-on' : ''}`} onClick=${() => app.tab(id)}>${l}</button>`)}</nav>
         <div class="pm-right__body">
             ${S.tab === 'page' && html`<${PageTab} app=${app} />`}
             ${S.tab === 'project' && html`<${ProjectTab} app=${app} />`}
@@ -612,7 +620,7 @@ function BrandPage() {
     useEffect(() => { S.doc = { ...S.doc, theme: resolveTheme(theme, S.presets) }; refresh(); }, [theme]);
     return html`<div class="pm-app pm-app--brand">
         <header class="pm-top">
-            <a class="pm-back" href=${boot.urls.list} title="Back to all presentations">←</a>
+            <a class="pm-back" href=${boot.urls.list} title="Back to all presentations" aria-label="Back to all presentations"><${Icon} name="back" /></a>
             <strong class="pm-name">Branding & templates</strong>
             <span class=${`pm-save is-${S.save}`} role="status">${{ saved: 'Saved', dirty: 'Saving…', error: S.saveError }[S.save]}</span>
         </header>
@@ -631,7 +639,7 @@ function BrandPage() {
 function App() {
     if (brandMode) return html`<${BrandPage} />`;
     const d = S.dlg, close = () => app.dialog(null);
-    return html`<div class="pm-app">
+    return html`<div class=${`pm-app is-${S.tab}`}>
         <${TopBar} /><${Pages} /><${Stage} /><${Right} />
         ${d && d.type === 'add' && html`<${AddPageDialog} app=${app} onClose=${close} />`}
         ${d && d.type === 'layout' && html`<${LayoutDialog} app=${app} onClose=${close} />`}

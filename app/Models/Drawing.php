@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * A drawing traced in the admin (Portfolio → Drawings), over a private scan of the survey:
+ * A drawing traced in the admin (Journal → Drawings), over a private scan of the survey:
  *  - with no base, a new plan, which an essay's "Drawing" section can show;
  *  - with a base (a key of an essay's drawings, e.g. h318), a correction: while it is live its walls
  *    are drawn on the essay in place of the traced ones, and the doors, windows and rooms of the

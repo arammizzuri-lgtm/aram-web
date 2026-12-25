@@ -18,54 +18,33 @@
 --}}
 <style>
     /* Handle column: narrow and quiet. */
-    .am-reorder-cell { width: 2rem; padding-inline: .25rem !important; text-align: center; }
+    .fi-ta-table .am-reorder-cell { width: 2.25rem; padding-inline: .35rem 0; text-align: center; }
     .am-drag-handle {
         display: inline-flex; align-items: center; justify-content: center;
-        width: 1.6rem; height: 1.6rem; border: 0; border-radius: .5rem;
-        background: transparent; color: rgba(255, 255, 255, .28);
+        width: 1.75rem; height: 1.75rem; border: 0; border-radius: 6px;
+        background: transparent; color: color-mix(in srgb, var(--am-sub) 70%, transparent);
         cursor: grab; touch-action: none;
-        transition: color .15s ease, background-color .15s ease, transform .15s ease;
+        transition: color .12s, background-color .12s;
     }
-    .am-drag-handle:hover { color: rgba(232,184,52, .95); background: rgba(232,184,52, .1); }
-    .am-drag-handle:active { cursor: grabbing; transform: scale(.94); }
+    .am-drag-handle:hover { color: var(--am-accent); background: var(--am-wash); }
+    .am-drag-handle:active { cursor: grabbing; }
 
-    /* The row you have picked up — lifts off the table. */
-    tr.fi-ta-row.am-chosen {
-        position: relative; z-index: 20;
-        background: rgba(232,184,52, .06) !important;
-        box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(232,184,52, .35);
-        border-radius: .6rem;
-    }
-    tr.fi-ta-row.am-chosen .am-drag-handle { color: #E8B834; }
+    /* The row you have picked up lifts off the table. */
+    tr.fi-ta-row.am-chosen { position: relative; z-index: 20; background: var(--am-solid); box-shadow: 0 0 0 1.5px var(--am-gold), var(--am-float); border-radius: 8px; }
+    tr.fi-ta-row.am-chosen .am-drag-handle { color: var(--am-accent); }
 
     /* The gap that opens where the row will land. */
     tr.fi-ta-row.am-ghost { opacity: 0; }
-    tr.fi-ta-row.am-ghost td {
-        background:
-            linear-gradient(rgba(232,184,52, .12), rgba(232,184,52, .12));
-        box-shadow: inset 0 0 0 1px rgba(232,184,52, .35);
-    }
+    tr.fi-ta-row.am-ghost td { background: var(--am-wash); box-shadow: inset 0 0 0 1px var(--am-gold); }
 
     /* While a drag is in flight, mute the rest so the eye follows the row. */
     .am-reordering tbody tr.fi-ta-row:not(.am-chosen):not(.am-ghost) { opacity: .55; transition: opacity .2s ease; }
     .am-reordering .fi-ta-row { cursor: grabbing; }
 
     /* Sort/search active → reordering paused. */
-    .am-reorder-off .am-drag-handle { opacity: .25; cursor: not-allowed; pointer-events: none; }
+    .am-reorder-off .am-drag-handle { opacity: .35; cursor: not-allowed; pointer-events: none; }
 
-    @media (hover: none) { .am-drag-handle:hover { background: transparent; color: rgba(255, 255, 255, .45); } }
-
-    /* ── Fit every column on screen without a horizontal scrollbar ──
-       Trim the generous default cell padding so the columns pack in. */
-    .fi-ta-table .fi-ta-cell,
-    .fi-ta-table .fi-ta-header-cell { padding-inline: 0.3rem; }
-    .fi-ta-table .fi-ta-cell:first-child,
-    .fi-ta-table .fi-ta-header-cell:first-child { padding-inline-start: 0.5rem; }
-    /* Where a project carries several category badges, let them wrap onto a
-       second line instead of widening the column — but keep each badge, and
-       the year range, intact on one line. */
-    .fi-ta-table td .fi-ta-col-wrp { flex-wrap: wrap; row-gap: .25rem; }
-    .fi-ta-table td .fi-badge { white-space: nowrap; }
+    @media (hover: none) { .am-drag-handle:hover { background: transparent; } }
 </style>
 <script>
     (() => {

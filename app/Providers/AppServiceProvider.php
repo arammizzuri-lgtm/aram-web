@@ -37,12 +37,6 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->ip());
         });
 
-        // Brand styling for every admin page (dark + gold, branded login).
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::HEAD_END,
-            fn (): string => view('filament.brand-css')->render(),
-        );
-
         // Leaflet + the map-picker Alpine component, for the project location field.
         FilamentView::registerRenderHook(
             PanelsRenderHook::HEAD_END,
@@ -61,7 +55,7 @@ class AppServiceProvider extends ServiceProvider
             fn (): string => view('filament.callout-picker-assets')->render(),
         );
 
-        // The drawing tracer (Portfolio → Drawings): its script registers before Alpine starts.
+        // The drawing tracer (Journal → Drawings): its script registers before Alpine starts.
         FilamentView::registerRenderHook(
             PanelsRenderHook::HEAD_END,
             fn (): string => '<link rel="stylesheet" href="'.asset('drawing-tracer.css').'?v='.filemtime(public_path('drawing-tracer.css')).'">'

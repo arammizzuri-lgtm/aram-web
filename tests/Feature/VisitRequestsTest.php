@@ -77,6 +77,7 @@ class VisitRequestsTest extends TestCase
         // another time, then confirmed once they agree: the suggested time stays
         Livewire::test(ListVisitRequests::class)
             ->assertTableActionHidden('whatsapp', $ku)
+            ->mountTableAction('view', $ku)->assertMountedActionModalSee(['A house', '0750 123 4567', 'Tue 24 Nov 2026, 16:30', 'Kurdish'])->unmountTableAction()
             ->callTableAction('suggest', $ku, ['set_on' => '2026-11-25', 'set_time' => '10:00'])->assertNotified();
         $this->assertSame([VisitRequest::SUGGESTED, '2026-11-25', '10:00'], [$ku->fresh()->status, $ku->fresh()->set_on->toDateString(), $ku->fresh()->set_time]);
         $this->assertStringStartsWith('https://wa.me/9647501234567?text=', $ku->fresh()->whatsappUrl());

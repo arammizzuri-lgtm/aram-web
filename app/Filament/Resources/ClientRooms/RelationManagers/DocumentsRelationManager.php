@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ClientRooms\RelationManagers;
 use App\Models\ClientRoom;
 use App\Models\RoomDocument;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -103,8 +104,7 @@ class DocumentsRelationManager extends RelationManager
                 Action::make('openFile')->label('Open')
                     ->icon(Heroicon::OutlinedEye)->color('gray')
                     ->url(fn (RoomDocument $record) => route('filament.studio-aks-panel.room-document', $record), shouldOpenInNewTab: true),
-                EditAction::make()->mutateDataUsing(self::saved(...)),
-                DeleteAction::make()->iconButton(),
+                ActionGroup::make([EditAction::make()->mutateDataUsing(self::saved(...)), DeleteAction::make()]),
             ])
             ->emptyStateHeading('No documents yet')
             ->emptyStateDescription('Keep the contract, permits and invoices here for the client. Ask them to confirm they have read one, and give a permit its expiry date to get an e-mail '.RoomDocument::REMIND_DAYS.' days before. The client can add their own (a title deed, an ID).');

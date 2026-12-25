@@ -4,18 +4,18 @@ namespace App\Filament\Resources\MissingPages;
 
 use App\Filament\Resources\MissingPages\Pages\ManageMissingPages;
 use App\Models\MissingPage;
-use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use UnitEnum;
 
 /**
  * Broken links: the addresses visitors asked for that do not exist
@@ -26,14 +26,6 @@ use UnitEnum;
 class MissingPageResource extends Resource
 {
     protected static ?string $model = MissingPage::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLinkSlash;
-
-    protected static string|UnitEnum|null $navigationGroup = 'System';
-
-    protected static ?int $navigationSort = 2;
-
-    protected static ?string $navigationLabel = 'Broken links';
 
     protected static ?string $modelLabel = 'broken link';
 
@@ -48,17 +40,17 @@ class MissingPageResource extends Resource
     {
         return $table
             ->defaultSort('hits', 'desc')
-            ->description('Pages visitors asked for that do not exist, counted as they happen. "From this site" means a link on your own pages leads nowhere — fix that link. Once dealt with, mark it Fixed.')
+            ->description('Pages visitors asked for that do not exist. “From this site” means a link on one of your own pages leads nowhere: correct that link, then mark it fixed.')
             ->columns([
                 TextColumn::make('path')->label('Address')->searchable()->wrap()
-                    ->url(fn (MissingPage $r) => $r->url(), shouldOpenInNewTab: true)->fontFamily('mono'),
+                    ->url(fn (MissingPage $r) => $r->url(), shouldOpenInNewTab: true)->weight(FontWeight::SemiBold),
                 TextColumn::make('hits')->label('Times')->sortable()->alignEnd(),
-                TextColumn::make('referrer')->label('Came from')->wrap()->limit(70)
+                TextColumn::make('referrer')->label('Came from')->wrap()->limit(70)->visibleFrom('md')
                     ->placeholder('typed in, a bookmark, or an app')
                     ->badge(fn (MissingPage $r) => $r->fromThisSite())
                     ->color(fn (MissingPage $r) => $r->fromThisSite() ? 'warning' : null)
-                    ->description(fn (MissingPage $r) => $r->fromThisSite() ? 'From this site — a link to fix' : null),
-                TextColumn::make('last_seen_at')->label('Last')->since()->sortable(),
+                    ->description(fn (MissingPage $r) => $r->fromThisSite() ? 'From this site: a link to correct' : null),
+                TextColumn::make('last_seen_at')->label('Last')->since()->sortable()->visibleFrom('md'),
                 TextColumn::make('first_seen_at')->label('First')->date('j M Y')->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
@@ -66,12 +58,16 @@ class MissingPageResource extends Resource
                     ->query(fn (Builder $q) => $q->fromThisSite()),
             ])
             ->recordActions([
-                Action::make('open')->label('Open')->icon(Heroicon::OutlinedArrowTopRightOnSquare)
-                    ->url(fn (MissingPage $r) => $r->url(), shouldOpenInNewTab: true),
-                DeleteAction::make()->label('Fixed')->icon(Heroicon::OutlinedCheck)->modalHeading('Clear this address from the list?'),
+                ActionGroup::make([
+                    Action::make('open')->label('Open the address')->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                        ->url(fn (MissingPage $r) => $r->url(), shouldOpenInNewTab: true),
+                    DeleteAction::make()->label('Mark fixed')->icon(Heroicon::OutlinedCheck)->color('gray')->modalHeading('Clear this address from the list?')
+                        ->modalDescription('It comes back if someone asks for it again.')->modalSubmitActionLabel('Mark fixed')->successNotificationTitle('Marked fixed'),
+                ]),
             ])
             ->toolbarActions([
-                BulkActionGroup::make([DeleteBulkAction::make()->label('Mark fixed')]),
+                BulkActionGroup::make([DeleteBulkAction::make()->label('Mark fixed')->icon(Heroicon::OutlinedCheck)->color('gray')->modalHeading('Clear these addresses from the list?')
+                    ->modalDescription('They come back if someone asks for them again.')->modalSubmitActionLabel('Mark fixed')->successNotificationTitle('Marked fixed')]),
             ])
             ->emptyStateHeading('No broken links')
             ->emptyStateDescription('When a visitor asks for a page that does not exist, it appears here.');

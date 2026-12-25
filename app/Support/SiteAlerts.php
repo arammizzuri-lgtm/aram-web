@@ -11,7 +11,7 @@ use function Illuminate\Support\defer;
 /**
  * Tells the studio when the website breaks: an e-mail for a server error,
  * through the same mailbox and to the same people as the enquiry alerts
- * (StudioMail, admin → Enquiry alerts).
+ * (StudioMail, Settings → E-mail alerts).
  *
  * Quietly: the same error sends one mail in half an hour however often it
  * happens, and no more than six go out in an hour in all — a bad moment is

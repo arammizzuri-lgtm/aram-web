@@ -18,6 +18,7 @@ use Filament\Actions\ReplicateAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Notifications\Notification;
+use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -35,6 +36,7 @@ class ProjectsTable
     {
         return $table
             ->reorderable('sort_order')
+            ->reorderRecordsTriggerAction(fn (Action $action) => $action->extraAttributes(['style' => 'display:none']))   // its rows are dragged by their handle at any time
             ->defaultSort('sort_order')
             // The studio curates the public order by dragging rows, which only
             // works when every project is on one page — so no pagination.
@@ -46,13 +48,15 @@ class ProjectsTable
                 ViewColumn::make('reorder')
                     ->label('')
                     ->view('filament.tables.reorder-handle')
+                    ->disabledClick()   // the row's link would open the project on every drag that did not move
                     ->extraCellAttributes(['class' => 'am-reorder-cell'])
                     ->extraHeaderAttributes(['class' => 'am-reorder-cell']),
                 ImageColumn::make('cover')
                     ->label('')
                     ->state(fn (Project $record) => $record->coverUrl())
                     ->height(38)
-                    ->extraImgAttributes(['style' => 'width:40px;object-fit:cover;border-radius:6px;']),
+                    // a linked cover comes from another website: only those in view are fetched
+                    ->extraImgAttributes(['style' => 'width:52px;object-fit:cover', 'loading' => 'lazy']),
                 // Position in the public grid. Hidden by default — the row
                 // order already shows it — but handy while reorganising.
                 TextColumn::make('sort_order')
@@ -61,15 +65,14 @@ class ProjectsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 // On a phone: the photo, the name and its place, and Live; a tap opens the rest.
-                TextColumn::make('num')->label('No.')->sortable()->toggleable()->visibleFrom('md'),
+                TextColumn::make('num')->label('No.')->sortable()->toggleable(isToggledHiddenByDefault: true)->visibleFrom('md'),
                 TextColumn::make('name')
-                    ->searchable()->sortable()->wrap()
+                    ->searchable()->sortable()->wrap()->weight(FontWeight::SemiBold)
                     ->description(fn (Project $record) => $record->location),
                 TextColumn::make('categories')
                     ->label('Categories')
-                    ->badge()
-                    ->state(fn (Project $record) => $record->categoryLabels())
-                    ->color('primary')->visibleFrom('md'),
+                    ->state(fn (Project $record) => implode(', ', $record->categoryLabels()))
+                    ->wrap()->visibleFrom('md'),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn ($state) => match (Status::meta()[$state]['tone'] ?? null) {
@@ -77,7 +80,7 @@ class ProjectsTable
                         'build' => 'warning',
                         default => 'gray',
                     })->visibleFrom('md'),
-                TextColumn::make('year')->alignEnd()->toggleable()->visibleFrom('md')
+                TextColumn::make('year')->placeholder('—')->alignEnd()->toggleable()->visibleFrom('xl')
                     ->extraCellAttributes(['style' => 'white-space:nowrap']),
                 ToggleColumn::make('is_published')->label('Live'),
             ])
@@ -99,19 +102,18 @@ class ProjectsTable
                             }
                         });
                     }),
-                TernaryFilter::make('is_published')->label('Published'),
-                // the dashboard's "Needs attention" opens the list with this set
+                TernaryFilter::make('is_published')->label('On the website')->trueLabel('Live')->falseLabel('Hidden'),
+                // the dashboard's "To finish on the website" opens the list with this set
                 SelectFilter::make('needs')->label('Needs work')
                     ->options(Project::NEEDS)
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->needing($data['value']) : $query),
-                TrashedFilter::make()->label('Trash'),
+                TrashedFilter::make(),
             ])
-            ->extraAttributes(['class' => 'am-tap-rows'])
+            // on a phone the handle, the photo and the name need the room more than the tick boxes
+            ->extraAttributes(['class' => 'am-no-ticks'])
             ->recordActions([
-                // Edit stays one click; the rest live in a compact "⋮" menu so
-                // every data column fits on screen without sideways scrolling.
-                EditAction::make()->iconButton(),
                 ActionGroup::make([
+                    EditAction::make(),
                     // The project's own public page, for checking it or
                     // copying the link to send someone.
                     Action::make('viewPage')
@@ -150,7 +152,7 @@ class ProjectsTable
                     // the end, with its own number and address. The photographs are
                     // shared (their files are never deleted); the voice notes are not,
                     // as a voice note's file goes when its project lets it go.
-                    ReplicateAction::make()->label('Duplicate')
+                    ReplicateAction::make()->modalDescription('It starts hidden, at the end of the list, with the same photographs.')
                         ->excludeAttributes(['num', 'slug', 'voice_en', 'voice_ku', 'deleted_at'])
                         ->hidden(fn (Project $record): bool => $record->trashed())
                         ->beforeReplicaSaved(function (Project $replica) {
@@ -159,16 +161,16 @@ class ProjectsTable
                             $replica->sort_order = (int) Project::withTrashed()->max('sort_order') + 1;
                         })
                         ->successRedirectUrl(fn (Project $replica): string => ProjectResource::getUrl('edit', ['record' => $replica])),
-                    DeleteAction::make()->label('Move to trash'),
+                    DeleteAction::make(),
                     RestoreAction::make(),
-                    ForceDeleteAction::make()->label('Delete forever'),
+                    ForceDeleteAction::make(),
                 ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->label('Move to trash'),
+                    DeleteBulkAction::make(),
                     RestoreBulkAction::make(),
-                    ForceDeleteBulkAction::make()->label('Delete forever'),
+                    ForceDeleteBulkAction::make(),
                 ]),
             ]);
     }

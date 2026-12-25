@@ -9,26 +9,17 @@ use App\Filament\Resources\Projects\RelationManagers\UpdatesRelationManager;
 use App\Filament\Resources\Projects\Schemas\ProjectForm;
 use App\Filament\Resources\Projects\Tables\ProjectsTable;
 use App\Models\Project;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class ProjectResource extends Resource
 {
     protected static ?string $model = Project::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
-
     protected static ?string $recordTitleAttribute = 'name';
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
-
-    protected static ?int $navigationSort = 1;
 
     public static function form(Schema $schema): Schema
     {
@@ -43,8 +34,8 @@ class ProjectResource extends Resource
     public static function getRelations(): array
     {
         return [
-            UpdatesRelationManager::class,
-            RelationManagers\TasksRelationManager::class,
+            'progress' => UpdatesRelationManager::class,
+            'tasks' => RelationManagers\TasksRelationManager::class,
         ];
     }
 

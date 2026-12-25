@@ -8,14 +8,11 @@ use App\Filament\Resources\Testimonials\Pages\ListTestimonials;
 use App\Filament\Resources\Testimonials\Schemas\TestimonialForm;
 use App\Filament\Resources\Testimonials\Tables\TestimonialsTable;
 use App\Models\Testimonial;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 /**
  * Clients' words about the studio, for the homepage quotes and — when a quote
@@ -25,15 +22,7 @@ class TestimonialResource extends Resource
 {
     protected static ?string $model = Testimonial::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleBottomCenterText;
-
     protected static ?string $recordTitleAttribute = 'person_name';
-
-    protected static string|UnitEnum|null $navigationGroup = 'Clients';
-
-    protected static ?int $navigationSort = 4;
-
-    protected static ?string $navigationLabel = 'Client quotes';
 
     protected static ?string $modelLabel = 'client quote';
 

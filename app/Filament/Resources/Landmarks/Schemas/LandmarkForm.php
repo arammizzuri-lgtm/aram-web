@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Landmarks\Schemas;
 
 use App\Filament\Forms\Components\MapPicker;
+use App\Filament\Forms\Parts;
 use App\Models\Drawing;
 use App\Models\Landmark;
 use Filament\Forms\Components\Builder;
@@ -11,7 +12,6 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Fieldset;
@@ -40,105 +40,90 @@ class LandmarkForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
-            // Five tabs instead of one long page; the tab stays in the address,
-            // and a field left wrong in another tab opens that tab.
-            Tabs::make('Landmark')->persistTabInQueryString()->columnSpanFull()->tabs([
+            // Its parts down the side; the one open stays in the address, and a
+            // field left wrong in another part opens it.
+            Tabs::make('Landmark')->vertical()->contained(false)->persistTabInQueryString()->columnSpanFull()->tabs([
                 Tab::make('Landmark')->icon(Heroicon::OutlinedBuildingLibrary)->schema([
-                    Section::make('The landmark')->columns(3)->columnSpanFull()->schema([
-                        TextInput::make('name_en')->label('Name (English)')->required()->maxLength(160),
-                        TextInput::make('name_ku')->label('Name (Kurdish)')->maxLength(160)->extraInputAttributes(self::KU),
-                        TextInput::make('name_ar')->label('Name (Arabic)')->maxLength(160)->extraInputAttributes(self::AR),
-                        TextInput::make('place_en')->label('Place (English)')->maxLength(160)->placeholder('Near Riha (Şanlıurfa)'),
-                        TextInput::make('place_ku')->label('Place (Kurdish)')->maxLength(160)->extraInputAttributes(self::KU),
-                        TextInput::make('place_ar')->label('Place (Arabic)')->maxLength(160)->extraInputAttributes(self::AR),
-                        TextInput::make('period_en')->label('Period (English)')->maxLength(160)->placeholder('c. 9600–8200 BC'),
-                        TextInput::make('period_ku')->label('Period (Kurdish)')->maxLength(160)->extraInputAttributes(self::KU),
-                        TextInput::make('period_ar')->label('Period (Arabic)')->maxLength(160)->extraInputAttributes(self::AR),
+                    Section::make('The landmark')->columns(2)->schema([
+                        Parts::languages('name_en', 'Name', max: 160, each: fn ($field, string $lang) => $field->required($lang === 'en')),
+                        Parts::languages('place_en', 'Place', max: 160, each: fn ($field, string $lang) => $field->placeholder($lang === 'en' ? 'Near Riha (Şanlıurfa)' : null)),
                         Select::make('region')->label('Part of Kurdistan')->options(Landmark::options(Landmark::REGIONS))->required()->native(false),
-                        Select::make('era')->label('Age')->options(Landmark::options(Landmark::ERAS))->required()->native(false),
-                        Grid::make(2)->schema([
-                            TextInput::make('year_from')->label('From (year)')->numeric()->placeholder('-9600')
-                                ->helperText('Negative for BC. Places it on the collection\'s timeline.'),
-                            TextInput::make('year_to')->label('To (year)')->numeric()->placeholder('-8200')
-                                ->helperText('Empty = still lived in or in use.'),
-                        ]),
                         // what it is built of: the map's "By material" filter and the tags on its page
-                        Select::make('materials')->label('Built of')->multiple()->native(false)->columnSpanFull()
+                        Select::make('materials')->label('Built of')->multiple()->native(false)
                             ->options(collect(Landmark::MATERIALS)->mapWithKeys(fn ($colour, $key) => [$key => Landmark::materialName($key, 'en')])->all())
-                            ->helperText('The main material first, then any others. Shown as tags on the page, and the heritage map can be filtered by it. The names and the line about each material are in Site content → Kurdistan heritage.'),
+                            ->helperText('The main material first. Their names, and the line about each, are in Site content → Kurdistan heritage.'),
                     ]),
-
-                    Section::make('Publishing')->columns(3)->columnSpanFull()->schema([
-                        TextInput::make('slug')->label('Web address')->prefix('/kurdistan-heritage/')->maxLength(120)
-                            ->rules(['nullable', 'alpha_dash', 'not_in:poster'])->unique(ignoreRecord: true)
-                            ->helperText('Made from the English name when left empty. Kept in lower case; when it is changed, the old address still leads here.'),
-                        TextInput::make('sort_order')->label('Order in the list')->numeric()->default(fn () => (int) Landmark::max('sort_order') + 1),
-                        Toggle::make('is_published')->label('Shown on the website')->default(true)->inline(false)
-                            ->helperText('Unpublished, the page is reachable only through Preview.'),
+                    Section::make('Its age')->columns(3)->schema([
+                        Parts::languages('period_en', 'Period', max: 160, each: fn ($field, string $lang) => $field->placeholder($lang === 'en' ? 'c. 9600–8200 BC' : null)),
+                        Select::make('era')->label('Age')->options(Landmark::options(Landmark::ERAS))->required()->native(false),
+                        TextInput::make('year_from')->label('From (year)')->numeric()->placeholder('-9600')
+                            ->helperText('Negative for BC. Its place on the timeline.'),
+                        TextInput::make('year_to')->label('To (year)')->numeric()->placeholder('-8200')
+                            ->helperText('Empty: still lived in or in use.'),
                     ]),
                 ]),
                 Tab::make('Opening')->icon(Heroicon::OutlinedPhoto)->schema([
-                    Section::make('How the page opens')->columns(3)->columnSpanFull()
-                        ->description('The one line is what the map and the cards say; the introduction is the first thing read on the page.')
-                        ->schema([
-                            Select::make('hero_style')->label('Opening')->options(Landmark::HERO_STYLES)->default('editorial')->required()->native(false)->columnSpanFull(),
-                            Textarea::make('summary_en')->label('One line (English)')->rows(3),
-                            Textarea::make('summary_ku')->label('One line (Kurdish)')->rows(3)->extraInputAttributes(self::KU),
-                            Textarea::make('summary_ar')->label('One line (Arabic)')->rows(3)->extraInputAttributes(self::AR),
-                            Textarea::make('snippet_en')->label('Search snippet (English)')->rows(3)->maxLength(170)
-                                ->helperText('What Google shows under the title, and link previews. One whole sentence, under about 155 characters. Empty: the introduction, shortened.'),
-                            Textarea::make('snippet_ku')->label('Search snippet (Kurdish)')->rows(3)->maxLength(170)->extraInputAttributes(self::KU),
-                            Textarea::make('snippet_ar')->label('Search snippet (Arabic)')->rows(3)->maxLength(170)->extraInputAttributes(self::AR),
-                            Textarea::make('intro_en')->label('Introduction (English)')->rows(5)->helperText('Two or three sentences that make the visitor curious.'),
-                            Textarea::make('intro_ku')->label('Introduction (Kurdish)')->rows(5)->extraInputAttributes(self::KU),
-                            Textarea::make('intro_ar')->label('Introduction (Arabic)')->rows(5)->extraInputAttributes(self::AR),
-                            FileUpload::make('image')->label('Cover photograph')->image()
-                                ->disk('public')->directory('heritage')->visibility('public')->imagePreviewHeight('160')->maxSize(20480)
-                                ->helperText('Landscape. The opening of the page, the card and the map pop-up. Your own photograph, or one you may use — then write its credit.'),
-                            TextInput::make('image_credit')->label('Photo credit')->maxLength(200)->placeholder('Name, CC BY-SA 4.0, via Wikimedia Commons'),
-                            TextInput::make('image_source')->label('Photo source link')->url()->maxLength(300)->placeholder('https://commons.wikimedia.org/wiki/File:…'),
-                        ]),
+                    Section::make('Cover')->columns(2)->schema([
+                        FileUpload::make('image')->label('Photograph')->image()
+                            ->disk('public')->directory('heritage')->visibility('public')->imagePreviewHeight('160')->maxSize(20480)
+                            ->helperText('Landscape, your own or one you may use. It opens the page, and is on the card and the map.')
+                            ->columnSpanFull(),
+                        TextInput::make('image_credit')->label('Whose photograph')->maxLength(200)->placeholder('Name, CC BY-SA 4.0, via Wikimedia Commons'),
+                        TextInput::make('image_source')->label('Link to its source')->url()->maxLength(300)->placeholder('https://commons.wikimedia.org/wiki/File:…'),
+                        Select::make('hero_style')->label('How the page opens')->options(Landmark::HERO_STYLES)->default('editorial')->required()->native(false)->columnSpanFull(),
+                    ]),
+                    Section::make('First words')->schema([
+                        Parts::languages('intro_en', 'Introduction', 5, 'The first thing read on the page: two or three sentences that make the visitor curious.'),
+                        Parts::languages('summary_en', 'One line', 3, 'What the map and the cards say.'),
+                        Parts::languages('snippet_en', 'For Google and shared links', 3, 'One whole sentence, under about 155 characters. Empty: the introduction, shortened.', 170),
+                    ]),
                 ]),
                 Tab::make('The page')->icon(Heroicon::OutlinedDocumentText)->schema([
-                    Section::make('The page')->columnSpanFull()
-                        ->description('Sections, in the order they are read. Add the kinds this landmark\'s story needs, drag to reorder, duplicate or remove. Text: a blank line between paragraphs, "- " for a list, "> " for a quotation, "## " for a small heading, **bold**, *italic*.')
+                    Section::make('The page')->contained(false)
+                        ->description('Its sections, in the order they are read: add the kinds its story needs. In a text: an empty line between paragraphs, "- " for a list, "> " for a quotation, "## " for a small heading, **bold**, *italic*.')
                         ->schema([
-                            Builder::make('sections')->label('')
+                            Builder::make('sections')->hiddenLabel()
                                 ->blocks(self::blocks(Landmark::BLOCKS))
                                 ->collapsible()->collapsed(fn (?array $state) => filled($state))
                                 ->cloneable()->reorderableWithButtons()->blockNumbers(false)
                                 ->blockPickerColumns(2)->blockPickerWidth('2xl')
-                                ->addActionLabel('Add a section')
-                                ->columnSpanFull(),
+                                ->addActionLabel('Add a section'),
                         ]),
                 ]),
                 Tab::make('State & UNESCO')->icon(Heroicon::OutlinedShieldExclamation)->schema([
-                    Section::make('Its state today')->columns(3)->columnSpanFull()
-                        ->description('Shown on its page. At risk, damaged, partly lost and under water also list it under "Lost and at risk" on the heritage page. Plain facts, causes named as the source names them.')
+                    Section::make('Its state today')->columns(3)
+                        ->description('At risk, damaged, partly lost and under water also list it under “Lost and at risk” on the heritage page. Plain facts, causes named as the source names them.')
                         ->schema([
                             Select::make('condition')->label('State')->options(Landmark::options(Landmark::CONDITIONS))->native(false),
-                            TextInput::make('condition_url')->label('Source link')->url()->maxLength(300)->columnSpan(2)->placeholder('https://…'),
-                            Textarea::make('condition_en')->label('What happened (English)')->rows(3),
-                            Textarea::make('condition_ku')->label('What happened (Kurdish)')->rows(3)->extraInputAttributes(self::KU),
-                            Textarea::make('condition_ar')->label('What happened (Arabic)')->rows(3)->extraInputAttributes(self::AR),
+                            TextInput::make('condition_url')->label('Link to the source')->url()->maxLength(300)->columnSpan(2)->placeholder('https://…'),
+                            Parts::languages('condition_en', 'What happened', 3),
                         ]),
 
-                    Section::make('UNESCO')->columns(4)->columnSpanFull()->schema([
-                        Toggle::make('unesco')->label('World Heritage Site')->inline(false)->live(),
+                    Section::make('UNESCO')->columns(3)->schema([
+                        Toggle::make('unesco')->label('World Heritage Site')->live()->columnSpanFull(),
                         TextInput::make('unesco_year')->label('Inscribed in')->numeric()->placeholder('2018')->visible(fn (Get $get) => $get('unesco')),
                         TextInput::make('unesco_ref')->label('Reference no.')->numeric()->placeholder('1572')->helperText('whc.unesco.org/en/list/<no.>')->visible(fn (Get $get) => $get('unesco')),
                         TextInput::make('unesco_criteria')->label('Criteria')->maxLength(40)->placeholder('(i)(ii)(iv)')->visible(fn (Get $get) => $get('unesco')),
                         TextInput::make('unesco_name')->label('Official name of the property')->maxLength(200)->placeholder('Cultural Landscape of Hawraman/Uramanat')
-                            ->helperText('When it differs from the landmark\'s name.')->columnSpanFull()->visible(fn (Get $get) => $get('unesco')),
+                            ->helperText('When it differs from the landmark’s name.')->columnSpanFull()->visible(fn (Get $get) => $get('unesco')),
                     ]),
                 ]),
                 Tab::make('Map')->icon(Heroicon::OutlinedMapPin)->schema([
-                    Section::make('Where')->columnSpanFull()->schema([
+                    Section::make('Where')->schema([
                         Hidden::make('lat'),
                         Hidden::make('lng'),
-                        MapPicker::make('map_picker')->label('Pin on the map')
-                            ->helperText('The exact pin on the heritage map.')
-                            ->columnSpanFull(),
+                        MapPicker::make('map_picker')->label('Its pin')
+                            ->helperText('The exact pin on the heritage map.'),
+                    ]),
+                ]),
+                Tab::make('Publishing')->icon(Heroicon::OutlinedGlobeAlt)->schema([
+                    Section::make('On the website')->columns(2)->schema([
+                        Parts::live()->inline(false)->helperText('Off, only Preview shows its page.'),
+                        TextInput::make('sort_order')->label('Order in the list')->numeric()->default(fn () => (int) Landmark::max('sort_order') + 1),
+                        TextInput::make('slug')->label('Page address')->prefix('/kurdistan-heritage/')->maxLength(120)
+                            ->rules(['nullable', 'alpha_dash', 'not_in:poster'])->unique(ignoreRecord: true)
+                            ->placeholder('made from the English name')
+                            ->helperText('Kept in lower case. When it is changed, the old address still leads here.')->columnSpanFull(),
                     ]),
                 ]),
             ]),
@@ -147,20 +132,10 @@ class LandmarkForm
 
     /* ── Field helpers ───────────────────────────────────────────────── */
 
-    /** One text, three times: English, Kurdish, Arabic, side by side. */
+    /** One text in three languages, by its name without the language: heading, for heading_en, heading_ku, heading_ar. */
     public static function tri(string $field, string $label, bool $area = false, int $rows = 3, ?string $help = null): Grid
     {
-        $make = fn (string $lang, string $name) => ($area
-            ? Textarea::make($field.'_'.$lang)->rows($rows)
-            : TextInput::make($field.'_'.$lang)->maxLength(400))
-            ->label($label.' ('.$name.')')
-            ->extraInputAttributes($lang === 'ku' ? self::KU : ($lang === 'ar' ? self::AR : []));
-
-        return Grid::make(3)->schema([
-            $make('en', 'English')->helperText($help),
-            $make('ku', 'Kurdish'),
-            $make('ar', 'Arabic'),
-        ]);
+        return Parts::languages($field.'_en', $label, $area ? $rows : 0, $help);
     }
 
     /** A photograph with its measurements, credit, alt text and caption. */
@@ -200,7 +175,7 @@ class LandmarkForm
     public static function blocks(?array $only = null): array
     {
         $blocks = [
-            Block::make('text')->label(fn (?array $state) => filled($state['heading_en'] ?? null) ? 'Text · '.$state['heading_en'] : (filled($state['body_en'] ?? null) ? 'Text · '.self::words($state['body_en']) : 'Text'))
+            Block::make('text')->label(Parts::kind('Text', fn (array $s) => ($s['heading_en'] ?? null) ?: self::words($s['body_en'] ?? '')))
                 ->icon(Heroicon::OutlinedBars3BottomLeft)->schema([
                     Select::make('layout')->label('Layout')->default('standard')->native(false)->options([
                         'standard' => 'Reading column',
@@ -213,7 +188,7 @@ class LandmarkForm
                     self::tri('body', 'Text', true, 10),
                 ]),
 
-            Block::make('statement')->label(fn (?array $state) => 'Statement · '.self::words($state['big_en'] ?? '', 6))
+            Block::make('statement')->label(Parts::kind('Statement', fn (array $s) => self::words($s['big_en'] ?? '', 6)))
                 ->icon(Heroicon::OutlinedMegaphone)->schema([
                     Select::make('align')->label('Alignment')->default('start')->native(false)->options(['start' => 'Start of the line', 'center' => 'Centred']),
                     self::tri('kicker', 'Small line above', help: 'Optional, e.g. "Older than Stonehenge by"'),
@@ -221,7 +196,7 @@ class LandmarkForm
                     self::tri('text', 'Line below', true, 2),
                 ]),
 
-            Block::make('image')->label(fn (?array $state) => 'Photograph'.(filled($state['caption_en'] ?? null) ? ' · '.self::words($state['caption_en']) : ''))
+            Block::make('image')->label(Parts::kind('Photograph', fn (array $s) => self::words($s['caption_en'] ?? '')))
                 ->icon(Heroicon::OutlinedPhoto)->schema([
                     Select::make('layout')->label('Layout')->default('wide')->native(false)->options([
                         'full' => 'Full bleed — edge to edge',
@@ -233,7 +208,7 @@ class LandmarkForm
                     ...self::imageFields(),
                 ]),
 
-            Block::make('gallery')->label(fn (?array $state) => 'Gallery · '.count($state['images'] ?? []).' photographs'.(filled($state['heading_en'] ?? null) ? ' · '.$state['heading_en'] : ''))
+            Block::make('gallery')->label(Parts::kind('Gallery', fn (array $s) => [($s['images'] ?? []) ? Str::plural('photograph', count($s['images']), true) : null, $s['heading_en'] ?? null]))
                 ->icon(Heroicon::OutlinedSquares2x2)->schema([
                     Select::make('layout')->label('Layout')->default('collage')->native(false)->options([
                         'collage' => 'Collage — one large, the rest small',
@@ -249,7 +224,7 @@ class LandmarkForm
                         ->reorderable()->collapsible()->collapsed()->cloneable()->defaultItems(0)->addActionLabel('Add a photograph'),
                 ]),
 
-            Block::make('stats')->label(fn (?array $state) => 'Figures · '.count($state['items'] ?? []).(filled($state['heading_en'] ?? null) ? ' · '.$state['heading_en'] : ''))
+            Block::make('stats')->label(Parts::kind('Figures', fn (array $s) => [count($s['items'] ?? []), $s['heading_en'] ?? null]))
                 ->icon(Heroicon::OutlinedHashtag)->schema([
                     Select::make('layout')->label('Layout')->default('row')->native(false)->options([
                         'row' => 'Row — large figures side by side',
@@ -277,7 +252,7 @@ class LandmarkForm
                         ->reorderable()->collapsible()->collapsed()->cloneable()->defaultItems(0)->addActionLabel('Add a figure')->grid(2),
                 ]),
 
-            Block::make('facts')->label(fn (?array $state) => 'Facts · '.count($state['items'] ?? []).(filled($state['heading_en'] ?? null) ? ' · '.$state['heading_en'] : ''))
+            Block::make('facts')->label(Parts::kind('Facts', fn (array $s) => [count($s['items'] ?? []), $s['heading_en'] ?? null]))
                 ->icon(Heroicon::OutlinedLightBulb)->schema([
                     Select::make('layout')->label('Layout')->default('cards')->native(false)->options([
                         'cards' => 'Cards — a few facts side by side',
@@ -293,7 +268,7 @@ class LandmarkForm
                         ->reorderable()->collapsible()->collapsed()->cloneable()->defaultItems(0)->addActionLabel('Add a fact'),
                 ]),
 
-            Block::make('timeline')->label(fn (?array $state) => 'Timeline · '.count($state['events'] ?? []).' events'.(filled($state['heading_en'] ?? null) ? ' · '.$state['heading_en'] : ''))
+            Block::make('timeline')->label(Parts::kind('Timeline', fn (array $s) => [($s['events'] ?? []) ? Str::plural('event', count($s['events']), true) : null, $s['heading_en'] ?? null]))
                 ->icon(Heroicon::OutlinedClock)->schema([
                     Select::make('layout')->label('Layout')->default('vertical')->native(false)->options([
                         'vertical' => 'Vertical — a line down the page',
@@ -309,7 +284,7 @@ class LandmarkForm
                         ->reorderable()->collapsible()->collapsed()->cloneable()->defaultItems(0)->addActionLabel('Add an event'),
                 ]),
 
-            Block::make('quote')->label(fn (?array $state) => 'Quotation · '.self::words($state['text_en'] ?? '', 6))
+            Block::make('quote')->label(Parts::kind('Quotation', fn (array $s) => self::words($s['text_en'] ?? '', 6)))
                 ->icon(Heroicon::OutlinedChatBubbleBottomCenterText)->schema([
                     self::tri('text', 'The words', true, 3, 'Only a documented quotation — an inscription, a traveller, an archaeologist.'),
                     self::tri('source', 'Who, and where it is written'),
@@ -317,7 +292,7 @@ class LandmarkForm
 
             // "How it was built": one of the studio's drawings, built up in steps.
             // The drawing is fixed (it is code); every word beside it is written here.
-            Block::make('technique')->label(fn (?array $state) => 'How it was built · '.count($state['steps'] ?? []).' steps'.(filled($state['heading_en'] ?? null) ? ' · '.$state['heading_en'] : ''))
+            Block::make('technique')->label(Parts::kind('How it was built', fn (array $s) => [($s['steps'] ?? []) ? Str::plural('step', count($s['steps']), true) : null, $s['heading_en'] ?? null]))
                 ->icon(Heroicon::OutlinedPencilSquare)->schema([
                     Select::make('drawing')->label('Drawing')->required()->native(false)->options(Landmark::TECHNIQUES)
                         ->helperText('The studio\'s drawings, each made in a set number of steps. Write one step of text for each stage of the drawing, in order; with fewer, the last step shows the rest of the drawing.'),
@@ -330,7 +305,7 @@ class LandmarkForm
                         ->reorderable()->collapsible()->collapsed()->cloneable()->defaultItems(0)->addActionLabel('Add a step'),
                 ]),
 
-            Block::make('annotated')->label(fn (?array $state) => 'Annotated photograph · '.count($state['points'] ?? []).' points')
+            Block::make('annotated')->label(Parts::kind('Annotated photograph', fn (array $s) => ($s['points'] ?? []) ? Str::plural('point', count($s['points']), true) : null))
                 ->icon(Heroicon::OutlinedViewfinderCircle)->schema([
                     self::tri('heading', 'Heading'),
                     ...self::imageFields(),
@@ -374,15 +349,15 @@ class LandmarkForm
                         ->helperText('Left empty, the page picks landmarks of the same age and part of Kurdistan.'),
                 ]),
 
-            Block::make('drawing')->label(fn (?array $state) => 'Drawing'.(filled($state['drawing'] ?? null) ? ' · '.(Drawing::options()[$state['drawing']] ?? $state['drawing']) : ''))
+            Block::make('drawing')->label(Parts::kind('Drawing', fn (array $s) => filled($s['drawing'] ?? null) ? (Drawing::options()[$s['drawing']] ?? $s['drawing']) : null))
                 ->icon(Heroicon::OutlinedPencilSquare)->schema([
                     Select::make('drawing')->label('Drawing')->required()->native(false)->searchable()
                         ->options(fn () => Drawing::options())
-                        ->helperText('One of the essays’ plans, sections and elevations, or a plan traced in Portfolio → Drawings. Drawn as the essays’ plates are, in three languages.'),
+                        ->helperText('One of the essays’ plans, sections and elevations, or a plan traced in Journal → Drawings. Drawn as the essays’ plates are, in three languages.'),
                     self::tri('caption', 'Caption'),
                 ]),
 
-            Block::make('sources')->label(fn (?array $state) => 'Sources · '.count($state['items'] ?? []))
+            Block::make('sources')->label(Parts::kind('Sources', fn (array $s) => count($s['items'] ?? [])))
                 ->icon(Heroicon::OutlinedBookOpen)->schema([
                     self::tri('heading', 'Heading', help: 'Default: "Sources & further reading"'),
                     Repeater::make('items')->label('Sources')->schema([

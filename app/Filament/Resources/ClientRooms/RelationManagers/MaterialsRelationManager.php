@@ -195,7 +195,7 @@ class MaterialsRelationManager extends RelationManager
             ])
             ->defaultGroup('category')->groupingSettingsHidden()
             ->columns([
-                ViewColumn::make('face')->label('')->view('filament.rooms.material-face')->width('56px'),
+                ViewColumn::make('face')->label('')->view('filament.rooms.material-face')->width('56px')->extraCellAttributes(['class' => 'am-pic']),
                 TextColumn::make('name')->label('Material')->searchable(['name', 'brand', 'code', 'details', 'supplier'])->wrap()
                     ->state(fn (ProjectMaterial $r) => $r->fullName())->extraAttributes(['dir' => 'auto']),
                 TextColumn::make('code')->label('Code')->placeholder('—')->copyable()->copyMessage('Code copied'),
@@ -214,8 +214,7 @@ class MaterialsRelationManager extends RelationManager
                 Action::make('paper')->label('Paper')->icon(Heroicon::OutlinedEye)->color('gray')
                     ->visible(fn (ProjectMaterial $record) => filled($record->file_path))
                     ->url(fn (ProjectMaterial $record) => route('filament.studio-aks-panel.room-material', [$record, 'file']), shouldOpenInNewTab: true),
-                EditAction::make(),
-                DeleteAction::make()->iconButton(),
+                ActionGroup::make([EditAction::make(), DeleteAction::make()]),
             ])
             ->emptyStateHeading('No materials yet')
             ->emptyStateDescription('Write down each paint with its code, the wood, the sockets, the tiles, the class of the concrete, and where it is. When the client needs the same one in five years, they open their room and find it.');

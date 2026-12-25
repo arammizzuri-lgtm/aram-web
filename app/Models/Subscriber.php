@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 
 /**
  * A reader who asked for the journal by e-mail (the footer's sign-up;
- * Clients → Journal readers in the admin).
+ * Journal → Readers in the admin).
  */
 class Subscriber extends Model
 {

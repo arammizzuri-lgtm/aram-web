@@ -8,7 +8,6 @@ use App\Models\SiteSetting;
 use App\Models\Task;
 use App\Support\QuickTask;
 use App\Support\TaskCalendar;
-use BackedEnum;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -18,6 +17,7 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -25,6 +25,8 @@ use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -44,10 +46,6 @@ use Livewire\Attributes\Url;
 class Tasks extends Page
 {
     protected string $view = 'filament.pages.tasks';
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCheckCircle;
-
-    protected static ?int $navigationSort = 0;
 
     protected static ?string $title = 'Tasks';
 
@@ -133,7 +131,7 @@ class Tasks extends Page
     {
         $q = QuickTask::parse($text ?? $this->quick);
         if ($q['title'] === '') {
-            Notification::make()->warning()->title('Write what to do — and a day or time if it has one')->send();
+            Notification::make()->warning()->title('Write what to do, and when if it has a day')->send();
 
             return;
         }
@@ -146,7 +144,7 @@ class Tasks extends Page
             'project_id' => $q['project_id'],
         ]);
         $this->quick = '';
-        $this->offerUndo('Added “'.$task->title.'” — due '.$task->due_at->timezone(Task::TZ)->format('D j M, H:i'), [], $task->id);
+        $this->offerUndo('Added “'.$task->title.'”, due '.$task->due_at->timezone(Task::TZ)->format('D j M, H:i'), [], $task->id);
     }
 
     // ---- the sidebar: how many are open; red when one is late
@@ -178,7 +176,7 @@ class Tasks extends Page
         }
         $before = $task->getAttributes();
         $task->update(['status' => $status]);
-        $this->offerUndo('Moved to '.Task::STATUSES[$status].($task->madeNext ? ' — the next one is in To do' : ''), $before, $task->madeNext);
+        $this->offerUndo('Moved to '.Task::STATUSES[$status].($task->madeNext ? '; the next one is in To do' : ''), $before, $task->madeNext);
     }
 
     public const SNOOZES = [1 => '1 day', 3 => '3 days', 7 => '1 week'];
@@ -290,48 +288,52 @@ class Tasks extends Page
 
     // ---- the forms
 
-    /** A task's fields; without the project and room where those are already given (a project's or room's Tasks tab). */
+    /**
+     * A task's fields: what every task has, then what only some need, folded away while it is empty.
+     * Without the project and room where those are already given (a project's or room's Tasks tab).
+     */
     public static function fields(bool $links = true): array
     {
+        // kept in minutes, written in hours
+        $hours = fn (string $name, string $label) => TextInput::make($name)->label($label)->numeric()->minValue(0)->step(0.25)->suffix('hours')
+            ->formatStateUsing(fn ($state) => $state ? round($state / 60, 2) : null);
+
         return [Grid::make(['default' => 1, 'sm' => 2])->columnSpanFull()->schema([
             TextInput::make('title')->required()->maxLength(160)->columnSpanFull()->autofocus(),
             DateTimePicker::make('due_at')->label('Due')->required()->seconds(false)->timezone(Task::TZ)
                 ->default(fn () => now(Task::TZ)->addDay()->setTime(17, 0)),
-            DatePicker::make('starts_on')->label('Starts')->helperText('Where its bar begins on the timeline')
-                ->default(fn () => now(Task::TZ)->toDateString()),
-            ToggleButtons::make('status')->options(Task::STATUSES)->inline()->default('todo')
-                ->colors(['todo' => 'gray', 'doing' => 'warning', 'done' => 'success']),
-            ToggleButtons::make('priority')->options(Task::PRIORITIES)->inline()->default('normal')
-                ->colors(['high' => 'danger', 'normal' => 'gray', 'low' => 'info']),
-            ToggleButtons::make('labels')->multiple()->inline()->columnSpanFull()
+            ToggleButtons::make('status')->options(Task::STATUSES)->inline()->default('todo'),
+            ToggleButtons::make('priority')->options(Task::PRIORITIES)->inline()->default('normal'),
+            ToggleButtons::make('labels')->multiple()->inline()
                 ->options(fn () => self::labels()->map(fn (array $l) => $l['name'])),
             Select::make('client_room_id')->label('Client room')->options(fn () => self::roomOptions())->searchable()->visible($links),
-            Select::make('project_id')->label('Project')->options(fn () => self::projectOptions())->searchable()->visible($links)
-                ->helperText('A room\'s task is its project\'s too.'),
-            Select::make('repeat')->options(Task::REPEATS)->placeholder('Does not repeat')
-                ->helperText('Done, the next one appears by itself.'),
-            // kept in minutes, written in hours
-            TextInput::make('estimate_minutes')->label('Estimate')->numeric()->minValue(0)->step(0.25)->suffix('hours')
-                ->helperText('How long you think it takes.')
-                ->formatStateUsing(fn ($state) => $state ? round($state / 60, 2) : null)
-                ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) round($state * 60) : null),
-            TextInput::make('spent_minutes')->label('Time spent')->numeric()->minValue(0)->step(0.25)->suffix('hours')
-                ->helperText('The timer adds to it — or write it in.')
-                ->formatStateUsing(fn ($state) => $state ? round($state / 60, 2) : null)
-                ->dehydrateStateUsing(fn ($state) => (int) round(((float) $state) * 60)),
-            Repeater::make('checklist')->label('Checklist')->columnSpanFull()->addActionLabel('Add a step')
-                ->defaultItems(0)->reorderable()->columns(['default' => 12])
+            Select::make('project_id')->label('Project')->options(fn () => self::projectOptions())->searchable()->visible($links),
+            Repeater::make('checklist')->label('Steps')->columnSpanFull()->addActionLabel('Add a step')
+                ->defaultItems(0)->reorderable()->compact()
+                ->table([TableColumn::make('Done')->width('3.75rem'), TableColumn::make('Step')])
                 ->schema([
-                    Checkbox::make('done')->hiddenLabel()->columnSpan(['default' => 1])->extraFieldWrapperAttributes(['style' => 'padding-top:.55rem']),
-                    TextInput::make('text')->hiddenLabel()->required()->maxLength(200)->columnSpan(['default' => 11]),
+                    Checkbox::make('done')->hiddenLabel(),
+                    TextInput::make('text')->hiddenLabel()->required()->maxLength(200),
                 ]),
             Textarea::make('notes')->rows(3)->columnSpanFull(),
-            FileUpload::make('attachments')->label('Photos & files — PDF or image, up to 30 MB each')->multiple()->appendFiles()
-                ->disk(Task::DISK)->directory('tasks')->visibility('private')
-                ->acceptedFileTypes(self::FILE_TYPES)->maxSize(30720)->storeFileNamesIn('attachment_names')
-                // a phone photo is shrunk before it is sent; a PDF goes as it is
-                ->imageResizeMode('contain')->imageResizeTargetWidth('2000')->imageResizeTargetHeight('2000')
-                ->panelLayout('grid')->openable()->downloadable()->columnSpanFull(),
+            Section::make('Start day, repeats, time and files')->compact()->collapsible()->columnSpanFull()->columns(['default' => 1, 'sm' => 2])
+                ->collapsed(fn (Get $get) => blank($get('repeat')) && blank($get('estimate_minutes')) && blank($get('spent_minutes')) && blank($get('attachments')))
+                ->schema([
+                    DatePicker::make('starts_on')->label('Starts')->helperText('Where its bar begins on the timeline.')
+                        ->default(fn () => now(Task::TZ)->toDateString()),
+                    Select::make('repeat')->label('Repeats')->options(Task::REPEATS)->placeholder('Never')
+                        ->helperText('Once it is done, the next one appears by itself.'),
+                    $hours('estimate_minutes', 'How long it should take')
+                        ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) round($state * 60) : null),
+                    $hours('spent_minutes', 'Time spent')->helperText('The timer adds to it.')
+                        ->dehydrateStateUsing(fn ($state) => (int) round(((float) $state) * 60)),
+                    FileUpload::make('attachments')->label('Photos and files')->helperText('PDF or image, up to 30 MB each.')->multiple()->appendFiles()
+                        ->disk(Task::DISK)->directory('tasks')->visibility('private')
+                        ->acceptedFileTypes(self::FILE_TYPES)->maxSize(30720)->storeFileNamesIn('attachment_names')
+                        // a phone photo is shrunk before it is sent; a PDF goes as it is
+                        ->imageResizeMode('contain')->imageResizeTargetWidth('2000')->imageResizeTargetHeight('2000')
+                        ->panelLayout('grid')->openable()->downloadable()->columnSpanFull(),
+                ]),
         ])];
     }
 
@@ -349,14 +351,14 @@ class Tasks extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('newTask')->label('New task')->icon(Heroicon::OutlinedPlus)->modalWidth('2xl')
+            Action::make('newTask')->label('New task')->icon(Heroicon::OutlinedPlus)->modalWidth('2xl')->modalSubmitActionLabel('Add the task')
                 ->schema(self::fields())
                 ->action(function (array $data) {
                     Task::create($data);
                     Notification::make()->success()->title('Task added')->send();
                 }),
-            Action::make('fromTemplate')->label('From a template')->icon(Heroicon::OutlinedSquare2Stack)->color('gray')
-                ->modalDescription('Adds the template\'s tasks, their dates counted from the day you choose.')
+            Action::make('fromTemplate')->label('From a template')->icon(Heroicon::OutlinedSquare2Stack)->color('gray')->modalWidth('lg')
+                ->modalSubmitActionLabel('Add the tasks')->modalDescription('Its tasks are added, their dates counted from the day you choose.')
                 ->schema([
                     Select::make('template')->options(fn () => collect(self::templates())->pluck('name'))->required()->native(false),
                     DatePicker::make('start')->label('Counting from')->required()->default(fn () => now(Task::TZ)->toDateString()),
@@ -376,8 +378,8 @@ class Tasks extends Page
     protected function phoneCalendarAction(): Action
     {
         return Action::make('phoneCalendar')->label('Phone calendar')->icon(Heroicon::OutlinedDevicePhoneMobile)
-            ->modalHeading('Your tasks in your phone\'s calendar')
-            ->modalDescription('Subscribe once: every open task shows at its due time, with a reminder an hour before, and keeps itself up to date.')
+            ->modalHeading('Your tasks in your phone’s calendar')->modalWidth('2xl')->modalAutofocus(false)
+            ->modalDescription('Subscribe once: every open task shows at the time it is due, with a reminder an hour before, and stays up to date.')
             ->modalContent(fn () => view('filament.pages.task-calendar-feed', ['url' => TaskCalendar::url()]))
             ->modalSubmitAction(false)->modalCancelActionLabel('Close')
             ->extraModalFooterActions([
@@ -393,15 +395,17 @@ class Tasks extends Page
 
     protected function labelsAction(): Action
     {
-        return Action::make('labels')->label('Labels')->icon(Heroicon::OutlinedTag)->modalWidth('2xl')->modalSubmitActionLabel('Save')
-            ->modalDescription('Colours to sort tasks by — Drawing, Site, Permit… Renaming one keeps it on its tasks.')
+        return Action::make('labels')->label('Labels')->icon(Heroicon::OutlinedTag)->modalWidth('xl')->modalSubmitActionLabel('Save')
+            ->modalAutofocus(false)
+            ->modalDescription('Colours to sort tasks by. A label you rename stays on its tasks.')
             ->fillForm(fn () => ['labels' => self::labels()->values()->all()])
             ->schema([
-                Repeater::make('labels')->hiddenLabel()->addActionLabel('Add a label')->reorderable()->columns(['default' => 2])
+                Repeater::make('labels')->hiddenLabel()->addActionLabel('Add a label')->reorderable()->compact()
+                    ->table([TableColumn::make('Name'), TableColumn::make('Colour')->width('11rem')])
                     ->schema([
                         Hidden::make('key'),
                         TextInput::make('name')->required()->maxLength(30)->hiddenLabel()->placeholder('Name'),
-                        Select::make('colour')->hiddenLabel()->required()->default('blue')->native(false)->allowHtml()
+                        Select::make('colour')->hiddenLabel()->required()->default('blue')->native(false)->selectablePlaceholder(false)->allowHtml()
                             ->options(collect(self::LABEL_COLOURS)->map(fn (string $hex, string $name) => '<span style="display:inline-block;width:.7em;height:.7em;margin-inline-end:.45em;border-radius:50%;background:'.$hex.'"></span>'.ucfirst($name))),
                     ]),
             ])
@@ -422,20 +426,21 @@ class Tasks extends Page
     protected function templatesAction(): Action
     {
         return
-            Action::make('templates')->label('Templates')->icon(Heroicon::OutlinedRectangleStack)->modalWidth('4xl')->modalSubmitActionLabel('Save')
-                ->modalDescription('Your usual sets of tasks. "After" and "Takes" are days: after the start day, and how long it has.')
+            Action::make('templates')->label('Templates')->icon(Heroicon::OutlinedRectangleStack)->modalWidth('4xl')->modalSubmitActionLabel('Save')->modalAutofocus(false)
+                ->modalDescription('Your usual sets of tasks. Each starts some days after the day you choose, and takes some days.')
                 ->fillForm(fn () => ['templates' => self::templates()])
                 ->schema([
                     Repeater::make('templates')->hiddenLabel()->addActionLabel('Add a template')->collapsible()
                         ->itemLabel(fn (array $state) => $state['name'] ?? null)
                         ->schema([
                             TextInput::make('name')->required()->maxLength(60),
-                            Repeater::make('tasks')->addActionLabel('Add a task')->reorderable()->columns(['default' => 2, 'md' => 6])
+                            Repeater::make('tasks')->addActionLabel('Add a task')->reorderable()->compact()
+                                ->table([TableColumn::make('Task'), TableColumn::make('Starts after')->width('8rem'), TableColumn::make('Takes')->width('8rem'), TableColumn::make('Priority')->width('8rem')])
                                 ->schema([
-                                    TextInput::make('title')->required()->maxLength(160)->columnSpan(['default' => 2, 'md' => 3]),
-                                    TextInput::make('after')->numeric()->minValue(0)->default(0)->required()->suffix('days'),
+                                    TextInput::make('title')->required()->maxLength(160),
+                                    TextInput::make('after')->label('Starts after')->numeric()->minValue(0)->default(0)->required()->suffix('days'),
                                     TextInput::make('days')->label('Takes')->numeric()->minValue(1)->default(1)->required()->suffix('days'),
-                                    Select::make('priority')->options(Task::PRIORITIES)->default('normal')->required()->native(false),
+                                    Select::make('priority')->options(Task::PRIORITIES)->default('normal')->required()->selectablePlaceholder(false),
                                 ]),
                         ]),
                 ])
@@ -445,6 +450,12 @@ class Tasks extends Page
                     SiteSetting::put(self::TEMPLATES, json_encode($list, JSON_UNESCAPED_UNICODE), 'tasks');
                     Notification::make()->success()->title('Templates saved')->send();
                 });
+    }
+
+    /** The address that opens the page with this task on it. */
+    public static function openUrl(Task $task): string
+    {
+        return self::getUrl(['action' => 'openTask', 'actionArguments' => ['task' => $task->id]]);
     }
 
     /** A card or a bar opened: edit, or delete. */

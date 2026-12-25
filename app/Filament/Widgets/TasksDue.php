@@ -6,14 +6,12 @@ use App\Filament\Pages\Tasks;
 use App\Models\Task;
 use Filament\Widgets\Widget;
 
-/** Under "Needs attention": late, due today, the next 7 days — and the next five tasks with their countdown. */
+/** Late, due today, the next 7 days, and the next five tasks with their countdown, each opening itself on the board. */
 class TasksDue extends Widget
 {
     protected string $view = 'filament.widgets.tasks-due';
 
-    protected static ?int $sort = -3;   // after NeedsAttention (same number, earlier name)
-
-    protected int|string|array $columnSpan = 'full';
+    protected static bool $isLazy = false;
 
     protected function getViewData(): array
     {

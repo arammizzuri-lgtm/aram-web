@@ -8,12 +8,9 @@ use App\Filament\Resources\Drawings\Pages\ListDrawings;
 use App\Filament\Resources\Drawings\Schemas\DrawingForm;
 use App\Filament\Resources\Drawings\Tables\DrawingsTable;
 use App\Models\Drawing;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 /**
  * Plans traced over a survey's scan (App\Models\Drawing): new ones, for an
@@ -23,15 +20,7 @@ class DrawingResource extends Resource
 {
     protected static ?string $model = Drawing::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPencilSquare;
-
     protected static ?string $recordTitleAttribute = 'title_en';
-
-    protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
-
-    protected static ?int $navigationSort = 6;
-
-    protected static ?string $navigationLabel = 'Drawings';
 
     protected static ?string $modelLabel = 'drawing';
 

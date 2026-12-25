@@ -15,6 +15,8 @@ use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\IconPosition;
+use Filament\Support\Icons\Heroicon;
 
 /**
  * A new client room, and the settings of one that exists: whose it is and
@@ -64,10 +66,10 @@ class ClientRoomForm
             Section::make('How they get in')->visibleOn('edit')->columns(['default' => 1, 'md' => 2])
                 ->description('Send the link and the PIN in two separate messages: WhatsApp, at the top, does that.')
                 ->schema([
-                    TextEntry::make('room_link')->label('Link')->copyable()
+                    TextEntry::make('room_link')->label('Link')->copyable()->icon(Heroicon::OutlinedClipboard)->iconPosition(IconPosition::After)
                         ->state(fn (ClientRoom $record) => $record->url())
                         ->extraAttributes(['style' => 'word-break: break-all']),
-                    TextEntry::make('room_pin')->label('PIN')->copyable()->size('lg')->weight('bold')
+                    TextEntry::make('room_pin')->label('PIN')->copyable()->icon(Heroicon::OutlinedClipboard)->iconPosition(IconPosition::After)->size('lg')->weight('bold')
                         ->state(fn (ClientRoom $record) => $record->pin),
                 ]),
         ]);

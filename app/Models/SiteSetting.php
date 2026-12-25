@@ -18,10 +18,10 @@ class SiteSetting extends Model
 
     public const CACHE_KEY = 'site_settings_all';
 
-    /** Whole table as [key => value], cached until a setting changes. */
+    /** Whole table as [key => value], cached until a setting changes; the cache itself is read once a request (memo). */
     public static function allKeyed(): array
     {
-        return Cache::rememberForever(self::CACHE_KEY, function () {
+        return Cache::memo()->rememberForever(self::CACHE_KEY, function () {
             return static::query()->pluck('value', 'key')->toArray();
         });
     }
@@ -54,19 +54,19 @@ class SiteSetting extends Model
     public static function put(string $key, $value, string $group = 'general'): void
     {
         static::updateOrCreate(['key' => $key], ['value' => $value, 'group' => $group]);
-        Cache::forget(self::CACHE_KEY);
+        Cache::memo()->forget(self::CACHE_KEY);
     }
 
     /** Clear the cached settings (call after bulk admin saves). */
     public static function flushCache(): void
     {
-        Cache::forget(self::CACHE_KEY);
+        Cache::memo()->forget(self::CACHE_KEY);
     }
 
     protected static function booted(): void
     {
         // Any direct model write keeps the cache honest.
-        static::saved(fn () => Cache::forget(self::CACHE_KEY));
-        static::deleted(fn () => Cache::forget(self::CACHE_KEY));
+        static::saved(fn () => Cache::memo()->forget(self::CACHE_KEY));
+        static::deleted(fn () => Cache::memo()->forget(self::CACHE_KEY));
     }
 }

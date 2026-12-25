@@ -7,5 +7,7 @@ use Filament\Resources\Pages\CreateRecord;
 
 class CreatePartner extends CreateRecord
 {
+    use \App\Filament\Concerns\WritesLanguages;
+
     protected static string $resource = PartnerResource::class;
 }

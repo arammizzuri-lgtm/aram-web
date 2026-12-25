@@ -118,7 +118,7 @@ class DrawingsTest extends TestCase
     {
         $this->admin();
         $this->get(DrawingResource::getUrl('index'))->assertOk();
-        $this->get(DrawingResource::getUrl('create'))->assertOk()->assertSee('Survey scan (private)');
+        $this->get(DrawingResource::getUrl('create'))->assertOk()->assertSee('Survey scan')->assertSee('It is private');
 
         Livewire::test(CreateDrawing::class)
             ->fillForm(['title_en' => 'House 318, walls again', 'base' => 'h318'])
