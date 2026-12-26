@@ -15,6 +15,8 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Summarizers\Sum;
@@ -56,11 +58,26 @@ class ExpenseResource extends Resource
 
                     TextInput::make('description')->required()->maxLength(255)->columnSpanFull(),
 
-                    TextInput::make('amount')->numeric()->prefix('$')->required(),
+                    TextInput::make('amount')->numeric()->required(),
 
                     Select::make('currency')
                         ->options(['USD' => 'USD', 'IQD' => 'IQD', 'CNY' => 'CNY'])
                         ->default('USD')
+                        ->required()
+                        ->live()
+                        ->afterStateUpdated(fn (?string $state, Set $set) => $set('exchange_rate', match ($state) {
+                            'IQD' => Deal::lastRate('iqd_usd_rate'),
+                            'CNY' => Deal::lastRate('rmb_usd_rate'),
+                            default => null,
+                        })),
+
+                    TextInput::make('exchange_rate')
+                        ->label(fn (Get $get) => $get('currency').' per 1 USD')
+                        ->numeric()
+                        ->step('0.000001')
+                        ->rule('gt:1')
+                        ->helperText('The rate on the day you paid.')
+                        ->visible(fn (Get $get) => $get('currency') !== 'USD')
                         ->required(),
 
                     Select::make('payment_method')
@@ -87,11 +104,10 @@ class ExpenseResource extends Resource
                 ->schema([
                     Select::make('deal_id')
                         ->label('Deal')
+                        // Closed ones too: a bill can arrive after the deal was closed.
                         ->options(fn () => Deal::query()
-                            ->open()
                             ->with('customer')
                             ->orderByDesc('id')
-                            ->limit(100)
                             ->get()
                             ->mapWithKeys(fn (Deal $deal) => [
                                 $deal->id => $deal->number.' — '.$deal->customer?->name,

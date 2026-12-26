@@ -83,6 +83,13 @@ class AdminPanelProvider extends PanelProvider
             ->routes(fn () => Route::get('invoices/{invoice}/print', CustomerInvoicePrintController::class)
                 ->middleware(Authenticate::class)
                 ->name('invoices.print'))
+            // The glass blur makes every box a layer of its own, so a list opened near
+            // the foot of one box was hidden by the next. Here and not in theme.css,
+            // which would have to be rebuilt for it.
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): string => '<style>.fi-section:focus-within { position: relative; z-index: 1; }</style>',
+            )
             /*
              * The listener behind every Undo button.
              *

@@ -14,7 +14,7 @@ class Expense extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'number', 'expense_category_id', 'expense_date', 'description', 'supplier_id',
+        'number', 'expense_category_id', 'deal_id', 'expense_date', 'description', 'supplier_id',
         'vendor_name', 'amount', 'currency', 'exchange_rate', 'base_amount',
         'payment_method', 'bank_account_id', 'shipment_id', 'is_allocated_to_shipment',
         'status', 'reference', 'notes', 'created_by', 'approved_by', 'approved_at',
@@ -35,7 +35,13 @@ class Expense extends Model
     protected static function booted(): void
     {
         static::saving(function (self $expense) {
-            $expense->base_amount = (float) $expense->amount * (float) $expense->exchange_rate;
+            if ($expense->currency === 'USD') {
+                $expense->exchange_rate = 1;
+            }
+
+            // Rates are typed the way they are quoted, per dollar, so reaching
+            // dollars means dividing. See Deal::toBase().
+            $expense->base_amount = round((float) $expense->amount / (float) $expense->exchange_rate, 4);
         });
     }
 
