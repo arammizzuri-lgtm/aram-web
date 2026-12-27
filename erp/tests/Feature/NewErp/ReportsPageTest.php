@@ -215,7 +215,7 @@ class ReportsPageTest extends TestCase
         ] as [$address, $clients]) {
             $this->assertSame([...$clients, 'all'], array_keys($this->rows('orders', $address)), json_encode($address));
         }
-        $this->get('/erp/new/reports?table=nonsense')->assertOk()->assertSeeText('January 2027');
+        $this->get('/erp/reports?table=nonsense')->assertOk()->assertSeeText('January 2027');
 
         // choosing other dates starts from the ones on the screen
         $this->page()->set('period', 'last-month')->set('period', 'days')->assertSet('from', '2026-12-01')->assertSet('to', '2026-12-31')

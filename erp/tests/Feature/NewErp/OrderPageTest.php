@@ -44,7 +44,7 @@ class OrderPageTest extends TestCase
 
     private function sheet(Deal $deal): array
     {
-        return $this->getJson("/erp/new/orders/{$deal->id}/sheet")->assertOk()->json();
+        return $this->getJson("/erp/orders/{$deal->id}/sheet")->assertOk()->json();
     }
 
     #[Test]
@@ -70,10 +70,10 @@ class OrderPageTest extends TestCase
 
         $this->assertSame([['Air 12', 'Crystals', '$60', 'real cost', '$80'], ['Sea 7', 'Fabric', '$90', 'a guess', '$120']],
             self::of($sheet['deliveries'], ['name', 'items', 'cost', 'costIs', 'pays']));
-        $this->assertStringEndsWith("/erp/new/deliveries/{$sheet['deliveries'][0]['id']}", $sheet['deliveries'][0]['url']);
-        $this->assertStringEndsWith("/erp/new/clients/{$deal->customer_id}", $sheet['clientUrl']);
+        $this->assertStringEndsWith("/erp/deliveries/{$sheet['deliveries'][0]['id']}", $sheet['deliveries'][0]['url']);
+        $this->assertStringEndsWith("/erp/clients/{$deal->customer_id}", $sheet['clientUrl']);
         $this->assertSame([['goods', 'sent', '$1,300'], ['delivery', 'not sent yet', '$80']], self::of($sheet['papers'], ['kind', 'state', 'amount']));
-        $this->assertSame([['Invoice, goods', "/erp/new/orders/{$deal->id}/invoice/{$sheet['papers'][0]['id']}"], ['Invoice, delivery', "/erp/new/orders/{$deal->id}/invoice/{$sheet['papers'][1]['id']}"]],
+        $this->assertSame([['Invoice, goods', "/erp/orders/{$deal->id}/invoice/{$sheet['papers'][0]['id']}"], ['Invoice, delivery', "/erp/orders/{$deal->id}/invoice/{$sheet['papers'][1]['id']}"]],
             array_map(fn (array $paper) => [$paper['name'], parse_url($paper['url'], PHP_URL_PATH)], $sheet['papers']));
         $this->assertSame([['Delivery: Fabric', '$120']], self::of($sheet['unbilled'], ['name', 'amount']));
         $this->assertSame(['$1,000', '$380', []], [$sheet['paid'], $sheet['left'], $sheet['changed']]);
@@ -98,10 +98,10 @@ class OrderPageTest extends TestCase
         $sheet = $this->sheet($deal = $this->order());
 
         $this->assertSame(['$0', '$0', '$0', null, ['No items yet'], []], [$sheet['pays'], $sheet['costs'], $sheet['profit'], $sheet['percent'], $sheet['open'], $sheet['items']]);
-        $this->get("/erp/new/orders/{$deal->id}")->assertOk()->assertSee('Client A')->assertSee($deal->number);
-        $this->get('/erp/new/orders/999')->assertNotFound();
+        $this->get("/erp/orders/{$deal->id}")->assertOk()->assertSee('Client A')->assertSee($deal->number);
+        $this->get('/erp/orders/999')->assertNotFound();
         $deal->delete();
-        $this->get("/erp/new/orders/{$deal->id}")->assertNotFound();
+        $this->get("/erp/orders/{$deal->id}")->assertNotFound();
     }
 
     #[Test]
@@ -109,7 +109,7 @@ class OrderPageTest extends TestCase
     {
         $line = $this->item($this->order(), ['quantity' => 5, 'unit_cost' => 10, 'unit_price' => 3]);
 
-        $sheet = $this->postJson("/erp/new/items/{$line->id}", ['unit_price' => '4.5'])->assertOk()->json();
+        $sheet = $this->postJson("/erp/items/{$line->id}", ['unit_price' => '4.5'])->assertOk()->json();
 
         $this->assertSame(['5', '10', '4.5', '$22.50'], Arr::flatten(self::of($sheet['items'], ['boxes.quantity', 'boxes.unit_cost', 'boxes.unit_price', 'total'])));
         $this->assertSame(['5.0000', '10.0000', '4.5000'], array_values($line->fresh()->only(['quantity', 'unit_cost', 'unit_price'])));
@@ -121,7 +121,7 @@ class OrderPageTest extends TestCase
     {
         $line = $this->item($this->order(), ['quantity' => 7]);
 
-        $this->postJson("/erp/new/items/{$line->id}", ['quantity' => $typed])->assertOk()->assertJsonPath('items.0.boxes.quantity', $saved);
+        $this->postJson("/erp/items/{$line->id}", ['quantity' => $typed])->assertOk()->assertJsonPath('items.0.boxes.quantity', $saved);
     }
 
     /** @return array<string, array{string, string}> */
@@ -135,10 +135,10 @@ class OrderPageTest extends TestCase
     {
         $line = $this->item($deal = $this->order(), ['quantity' => 7]);
 
-        $this->postJson("/erp/new/items/{$line->id}", ['quantity' => 'a lot'])->assertUnprocessable()
+        $this->postJson("/erp/items/{$line->id}", ['quantity' => 'a lot'])->assertUnprocessable()
             ->assertExactJson(['field' => 'quantity', 'message' => 'Type a number, like 35.25']);
-        $this->postJson("/erp/new/items/{$line->id}", ['quantity' => '-2'])->assertUnprocessable()->assertJsonPath('message', 'Type it without a minus');
-        $this->postJson("/erp/new/orders/{$deal->id}", ['commission' => 'some'])->assertUnprocessable()->assertJsonPath('field', 'commission');
+        $this->postJson("/erp/items/{$line->id}", ['quantity' => '-2'])->assertUnprocessable()->assertJsonPath('message', 'Type it without a minus');
+        $this->postJson("/erp/orders/{$deal->id}", ['commission' => 'some'])->assertUnprocessable()->assertJsonPath('field', 'commission');
         $this->assertSame('7.0000', $line->fresh()->quantity);
     }
 
@@ -146,7 +146,7 @@ class OrderPageTest extends TestCase
     public function the_boxes_of_the_order_itself(): void
     {
         $this->item($deal = $this->order(), ['quantity' => 10, 'unit_price' => 10]);
-        $save = fn (array $box) => $this->postJson("/erp/new/orders/{$deal->id}", $box)->assertOk()->json();
+        $save = fn (array $box) => $this->postJson("/erp/orders/{$deal->id}", $box)->assertOk()->json();
 
         $this->assertSame(['7.5%', '$107.50'], array_values(Arr::only($save(['commission' => '7.5%'])['boxes'] + ['pays' => $this->sheet($deal)['pays']], ['commission', 'pays'])));
         $this->assertSame('$97.50', $save(['discount' => '10%'])['pays']);
@@ -159,12 +159,12 @@ class OrderPageTest extends TestCase
     public function an_item_needs_a_name_or_a_photo_and_takes_the_percent_of_the_one_before(): void
     {
         $deal = $this->order();
-        $this->postJson("/erp/new/orders/{$deal->id}/items", ['description' => 'Lamps', 'quantity' => '12', 'unit_cost' => '35.25', 'markup_percent' => '60'])
+        $this->postJson("/erp/orders/{$deal->id}/items", ['description' => 'Lamps', 'quantity' => '12', 'unit_cost' => '35.25', 'markup_percent' => '60'])
             ->assertOk()->assertJsonPath('items.0.boxes.unit_price', '8')->assertJsonPath('added', $deal->lines()->first()->id);
-        $this->postJson("/erp/new/orders/{$deal->id}/items", ['description' => 'Chairs', 'unit_cost' => '70.5'])->assertOk()
+        $this->postJson("/erp/orders/{$deal->id}/items", ['description' => 'Chairs', 'unit_cost' => '70.5'])->assertOk()
             ->assertJsonPath('items.1.boxes', fn (array $boxes) => [$boxes['quantity'], $boxes['markup_percent'], $boxes['unit_price']] === ['1', '60', '16']);
 
-        $this->postJson("/erp/new/orders/{$deal->id}/items", ['description' => ' ', 'unit_cost' => '5'])->assertUnprocessable()
+        $this->postJson("/erp/orders/{$deal->id}/items", ['description' => ' ', 'unit_cost' => '5'])->assertUnprocessable()
             ->assertExactJson(['field' => 'description', 'message' => 'Type a name or add a photo']);
         $this->assertSame(2, $deal->lines()->count());
     }
@@ -174,7 +174,7 @@ class OrderPageTest extends TestCase
     {
         $deal = $this->order();
         foreach ([1, 2, 3] as $n) {
-            $sheet = $this->post("/erp/new/orders/{$deal->id}/items", ['photo' => UploadedFile::fake()->image("{$n}.png", 2400, 1200)], ['Accept' => 'application/json'])->assertOk()->json();
+            $sheet = $this->post("/erp/orders/{$deal->id}/items", ['photo' => UploadedFile::fake()->image("{$n}.png", 2400, 1200)], ['Accept' => 'application/json'])->assertOk()->json();
         }
 
         $this->assertSame(['Item 1', 'Item 2', 'Item 3'], array_column($sheet['items'], 'label'));
@@ -191,7 +191,7 @@ class OrderPageTest extends TestCase
     public function an_item_sent_twice_stays_one(): void
     {
         $deal = $this->order();
-        $send = fn (string $token, string $name) => $this->postJson("/erp/new/orders/{$deal->id}/items", ['description' => $name, 'token' => $token]);
+        $send = fn (string $token, string $name) => $this->postJson("/erp/orders/{$deal->id}/items", ['description' => $name, 'token' => $token]);
 
         $send('a', '')->assertUnprocessable();
         $send('a', 'Lamps')->assertOk();
@@ -203,7 +203,7 @@ class OrderPageTest extends TestCase
     public function a_file_too_big_for_the_server_says_so(): void
     {
         $big = new UploadedFile(UploadedFile::fake()->image('a.jpg')->getPathname(), 'a.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true);
-        $this->post("/erp/new/orders/{$this->order()->id}/items", ['photo' => $big], ['Accept' => 'application/json'])
+        $this->post("/erp/orders/{$this->order()->id}/items", ['photo' => $big], ['Accept' => 'application/json'])
             ->assertUnprocessable()->assertJsonPath('message', 'This photo is too big');
     }
 
@@ -211,14 +211,14 @@ class OrderPageTest extends TestCase
     public function a_photo_is_changed_and_taken_away_and_a_file_that_is_none_is_refused(): void
     {
         $line = $this->item($this->order());
-        $send = fn (UploadedFile $file) => $this->post("/erp/new/items/{$line->id}/photo", ['photo' => $file], ['Accept' => 'application/json']);
+        $send = fn (UploadedFile $file) => $this->post("/erp/items/{$line->id}/photo", ['photo' => $file], ['Accept' => 'application/json']);
 
         $send(UploadedFile::fake()->createWithContent('list.jpg', 'no picture'))->assertUnprocessable()->assertExactJson(['field' => 'photo', 'message' => 'This is not a photo. Use JPG, PNG or WebP']);
         $this->assertNull($line->fresh()->photo_path);
 
         $this->assertNotNull($send(UploadedFile::fake()->image('a.jpg', 100, 100))->assertOk()->json('items.0.photo'));
-        $this->postJson("/erp/new/items/{$line->id}", ['photo_path' => ''])->assertOk()->assertJsonPath('items.0.photo', null);
-        $this->postJson("/erp/new/items/{$line->id}", ['photo_path' => 'deal-photos/of-another-order.jpg'])->assertOk()->assertJsonPath('items.0.photo', null);
+        $this->postJson("/erp/items/{$line->id}", ['photo_path' => ''])->assertOk()->assertJsonPath('items.0.photo', null);
+        $this->postJson("/erp/items/{$line->id}", ['photo_path' => 'deal-photos/of-another-order.jpg'])->assertOk()->assertJsonPath('items.0.photo', null);
     }
 
     #[Test]
@@ -236,7 +236,7 @@ class OrderPageTest extends TestCase
             $note = "\xFF\xE1".pack('n', 34)."Exif\0\0MM\0*".pack('NnnnNnnN', 8, 1, 0x0112, 3, 1, $turn, 0, 0);
             Storage::disk('local')->put("deal-photos/{$turn}.jpg", substr($jpeg, 0, 2).$note.substr($jpeg, 2));
 
-            $small = imagecreatefromstring($this->get("/erp/new/photos/small/{$turn}.jpg")->assertOk()->streamedContent());
+            $small = imagecreatefromstring($this->get("/erp/photos/small/{$turn}.jpg")->assertOk()->streamedContent());
             [$wide, $high] = [imagesx($small), imagesy($small)];
             $this->assertSame($turn < 5 ? [60, 40] : [40, 60], [$wide, $high], "turn {$turn}");
 
@@ -251,11 +251,11 @@ class OrderPageTest extends TestCase
         Storage::disk('local')->put('deal-photos/a.jpg', UploadedFile::fake()->image('a.jpg')->getContent());
         Storage::disk('local')->put('secret.jpg', 'x');
 
-        $this->get('/erp/new/photos/full/a.jpg')->assertOk();
-        $this->get('/erp/new/photos/full/..%2Fsecret.jpg')->assertNotFound();
-        $this->get('/erp/new/photos/full/none.jpg')->assertNotFound();
+        $this->get('/erp/photos/full/a.jpg')->assertOk();
+        $this->get('/erp/photos/full/..%2Fsecret.jpg')->assertNotFound();
+        $this->get('/erp/photos/full/none.jpg')->assertNotFound();
         auth()->forgetUser();
-        $this->getJson('/erp/new/photos/full/a.jpg')->assertUnauthorized();
+        $this->getJson('/erp/photos/full/a.jpg')->assertUnauthorized();
     }
 
     #[Test]
@@ -265,11 +265,11 @@ class OrderPageTest extends TestCase
             'quantity' => 40, 'unit' => 'set', 'unit_cost' => 35.25, 'unit_price' => 9, 'ready_days' => 15, 'source_url' => 'https://example.com/lamp']);
         $deal = $this->order(['customer_id' => $this->client('Client B')->id]);
 
-        $found = $this->getJson("/erp/new/orders/{$deal->id}/find?q=lamp")->assertOk()->json();
+        $found = $this->getJson("/erp/orders/{$deal->id}/find?q=lamp")->assertOk()->json();
         $this->assertSame([[$before->id, 'Crystal lamp', 'Supplier A', '¥35.25', '$9']], self::of($found, ['again', 'name', 'supplier', 'cost', 'price']));
-        $this->assertSame([], $this->getJson("/erp/new/orders/{$deal->id}/find?q=l")->json());
+        $this->assertSame([], $this->getJson("/erp/orders/{$deal->id}/find?q=l")->json());
 
-        $sheet = $this->postJson("/erp/new/orders/{$deal->id}/items", ['again' => $before->id, 'quantity' => '3'])->assertOk()->json();
+        $sheet = $this->postJson("/erp/orders/{$deal->id}/items", ['again' => $before->id, 'quantity' => '3'])->assertOk()->json();
         $this->assertSame([['Crystal lamp', 'چرا', 'Supplier A', '3', 'set', '35.25', '9', '15', 'https://example.com/lamp']],
             self::of($sheet['items'], array_map(fn (string $box) => "boxes.{$box}", ['description', 'description_ku', 'supplier', 'quantity', 'unit', 'unit_cost', 'unit_price', 'ready_days', 'source_url'])));
         $this->assertNotNull($sheet['items'][0]['photo']);
@@ -286,10 +286,10 @@ class OrderPageTest extends TestCase
         $percent = $this->item($this->order(), ['description' => 'Lamp', 'supplier_id' => $this->supplier('Supplier B')->id, 'unit_cost' => 35.25, 'unit_price' => 8, 'markup_percent' => 60, 'pricing_method' => 'markup']);
         $deal = $this->order(['sell_currency' => 'IQD']);
 
-        $found = $this->getJson("/erp/new/orders/{$deal->id}/find?q=lamp")->json();
+        $found = $this->getJson("/erp/orders/{$deal->id}/find?q=lamp")->json();
         $this->assertSame([['Supplier B', '$8'], ['Supplier A', '$9']], self::of($found, ['supplier', 'price']));
 
-        $add = fn (int $id) => $this->postJson("/erp/new/orders/{$deal->id}/items", ['again' => $id])->assertOk()->json('items');
+        $add = fn (int $id) => $this->postJson("/erp/orders/{$deal->id}/items", ['again' => $id])->assertOk()->json('items');
         $this->assertSame(['', '13,500'], array_values(Arr::only(Arr::last($add($found[1]['again']))['boxes'], ['unit_price', 'markup_percent'])));
         $this->assertSame(['60', '12,000'], array_values(Arr::only(Arr::last($add($percent->id))['boxes'], ['unit_price', 'markup_percent'])));
     }
@@ -300,10 +300,10 @@ class OrderPageTest extends TestCase
         $product = Product::create(['name' => 'Wall lamp', 'sku' => 'WL-1', 'selling_price' => 12, 'selling_price_currency' => 'USD', 'is_active' => true]);
         $deal = $this->order();
 
-        $found = $this->getJson("/erp/new/orders/{$deal->id}/find?q=wall")->assertOk()->json();
+        $found = $this->getJson("/erp/orders/{$deal->id}/find?q=wall")->assertOk()->json();
         $this->assertSame(["product:{$product->id}"], array_column($found, 'key'));
 
-        $sheet = $this->postJson("/erp/new/orders/{$deal->id}/items", ['key' => $found[0]['key']])->assertOk()->json();
+        $sheet = $this->postJson("/erp/orders/{$deal->id}/items", ['key' => $found[0]['key']])->assertOk()->json();
         $this->assertSame(['Wall lamp', '12'], array_values(Arr::only($sheet['items'][0]['boxes'], ['description', 'unit_price'])));
     }
 
@@ -317,7 +317,7 @@ class OrderPageTest extends TestCase
         $this->good('Table lamp', $this->good('Lamps'), ['' => 36]);
         $deal = $this->order();
 
-        $find = fn (string $typed) => self::of($this->getJson("/erp/new/orders/{$deal->id}/find?q=".rawurlencode($typed))->assertOk()->json(), ['name', 'supplier', 'cost']);
+        $find = fn (string $typed) => self::of($this->getJson("/erp/orders/{$deal->id}/find?q=".rawurlencode($typed))->assertOk()->json(), ['name', 'supplier', 'cost']);
         [$ten, $twenty] = [['Crystal Flat crystal P13 · 10 mm', 'Supplier A, price list', '¥0.90'], ['Crystal Flat crystal P13 · 20 mm', 'Supplier A, price list', '¥1.10']];
         $this->assertSame([$ten, $twenty], $find('p13'));
         $this->assertSame([$twenty], $find('20 crystal'));
@@ -325,15 +325,15 @@ class OrderPageTest extends TestCase
         // a real name needs no group in front of it, and a group is no item
         $this->assertSame([['Table lamp', 'Supplier A, price list', '¥36']], $find('lamps'));
 
-        $found = $this->getJson("/erp/new/orders/{$deal->id}/find?q=p13")->json();
+        $found = $this->getJson("/erp/orders/{$deal->id}/find?q=p13")->json();
         $this->assertStringEndsWith('/photos/small/p13.jpg', $found[1]['photo']);
-        $sheet = $this->postJson("/erp/new/orders/{$deal->id}/items", ['key' => $found[1]['key'], 'quantity' => '40'])->assertOk()->json();
+        $sheet = $this->postJson("/erp/orders/{$deal->id}/items", ['key' => $found[1]['key'], 'quantity' => '40'])->assertOk()->json();
         $this->assertSame([['Crystal Flat crystal P13 · 20 mm', 'کریستاڵ · 20 mm', 'Supplier A', '40', 'm', '1.1', '']],
             self::of($sheet['items'], array_map(fn (string $box) => "boxes.{$box}", ['description', 'description_ku', 'supplier', 'quantity', 'unit', 'unit_cost', 'unit_price'])));
         $this->assertStringEndsWith('/photos/small/p13.jpg', $sheet['items'][0]['photo']);
 
         // sold once, it stands on top with its price, whatever the order of the words
-        $this->postJson("/erp/new/items/{$sheet['items'][0]['id']}", ['unit_price' => '0.3'])->assertOk();
+        $this->postJson("/erp/items/{$sheet['items'][0]['id']}", ['unit_price' => '0.3'])->assertOk();
         $this->assertSame([['Crystal Flat crystal P13 · 20 mm', 'Supplier A', '¥1.10'], $twenty], $find('20 crystal'));
     }
 
@@ -345,8 +345,8 @@ class OrderPageTest extends TestCase
         $crystal->prices()->create(['supplier_id' => $this->supplier->id, 'crystal_size_id' => CrystalSize::where('size_mm', 20)->value('id'), 'price' => 0.42, 'currency' => 'CNY']);
         $this->byQuantity('T-100', 'Jacquard', [1 => 5, 500 => 4]);
         $deal = $this->order();
-        $find = fn (string $typed) => $this->getJson("/erp/new/orders/{$deal->id}/find?q={$typed}")->assertOk()->json();
-        $add = fn (array $row) => Arr::only(Arr::last($this->postJson("/erp/new/orders/{$deal->id}/items", ['key' => $row['key']])->assertOk()->json('items'))['boxes'], ['description', 'supplier', 'unit_cost']);
+        $find = fn (string $typed) => $this->getJson("/erp/orders/{$deal->id}/find?q={$typed}")->assertOk()->json();
+        $add = fn (array $row) => Arr::only(Arr::last($this->postJson("/erp/orders/{$deal->id}/items", ['key' => $row['key']])->assertOk()->json('items'))['boxes'], ['description', 'supplier', 'unit_cost']);
 
         $found = $find('p56');
         $this->assertSame([['P56 Crystal AB · 10 mm', 'Supplier A, price list', null], ['P56 Crystal AB · 20 mm', 'Supplier A, price list', '¥0.42']], self::of($found, ['name', 'supplier', 'cost']));
@@ -366,7 +366,7 @@ class OrderPageTest extends TestCase
         $this->good('Lamp', null, ['small' => 3, 'big' => 4])->sizes()->where('label', 'big')->update(['is_active' => false]);
         $deal = $this->order();
 
-        $find = fn () => array_column($this->getJson("/erp/new/orders/{$deal->id}/find?q=lamp")->assertOk()->json(), 'name');
+        $find = fn () => array_column($this->getJson("/erp/orders/{$deal->id}/find?q=lamp")->assertOk()->json(), 'name');
         $this->assertSame(['Lamp · small'], $find());
         $this->supplier->delete();
         $this->assertSame([], $find());
@@ -377,8 +377,8 @@ class OrderPageTest extends TestCase
     {
         $line = $this->item($deal = $this->order(), ['quantity' => 2, 'unit_price' => 10]);
 
-        $this->postJson("/erp/new/items/{$line->id}/remove")->assertOk()->assertJsonPath('items', [])->assertJsonPath('pays', '$0');
-        $this->postJson("/erp/new/items/{$line->id}/back")->assertOk()->assertJsonPath('pays', '$20');
+        $this->postJson("/erp/items/{$line->id}/remove")->assertOk()->assertJsonPath('items', [])->assertJsonPath('pays', '$0');
+        $this->postJson("/erp/items/{$line->id}/back")->assertOk()->assertJsonPath('pays', '$20');
         $this->assertSame(1, $deal->lines()->count());
     }
 
@@ -386,7 +386,7 @@ class OrderPageTest extends TestCase
     public function an_item_moves_on_and_back(): void
     {
         $line = $this->item($this->order(), ['description' => 'Lamps']);
-        $step = fn (string $to) => $this->postJson("/erp/new/items/{$line->id}/step", ['to' => $to]);
+        $step = fn (string $to) => $this->postJson("/erp/items/{$line->id}/step", ['to' => $to]);
 
         $step('in_china')->assertOk()->assertJsonPath('items.0.stepName', 'Collecting in China')->assertJsonPath('items.0.next', 'on_the_way');
         $step('to_buy')->assertOk()->assertJsonPath('items.0.stepName', 'To buy');
@@ -399,7 +399,7 @@ class OrderPageTest extends TestCase
     {
         $line = $this->item($deal = $this->order(), ['quantity' => 10, 'unit_price' => 130]);
         $invoice = app(InvoiceWriter::class)->make($deal);
-        $this->postJson("/erp/new/items/{$line->id}", ['unit_price' => '136']);
+        $this->postJson("/erp/items/{$line->id}", ['unit_price' => '136']);
 
         $this->assertSame([['id' => $invoice->id, 'number' => $invoice->number, 'was' => '$1,300', 'now' => '$1,360', 'keep' => false]], $this->sheet($deal)['changed']);
     }
@@ -426,7 +426,7 @@ class OrderPageTest extends TestCase
         $this->assertContains('The yuan rate is missing', $sheet['open']);
         $this->assertNull($sheet['items'][0]['percent']);
 
-        $this->postJson("/erp/new/orders/{$deal->id}", ['rmb_usd_rate' => '7.05'])->assertOk()
+        $this->postJson("/erp/orders/{$deal->id}", ['rmb_usd_rate' => '7.05'])->assertOk()
             ->assertJsonPath('rates.0.text', '¥7.05')->assertJsonPath('items.0.percent', '60');
         $this->assertSame('', $this->sheet($deal)['items'][0]['boxes']['markup_percent']);
         $this->assertSame($line->id, $this->sheet($deal)['items'][0]['id']);
@@ -440,7 +440,7 @@ class OrderPageTest extends TestCase
 
         $steps = array_column($this->sheet($deal)['items'], 'steps', 'id');
         $this->assertSame([null, 'Given to their cargo'], [$steps[$mine->id], $steps[$theirs->id]['handed_over']]);
-        $this->postJson("/erp/new/items/{$theirs->id}/step", ['to' => 'on_the_way'])->assertStatus(422)->assertJsonPath('message', 'Choose a step');
+        $this->postJson("/erp/items/{$theirs->id}/step", ['to' => 'on_the_way'])->assertStatus(422)->assertJsonPath('message', 'Choose a step');
         $this->assertSame('awaiting', $cargo->fresh()->status);
     }
 
@@ -465,7 +465,7 @@ class OrderPageTest extends TestCase
         $says = fn () => array_intersect_key($this->sheet($deal), ['state' => 1, 'done' => 1]);
 
         $this->assertSame(['state' => null, 'done' => true], $says());
-        $this->get("/erp/new/orders/{$deal->id}")->assertSee('Everything is handed over, billed and paid.');
+        $this->get("/erp/orders/{$deal->id}")->assertSee('Everything is handed over, billed and paid.');
 
         $this->item($deal, ['description' => 'Chair']);
         $this->assertSame(['state' => null, 'done' => false], $says());
@@ -480,11 +480,11 @@ class OrderPageTest extends TestCase
         $helper = User::create(['name' => 'Helper', 'email' => 'helper@test.local', 'password' => 'password', 'is_active' => true]);
         $helper->assignRole('assistant');
 
-        $this->actingAs($helper)->getJson("/erp/new/orders/{$deal->id}/sheet")->assertForbidden();
+        $this->actingAs($helper)->getJson("/erp/orders/{$deal->id}/sheet")->assertForbidden();
         auth()->forgetUser();
-        $this->getJson("/erp/new/orders/{$deal->id}/sheet")->assertUnauthorized();
+        $this->getJson("/erp/orders/{$deal->id}/sheet")->assertUnauthorized();
         foreach (["orders/{$deal->id}", "orders/{$deal->id}/items", "items/{$line->id}", "items/{$line->id}/remove"] as $to) {
-            $this->postJson("/erp/new/{$to}")->assertUnauthorized();
+            $this->postJson("/erp/{$to}")->assertUnauthorized();
         }
         $this->assertNotSoftDeleted($line);
     }
@@ -503,12 +503,12 @@ class OrderPageTest extends TestCase
 
         DB::enableQueryLog();
         $start = microtime(true);
-        $this->getJson("/erp/new/orders/{$deal->id}/sheet")->assertOk()->assertJsonCount(100, 'items');
+        $this->getJson("/erp/orders/{$deal->id}/sheet")->assertOk()->assertJsonCount(100, 'items');
         $this->assertLessThan(1, microtime(true) - $start);
         $this->assertLessThanOrEqual(40, count(DB::getQueryLog()));
 
         $start = microtime(true);
-        $this->postJson("/erp/new/items/{$line->id}", ['unit_price' => '4'])->assertOk();
+        $this->postJson("/erp/items/{$line->id}", ['unit_price' => '4'])->assertOk();
         $this->assertLessThan(1, microtime(true) - $start);
     }
 }

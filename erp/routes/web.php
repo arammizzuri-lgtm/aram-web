@@ -18,3 +18,10 @@ Route::controller(ClientPageController::class)->middleware(PrivatePage::class)->
         Route::get('{kind}/{paper}', 'paper')->whereIn('kind', ['invoice', 'offer'])->whereNumber('paper')->name('paper');
         Route::get('photo/{size}/{name}', 'photo')->whereIn('size', array_keys(ItemPhoto::SIZES))->where('name', '[A-Za-z0-9._-]+')->name('photo');
     });
+
+/* Addresses saved before the new ERP took the place of the old one. */
+if (config('erp.new')) {
+    $moved = fn (string $to) => redirect(rtrim('/'.config('erp.mount').'/'.$to, '/').(request()->getQueryString() ? '?'.request()->getQueryString() : ''));
+    Route::get('new/{page?}', fn (string $page = '') => $moved($page))->where('page', '.*');
+    Route::get('deals/{deal?}/{edit?}', fn (string $deal = '') => $moved("orders/{$deal}"))->whereNumber('deal');
+}

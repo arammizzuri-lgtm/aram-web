@@ -44,8 +44,8 @@ class SettingsPageTest extends TestCase
     #[Test]
     public function the_gear_opens_the_settings_with_what_was_deleted_beside_them(): void
     {
-        $this->get('/erp/new')->assertSee('href="'.Menu::url(Settings::class).'"', false);
-        $this->get('/erp/new/settings')->assertOk()
+        $this->get('/erp')->assertSee('href="'.Menu::url(Settings::class).'"', false);
+        $this->get('/erp/settings')->assertOk()
             ->assertSeeInOrder(['Settings', 'Deleted', 'On your papers', 'Aram Mizuri Sourcing', 'Rates', 'Your sign-in', 'owner@test.local', 'Kinds of expenses']);
 
         $found = fn (string $typed) => array_column(Menu::find($typed), 'label');
@@ -65,9 +65,9 @@ class SettingsPageTest extends TestCase
         $this->assertGreaterThan(18, $pages->count());
 
         foreach ($pages as $path) {
-            preg_match_all('~<a\b[^>]*\bhref="(?:https?://[^/"]+)?(/erp(?:/[^"]*)?)"~', $this->get("/erp/new{$path}")->assertOk()->getContent(), $links);
+            preg_match_all('~<a\b[^>]*\bhref="(?:https?://[^/"]+)?(/erp(?:/[^"]*)?)"~', $this->get("/erp{$path}")->assertOk()->getContent(), $links);
             $this->assertNotEmpty($links[1], $path);
-            $this->assertSame([], array_values(array_filter($links[1], fn (string $link) => ! preg_match('~^/erp/(new(/|$|\?)|c/)~', $link))), $path);
+            $this->assertSame([], array_values(array_filter($links[1], fn (string $link) => str_starts_with($link, '/erp/old'))), $path);
         }
     }
 
@@ -78,12 +78,12 @@ class SettingsPageTest extends TestCase
     {
         $this->press('company', typed: ['name' => 'Aram Sourcing', 'phone' => '0750 000 1111', 'address' => "Gulan Street 12\n\n Erbil  Kurdistan "]);
         $this->assertSame(1, Company::query()->count());
-        $this->get('/erp/new/settings')->assertSeeInOrder(['Aram Sourcing', 'Gulan Street 12', 'Erbil Kurdistan', '0750 000 1111']);
+        $this->get('/erp/settings')->assertSeeInOrder(['Aram Sourcing', 'Gulan Street 12', 'Erbil Kurdistan', '0750 000 1111']);
 
         $invoice = app(InvoiceWriter::class)->make($deal = $this->exampleOrder());
         $lines = '<p class="from__name"><bdi>Aram Sourcing</bdi></p>'."\n".implode("\n", array_map(fn (string $line) => "<p><bdi>{$line}</bdi></p>", ['Gulan Street 12', 'Erbil Kurdistan', '0750 000 1111']));
         foreach (["papers/invoice/{$invoice->id}", "statements/{$deal->customer_id}"] as $paper) {
-            $this->assertStringContainsString(preg_replace('/\s+/', '', $lines), preg_replace('/\s+/', '', $this->get("/erp/new/{$paper}")->assertOk()->getContent()), $paper);
+            $this->assertStringContainsString(preg_replace('/\s+/', '', $lines), preg_replace('/\s+/', '', $this->get("/erp/{$paper}")->assertOk()->getContent()), $paper);
         }
         $this->get(ClientDoor::address(ClientDoor::open($deal->customer)))->assertSee('Aram Sourcing')->assertSee('0750 000 1111')->assertDontSee('Gulan Street');
     }
@@ -128,7 +128,7 @@ class SettingsPageTest extends TestCase
         $this->press('rate', ['currency' => 'IQD'], ['rate' => '١٤٩٥']);
         $this->press('rate', ['currency' => 'CNY'], ['rate' => '7,12']);
         $this->assertSame(['1495', '7.12'], [$this->lastRate('IQD'), $this->lastRate('CNY')]);
-        $this->get('/erp/new/settings')->assertSeeInOrder(['1 $ in dinars', 'Last typed today', '1,495 IQD', '1 $ in yuan', '¥7.12']);
+        $this->get('/erp/settings')->assertSeeInOrder(['1 $ in dinars', 'Last typed today', '1,495 IQD', '1 $ in yuan', '¥7.12']);
 
         $new = app(OrderWriter::class)->create($this->client());
         $this->assertSame(['1495', '7.12'], [(string) (float) $new->iqd_usd_rate, (string) (float) $new->rmb_usd_rate]);
@@ -237,7 +237,7 @@ class SettingsPageTest extends TestCase
     #[Test]
     public function a_new_password_or_address_needs_the_present_password(): void
     {
-        $this->get('/erp/new/profile')->assertOk()->assertSee('Your sign-in')->assertSee('href="'.Settings::getUrl(panel: 'new').'"', false);
+        $this->get('/erp/profile')->assertOk()->assertSee('Your sign-in')->assertSee('href="'.Settings::getUrl(panel: 'new').'"', false);
 
         $change = fn (string $present) => Livewire::test(Account::class)->fillForm(['email' => 'aram@test.local', 'password' => 'a-new-password', 'passwordConfirmation' => 'a-new-password', 'currentPassword' => $present])->call('save');
         $change('wrong')->assertHasFormErrors(['currentPassword']);

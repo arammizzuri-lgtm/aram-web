@@ -40,7 +40,7 @@ class FromExcelPageTest extends TestCase
 
     private function upload(string $path, string $name = 'lamps.xlsx')
     {
-        return $this->post("/erp/new/price-lists/{$this->supplier->id}/file", ['file' => new UploadedFile($path, $name, test: true)], ['Accept' => 'application/json']);
+        return $this->post("/erp/price-lists/{$this->supplier->id}/file", ['file' => new UploadedFile($path, $name, test: true)], ['Accept' => 'application/json']);
     }
 
     private function page(array|string|null $sheets = null): Testable
@@ -130,7 +130,7 @@ class FromExcelPageTest extends TestCase
     public function what_can_not_be_read_is_refused_in_words(): void
     {
         $this->upload($this->file('%PDF-1.7'), 'list.pdf')->assertStatus(422)->assertJson(['message' => 'A PDF can’t be read here. Ask the supplier for the Excel file']);
-        $this->post("/erp/new/price-lists/{$this->supplier->id}/file", [], ['Accept' => 'application/json'])->assertStatus(422)->assertJson(['message' => 'Choose a file']);
+        $this->post("/erp/price-lists/{$this->supplier->id}/file", [], ['Accept' => 'application/json'])->assertStatus(422)->assertJson(['message' => 'Choose a file']);
         $this->assertSame([], Storage::disk('local')->allFiles(PriceListFile::FOLDER));
 
         $page = $this->page()->call('read', '../../.env');
@@ -157,7 +157,7 @@ class FromExcelPageTest extends TestCase
         $this->get(Goods::getUrl(['supplier' => $this->supplier->id], panel: 'new'))->assertOk()->assertSee($url);
         $this->get($url)->assertOk()->assertSee('An Excel file');
         $this->press('excel', [], ['supplier' => 'new:Supplier Z'])->assertRedirect(FromExcel::getUrl(['supplier' => Supplier::query()->firstWhere('name', 'Supplier Z')->id], panel: 'new'));
-        $this->get('/erp/new/price-lists/999/excel')->assertNotFound();
+        $this->get('/erp/price-lists/999/excel')->assertNotFound();
 
         auth()->forgetGuards();
         $this->flushSession();

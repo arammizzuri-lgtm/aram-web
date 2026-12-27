@@ -491,7 +491,7 @@ class ClientPageTest extends TestCase
         $page = ClientDoor::address(ClientDoor::open($this->client()));
 
         $this->visit(more: "/invoice/{$invoice->id}")->assertOk()->assertSeeTextInOrder(['Back', 'Save the PDF', 'Invoice', $invoice->number, 'Crystals', '$1,300.00'])
-            ->assertDontSeeText('I accept')->assertDontSee('/erp/new', false)->assertSee(parse_url($page, PHP_URL_PATH).'"', false);
+            ->assertDontSeeText('I accept')->assertDontSee('/erp/papers', false)->assertSee(parse_url($page, PHP_URL_PATH).'"', false);
         $this->visit(more: "/offer/{$offer->id}")->assertOk()->assertSeeTextInOrder(['Back', 'Save the PDF', 'I accept', 'Price offer', $offer->number])
             ->assertSee("?yes={$offer->id}#offer", false);
 
@@ -547,7 +547,7 @@ class ClientPageTest extends TestCase
         $this->visit(more: '/photo/huge/'.basename($mine))->assertNotFound();
 
         // on their paper too, by the same way
-        $this->visit(more: '/invoice/'.$this->client()->invoices()->value('id'))->assertSee($this->client()->page_token.$photo, false)->assertDontSee('/erp/new', false);
+        $this->visit(more: '/invoice/'.$this->client()->invoices()->value('id'))->assertSee($this->client()->page_token.$photo, false)->assertDontSee('/erp/photos', false);
 
         ClientDoor::newPin($client = $this->client());
         $this->get(ClientDoor::address($client).$photo)->assertNotFound();

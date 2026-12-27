@@ -338,7 +338,7 @@ class BusinessMetrics
                 'title' => "{$unapproved} ".str('deal')->plural($unapproved).' bought without approval',
                 'body' => 'Goods are on order that nobody has committed to. '
                     .$this->boughtAtRisk()->display().' at your own risk.',
-                'url' => DealResource::getUrl(),
+                'url' => DealResource::getUrl(panel: 'admin'),
                 'tone' => 'warning',
             ]);
         }
@@ -352,7 +352,7 @@ class BusinessMetrics
             $items->push([
                 'title' => "{$arrivedUnbilled} ".str('deal')->plural($arrivedUnbilled).' delivered but not invoiced',
                 'body' => 'The goods are with the customer and nothing has been billed.',
-                'url' => DealResource::getUrl(),
+                'url' => DealResource::getUrl(panel: 'admin'),
                 'tone' => 'danger',
             ]);
         }
@@ -376,7 +376,7 @@ class BusinessMetrics
             $items->push([
                 'title' => "{$unbilledShipping} ".str('deal')->plural($unbilledShipping).' with shipping not billed',
                 'body' => 'The freight cost is known but has not been invoiced to the customer.',
-                'url' => DealResource::getUrl(),
+                'url' => DealResource::getUrl(panel: 'admin'),
                 'tone' => 'warning',
             ]);
         }
@@ -391,7 +391,7 @@ class BusinessMetrics
             $items->push([
                 'title' => "{$unmatched} ".str('payment')->plural($unmatched).' not matched to an invoice',
                 'body' => 'Money is on account. Matching it keeps the balances readable.',
-                'url' => CustomerPaymentResource::getUrl(),
+                'url' => CustomerPaymentResource::getUrl(panel: 'admin'),
                 'tone' => 'info',
             ]);
         }

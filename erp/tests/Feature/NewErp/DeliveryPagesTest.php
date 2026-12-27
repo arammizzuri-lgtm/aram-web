@@ -112,7 +112,7 @@ class DeliveryPagesTest extends TestCase
         $this->assertSame(['Collecting in China' => ['Air 1'], 'On the way' => ['Sea 1'], 'Arrived' => ['Air 2']], $this->columns());
 
         $page = Livewire::test(Deliveries::class)->assertSee(['Client A, Client B', '2 orders, 2 items', '1 order, 1 item', 'day 31 of 45', 'Handed over', 'Sea 2', 'Client E'])
-            ->assertSee("/erp/new/deliveries/{$sea->id}", false);
+            ->assertSee("/erp/deliveries/{$sea->id}", false);
         $this->assertSame(['Sea 2'], array_column($page->viewData('done'), 'name'));
     }
 
@@ -222,12 +222,12 @@ class DeliveryPagesTest extends TestCase
         $lamp = $this->on($sea, 'Client A', 'Lamp', ['supplier_id' => $this->supplier('Yiwu Lights')->id, 'quantity' => 12]);
         $this->on($sea, 'Client B', 'Chair', ['in_china_at' => null, 'bought_at' => '2026-12-01', 'ready_days' => 20]);
 
-        $this->get("/erp/new/deliveries/{$sea->id}")->assertOk()
-            ->assertSee(['Sea MSKU-9', 'Client A', 'Client B', 'Lamp', '12 pcs', 'Yiwu Lights', 'Chair', 'ready about 21 Dec', $lamp->deal->number, "/erp/new/orders/{$lamp->deal_id}"]);
-        $this->get('/erp/new/deliveries/999')->assertNotFound();
+        $this->get("/erp/deliveries/{$sea->id}")->assertOk()
+            ->assertSee(['Sea MSKU-9', 'Client A', 'Client B', 'Lamp', '12 pcs', 'Yiwu Lights', 'Chair', 'ready about 21 Dec', $lamp->deal->number, "/erp/orders/{$lamp->deal_id}"]);
+        $this->get('/erp/deliveries/999')->assertNotFound();
 
         $empty = $this->delivery(['mode' => 'air_battery']);
-        $this->get("/erp/new/deliveries/{$empty->id}")->assertOk()->assertSee('Nothing is on it yet');
+        $this->get("/erp/deliveries/{$empty->id}")->assertOk()->assertSee('Nothing is on it yet');
     }
 
     #[Test]
@@ -390,7 +390,7 @@ class DeliveryPagesTest extends TestCase
         $this->open('delivery', ['delivery' => $sea->id])->callMountedAction(['delete' => true])->assertRedirect(Deliveries::getUrl())->assertNotDispatched('erp-changed');
         $this->assertSoftDeleted($sea);
 
-        $this->assertSame(1, $this->getJson("/erp/new/orders/{$lamp->deal_id}/sheet")->json('loose'));
+        $this->assertSame(1, $this->getJson("/erp/orders/{$lamp->deal_id}/sheet")->json('loose'));
         $this->open('putOn', ['deal' => $lamp->deal_id])->assertSchemaStateSet(['items' => [$lamp->id]]);
         $this->open('addGoods', ['delivery' => $this->delivery()->id])->assertMountedActionModalSee('Lamp');
 
@@ -447,7 +447,7 @@ class DeliveryPagesTest extends TestCase
         $sea = $this->delivery();
         $own = $this->delivery(['arranged_by' => 'client', 'cargo_name' => 'Zagros Cargo']);
 
-        Livewire::test(GlobalSearch::class)->set('search', 'sea 1')->assertSee("/erp/new/deliveries/{$sea->id}", false)->assertDontSee("/erp/new/deliveries/{$own->id}", false);
-        Livewire::test(GlobalSearch::class)->set('search', 'zagros')->assertSee("/erp/new/deliveries/{$own->id}", false);
+        Livewire::test(GlobalSearch::class)->set('search', 'sea 1')->assertSee("/erp/deliveries/{$sea->id}", false)->assertDontSee("/erp/deliveries/{$own->id}", false);
+        Livewire::test(GlobalSearch::class)->set('search', 'zagros')->assertSee("/erp/deliveries/{$own->id}", false);
     }
 }

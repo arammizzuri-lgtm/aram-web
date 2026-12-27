@@ -63,7 +63,7 @@ class ExpensesPageTest extends TestCase
         foreach (['2026-12-01' => 350.0, '2026-11-01' => 80.0] as $month => $general) {
             $this->assertSame($general, app(BusinessMetrics::class)->overheads(Carbon::parse($month)->startOfMonth(), Carbon::parse($month)->endOfMonth())->toFloat());
         }
-        $this->get('/erp/new/expenses')->assertOk()->assertSeeText(['December 2026', 'General expenses', '$350', 'Costs of orders', '14,800 IQD']);
+        $this->get('/erp/expenses')->assertOk()->assertSeeText(['December 2026', 'General expenses', '$350', 'Costs of orders', '14,800 IQD']);
     }
 
     #[Test]
@@ -150,7 +150,7 @@ class ExpensesPageTest extends TestCase
 
         $rows = Livewire::test(Expenses::class)->viewData('months')[0]['rows'];
         $this->assertSame([['One', "Customs, {$deal->number}, Client deleted"], ['Two', 'Customs, order deleted']], array_map(fn (array $row) => [$row['name'], $row['says']], $rows));
-        $this->get('/erp/new/expenses')->assertOk();
+        $this->get('/erp/expenses')->assertOk();
     }
 
     #[Test]

@@ -133,7 +133,7 @@ class OrdersListTest extends TestCase
         $deal = $this->exampleOrder();
         app(InvoiceWriter::class)->make($deal);
         app(PaymentWriter::class)->receive($deal->customer, '1000', 'USD', null, '2026-10-05', dealId: $deal->id);
-        $sheet = $this->getJson("/erp/new/orders/{$deal->id}/sheet")->json();
+        $sheet = $this->getJson("/erp/orders/{$deal->id}/sheet")->json();
 
         [$row] = Livewire::test(Orders::class)->viewData('rows');
 
@@ -141,7 +141,7 @@ class OrdersListTest extends TestCase
             [$row['client'], $row['number'], $row['left'], $row['profit'], $row['final']]);
         $this->assertSame(['$300', '$534', true], [$row['left'], $row['profit'], $row['owes']]);
         $this->assertSame([['on_the_way', '1 on the way'], ['arrived', '1 arrived']], $row['goods']);
-        $this->assertStringEndsWith("/erp/new/orders/{$deal->id}", $row['url']);
+        $this->assertStringEndsWith("/erp/orders/{$deal->id}", $row['url']);
 
         $this->travelTo('2026-12-26 12:00');
         $this->assertSame('1 Oct', Livewire::test(Orders::class)->viewData('rows')[0]['date']);
@@ -215,9 +215,9 @@ class OrdersListTest extends TestCase
     #[Test]
     public function the_page_opens_also_with_nothing_in_it(): void
     {
-        $this->get('/erp/new/orders')->assertOk()->assertSee('No orders yet');
+        $this->get('/erp/orders')->assertOk()->assertSee('No orders yet');
         $this->handedOver('Client A');
-        $this->get('/erp/new/orders')->assertOk()->assertSee('Client A')->assertSee('1 handed over');
-        $this->get('/erp/new/orders?show=finished')->assertOk()->assertDontSee('Client A');
+        $this->get('/erp/orders')->assertOk()->assertSee('Client A')->assertSee('1 handed over');
+        $this->get('/erp/orders?show=finished')->assertOk()->assertDontSee('Client A');
     }
 }

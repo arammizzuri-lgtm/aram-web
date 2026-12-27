@@ -249,6 +249,6 @@ class StatementTest extends TestCase
         $this->get(StatementPage::getUrl(['customer' => $this->client()->id], panel: 'new'))->assertOk()->assertSee(Client::getUrl(['customer' => $this->client()->id], panel: 'new'));
         Filament::setCurrentPanel('new');
         Livewire::test(Client::class, ['customer' => $this->client()])->assertSee(StatementPage::getUrl(['customer' => $this->client()->id], panel: 'new'));
-        $this->get('/erp/new/clients/999/statement')->assertNotFound();
+        $this->get('/erp/clients/999/statement')->assertNotFound();
     }
 }

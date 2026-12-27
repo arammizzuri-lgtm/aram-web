@@ -367,6 +367,6 @@ class PaperTest extends TestCase
         $offer = app(QuotationWriter::class)->build($deal->fresh());
 
         $this->assertSame([Paper::at($offer), Paper::at($invoice)], array_column(OrderSheet::of($deal->fresh())['papers'], 'url'));
-        $this->get("/erp/new/clients/{$deal->customer_id}")->assertSee(Paper::at($invoice));
+        $this->get("/erp/clients/{$deal->customer_id}")->assertSee(Paper::at($invoice));
     }
 }

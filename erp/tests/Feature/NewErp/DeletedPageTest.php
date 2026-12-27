@@ -78,7 +78,7 @@ class DeletedPageTest extends TestCase
     #[Test]
     public function all_that_can_be_deleted_stands_there_in_plain_words_the_newest_first(): void
     {
-        $this->get('/erp/new/deleted')->assertOk()->assertSeeInOrder(['Settings', 'Deleted'])->assertSee('Nothing was deleted yet');
+        $this->get('/erp/deleted')->assertOk()->assertSeeInOrder(['Settings', 'Deleted'])->assertSee('Nothing was deleted yet');
 
         $deal = $this->exampleOrder(['customer_id' => $this->client('Karwan')->id]);
         app(ProblemWriter::class)->clientGetsBack($deal, $deal->lines->first(), '20', false, '2 are broken');
@@ -111,7 +111,7 @@ class DeletedPageTest extends TestCase
             ['Fabric', 'Item of T-0001, Karwan', '$500'],
             ['Order T-0002', 'Shilan, 1 item', '$300'],
         ], $this->rows());
-        $this->get('/erp/new/deleted')->assertSee('Bring back: Karwna')->assertSee('27 Dec');
+        $this->get('/erp/deleted')->assertSee('Bring back: Karwna')->assertSee('27 Dec');
     }
 
     /** They come back with the order, so they are no lines of their own. */

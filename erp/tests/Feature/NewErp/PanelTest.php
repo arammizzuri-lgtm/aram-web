@@ -42,16 +42,26 @@ class PanelTest extends TestCase
     {
         $this->signIn();
 
-        $this->get('/erp/new')->assertOk()->assertSee('erp.css', false)->assertSee('fi-theme-switcher', false)->assertSeeHtml('<link rel="modulepreload" href="'.FilamentAsset::getAlpineComponentSrc('select', 'filament/forms').'">');
-        $this->get('/erp')->assertOk();
+        $this->get('/erp')->assertOk()->assertSee('erp.css', false)->assertSee('fi-theme-switcher', false)->assertSeeHtml('<link rel="modulepreload" href="'.FilamentAsset::getAlpineComponentSrc('select', 'filament/forms').'">');
+        $this->get('/erp/old')->assertOk();
+    }
+
+    /** What was saved in the browser, or stands in an older alert, from before the switch. */
+    #[Test]
+    public function addresses_from_before_the_switch_lead_to_the_new_place(): void
+    {
+        $this->get('/erp/new')->assertRedirect('/erp');
+        $this->get('/erp/new/orders?q=lamp')->assertRedirect('/erp/orders?q=lamp');
+        $this->get('/erp/deals')->assertRedirect('/erp/orders');
+        $this->get('/erp/deals/5/edit')->assertRedirect('/erp/orders/5');
     }
 
     #[Test]
     public function signed_out_every_page_leads_to_the_sign_in(): void
     {
-        $this->get('/erp/new')->assertRedirect('/erp/new/login');
-        $this->get('/erp/new/orders')->assertRedirect('/erp/new/login');
-        $this->get('/erp/new/login')->assertOk();
+        $this->get('/erp')->assertRedirect('/erp/login');
+        $this->get('/erp/orders')->assertRedirect('/erp/login');
+        $this->get('/erp/login')->assertOk();
     }
 
     #[Test]
@@ -60,7 +70,7 @@ class PanelTest extends TestCase
         $this->signIn();
 
         $this->assertSame(['Home', 'Orders', 'Deliveries', 'Money', 'Lists'], array_keys(Menu::places()));
-        $this->get('/erp/new')->assertSeeInOrder(['Home', 'Orders', 'Deliveries', 'Money', 'Lists', 'Settings']);
+        $this->get('/erp')->assertSeeInOrder(['Home', 'Orders', 'Deliveries', 'Money', 'Lists', 'Settings']);
     }
 
     #[Test]
@@ -93,7 +103,7 @@ class PanelTest extends TestCase
     public function the_search_is_on_every_page_and_knows_the_pages_by_other_words(): void
     {
         $this->signIn();
-        $this->get('/erp/new')->assertSeeLivewire(GlobalSearch::class);
+        $this->get('/erp')->assertSeeLivewire(GlobalSearch::class);
 
         $found = fn (string $typed) => array_column(Menu::find($typed), 'label');
         $this->assertSame(['Deliveries'], $found('cargo'));
@@ -116,8 +126,8 @@ class PanelTest extends TestCase
 
         foreach (['karwan', $lamps->number, 'chandelier', 'karwan crystal'] as $typed) {
             Livewire::test(GlobalSearch::class)->set('search', $typed)
-                ->assertSee('Orders')->assertSee("/erp/new/orders/{$lamps->id}", false)->assertSee('Karwan')->assertSee($lamps->number)
-                ->assertDontSee("/erp/new/orders/{$chairs->id}", false);
+                ->assertSee('Orders')->assertSee("/erp/orders/{$lamps->id}", false)->assertSee('Karwan')->assertSee($lamps->number)
+                ->assertDontSee("/erp/orders/{$chairs->id}", false);
         }
     }
 
@@ -129,8 +139,8 @@ class PanelTest extends TestCase
         $helper = User::create(['name' => 'Helper', 'email' => 'helper@test.local', 'password' => 'password', 'is_active' => true]);
         $helper->assignRole('assistant');
 
-        $this->actingAs($helper)->get('/erp/new')->assertForbidden();
-        $this->get('/erp')->assertOk();
+        $this->actingAs($helper)->get('/erp')->assertForbidden();
+        $this->get('/erp/old')->assertOk();
     }
 
     /** The switch in config/erp.php: before the owner's yes the new one is the guest, after it the old one is. */
@@ -189,18 +199,18 @@ class PanelTest extends TestCase
     {
         $this->signIn();
 
-        $this->get('/erp')->assertSee("Alpine.store('theme', 'dark')", false)->assertDontSee('fi-theme-switcher', false);
+        $this->get('/erp/old')->assertSee("Alpine.store('theme', 'dark')", false)->assertDontSee('fi-theme-switcher', false);
     }
 
     #[Test]
     public function the_old_erp_leads_back_to_the_new_one(): void
     {
         $this->signIn();
-        $this->get('/erp')->assertSee('href="'.Menu::url(Home::class).'"', false);
+        $this->get('/erp/old')->assertSee('href="'.Menu::url(Home::class).'"', false);
 
         $helper = User::create(['name' => 'Helper', 'email' => 'helper@test.local', 'password' => 'password', 'is_active' => true]);
         $helper->assignRole('assistant');
-        $this->actingAs($helper)->get('/erp')->assertDontSee('href="'.Menu::url(Home::class).'"', false);
+        $this->actingAs($helper)->get('/erp/old')->assertDontSee('href="'.Menu::url(Home::class).'"', false);
     }
 
     /** @return list<string> the addresses of the pages that need nothing chosen first */

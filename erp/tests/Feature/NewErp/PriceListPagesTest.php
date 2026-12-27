@@ -70,7 +70,7 @@ class PriceListPagesTest extends TestCase
 
         $page = Livewire::test(PriceLists::class);
         $this->assertSame([['Supplier A', '3 goods, 2 need a price'], ['Supplier B', '1 good']], self::of($page->viewData('rows'), ['name', 'says']));
-        $this->get('/erp/new/price-lists')->assertOk()->assertSee("/erp/new/price-lists/{$a->id}", false)->assertSeeText(['Supplier A', '3 goods, 2 need a price']);
+        $this->get('/erp/price-lists')->assertOk()->assertSee("/erp/price-lists/{$a->id}", false)->assertSeeText(['Supplier A', '3 goods, 2 need a price']);
     }
 
     #[Test]
@@ -84,7 +84,7 @@ class PriceListPagesTest extends TestCase
         $page = Livewire::test(PriceLists::class)->set('q', 'flat');
         $this->assertSame([['Flat chair', 'Supplier B', '¥40'], ['Flat table', 'Supplier B', 'no price yet'], ['P1', 'Supplier A, Flat Crystal', '¥0.90 to ¥1.20']],
             self::of($page->viewData('rows'), ['name', 'says', 'amount']));
-        $this->assertStringEndsWith("/erp/new/price-lists/{$this->supplier->id}?q=Flat%20chair", $page->viewData('rows')[0]['url']);
+        $this->assertStringEndsWith("/erp/price-lists/{$this->supplier->id}?q=Flat%20chair", $page->viewData('rows')[0]['url']);
 
         $this->assertSame(['P1'], array_column($page->set('q', '12 supplier a')->viewData('rows'), 'name'), 'by size and by supplier');
         $page->set('q', 'zebra')->assertSee('Nothing found for “zebra”.');
@@ -113,8 +113,8 @@ class PriceListPagesTest extends TestCase
         ], self::boxes($page));
         $this->assertSame([["shelf-{$flat->id}", 1, 'کریستاڵ, per m', '¥']], self::of([$page->viewData('groups')[1]], ['key', 'many', 'rows.0.says', 'rows.0.prices.1.sign']));
 
-        $this->get("/erp/new/price-lists/{$this->supplier->id}")->assertOk()->assertSee(['Supplier A', 'Crystal, Flat Crystal', 'Table lamp', 'P56 Crystal AB']);
-        $this->get('/erp/new/price-lists/999')->assertNotFound();
+        $this->get("/erp/price-lists/{$this->supplier->id}")->assertOk()->assertSee(['Supplier A', 'Crystal, Flat Crystal', 'Table lamp', 'P56 Crystal AB']);
+        $this->get('/erp/price-lists/999')->assertNotFound();
         $this->list($this->supplier('Supplier B'))->assertSee('Nothing in this list yet')->assertSee('Copy from another supplier');
     }
 
@@ -212,7 +212,7 @@ class PriceListPagesTest extends TestCase
     public function a_photo_is_put_on_a_good_and_taken_away(): void
     {
         $lamp = $this->good('Lamp');
-        $send = fn (?UploadedFile $file) => $this->post("/erp/new/goods/{$lamp->id}/photo", ['photo' => $file], ['Accept' => 'application/json']);
+        $send = fn (?UploadedFile $file) => $this->post("/erp/goods/{$lamp->id}/photo", ['photo' => $file], ['Accept' => 'application/json']);
 
         $send(UploadedFile::fake()->createWithContent('list.jpg', 'no picture'))->assertUnprocessable()->assertExactJson(['message' => 'This is not a photo. Use JPG, PNG or WebP']);
         $send(null)->assertUnprocessable()->assertExactJson(['message' => 'Choose a photo']);
@@ -225,7 +225,7 @@ class PriceListPagesTest extends TestCase
         $this->open('goods', ['supplier' => $this->supplier->id, 'good' => "good-{$lamp->id}"])->assertMountedActionModalDontSee('photo');
 
         auth()->forgetUser();
-        $this->post("/erp/new/goods/{$lamp->id}/photo", [], ['Accept' => 'application/json'])->assertUnauthorized();
+        $this->post("/erp/goods/{$lamp->id}/photo", [], ['Accept' => 'application/json'])->assertUnauthorized();
     }
 
     // --------------------------------------------------------------- pop-ups
@@ -253,7 +253,7 @@ class PriceListPagesTest extends TestCase
         $page = $this->open('goods')->assertMountedActionModalSee('Supplier')->fillForm(['supplier' => 'new:Lamp City', 'names' => 'Table lamp', 'cost' => '36', 'currency' => 'CNY'])->callMountedAction();
 
         $new = Supplier::query()->where('name', 'Lamp City')->sole();
-        $page->assertRedirect("/erp/new/price-lists/{$new->id}");
+        $page->assertRedirect("/erp/price-lists/{$new->id}");
         $this->assertSame(['Goods' => ['Table lamp' => ['' => '36']]], self::boxes($this->list($new)));
     }
 
@@ -352,7 +352,7 @@ class PriceListPagesTest extends TestCase
     public function a_supplier_leads_to_their_list_and_can_be_deleted_after_it(): void
     {
         $lamp = $this->good('Lamp');
-        $this->get("/erp/new/suppliers/{$this->supplier->id}")->assertOk()->assertSee("/erp/new/price-lists/{$this->supplier->id}", false);
+        $this->get("/erp/suppliers/{$this->supplier->id}")->assertOk()->assertSee("/erp/price-lists/{$this->supplier->id}", false);
 
         $delete = fn () => $this->open('supplier', ['supplier' => $this->supplier->id])->callMountedAction(['delete' => true]);
         $delete()->assertNotified('Supplier A has a price list. Delete its goods first');
@@ -368,6 +368,6 @@ class PriceListPagesTest extends TestCase
     {
         $this->assertSame([PriceLists::class => 'Price lists'], array_slice(Menu::places()['Lists'][1], 2));
         $this->assertSame(['Price lists'], array_column(Menu::find('catalogue'), 'label'));
-        $this->get('/erp/new/clients')->assertSee('/erp/new/price-lists', false)->assertDontSee('product-price-list', false);
+        $this->get('/erp/clients')->assertSee('/erp/price-lists', false)->assertDontSee('product-price-list', false);
     }
 }

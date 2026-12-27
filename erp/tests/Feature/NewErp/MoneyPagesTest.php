@@ -96,7 +96,7 @@ class MoneyPagesTest extends TestCase
             ['Client D', 'Earlier balance', '$250'],
             ['Client B', '1 unpaid invoice, 1 day', '120,000 IQD'],
         ], self::of($page->viewData('rows'), ['name', 'says', 'amount']));
-        $page->assertSee("/erp/new/clients/{$this->client('Client A')->id}", false);
+        $page->assertSee("/erp/clients/{$this->client('Client A')->id}", false);
     }
 
     #[Test]
@@ -137,7 +137,7 @@ class MoneyPagesTest extends TestCase
         $this->assertSame('$40 + ¥705', $page->viewData('total'));
         $this->assertSame([['Supplier A', "Client A {$deal->number}", '¥705', ['paid', ['supplier' => $this->supplier()->id]]], ['Supplier C', 'Earlier balance', '$40', null]],
             self::of($page->viewData('rows'), ['name', 'says', 'amount', 'opens']));
-        $page->assertSee("/erp/new/suppliers/{$this->supplier()->id}", false);
+        $page->assertSee("/erp/suppliers/{$this->supplier()->id}", false);
     }
 
     #[Test]
@@ -341,8 +341,8 @@ class MoneyPagesTest extends TestCase
         $this->assertSame([$new->deal->number, $old->deal->number], array_column($page->viewData('orders'), 'number'));
         $this->assertSame([['Client A paid me', '+$100']], self::of($page->viewData('payments'), ['name', 'amount']));
 
-        $this->get("/erp/new/clients/{$client->id}")->assertOk()->assertSee(['Client A', '0750 123 4567', 'Earlier balance', 'papers in English'])->assertDontSee('7,000');
-        $this->get('/erp/new/clients/999')->assertNotFound();
+        $this->get("/erp/clients/{$client->id}")->assertOk()->assertSee(['Client A', '0750 123 4567', 'Earlier balance', 'papers in English'])->assertDontSee('7,000');
+        $this->get('/erp/clients/999')->assertNotFound();
     }
 
     #[Test]
@@ -392,7 +392,7 @@ class MoneyPagesTest extends TestCase
         $this->assertSame([["Client A, {$example->number}", 'Crystals', '¥3,525', 'paid'], ["Client A, {$deal->number}", 'Lamp, Desk', '¥1,057.50', '¥1,057.50 left']],
             self::of($page->viewData('orders'), ['name', 'says', 'amount', 'state']));
         $this->assertSame([['I paid Supplier A', '−¥3,525']], self::of($page->viewData('payments'), ['name', 'amount']));
-        $this->get("/erp/new/suppliers/{$this->supplier()->id}")->assertOk()->assertSee("/erp/new/orders/{$deal->id}", false)->assertSeeText('Lamp, Desk');
+        $this->get("/erp/suppliers/{$this->supplier()->id}")->assertOk()->assertSee("/erp/orders/{$deal->id}", false)->assertSeeText('Lamp, Desk');
     }
 
     #[Test]
@@ -402,8 +402,8 @@ class MoneyPagesTest extends TestCase
         $supplier = $this->supplier('Foshan Lights');
 
         foreach (['karwan', '1234567'] as $typed) {
-            Livewire::test(GlobalSearch::class)->set('search', $typed)->assertSee("/erp/new/clients/{$client->id}", false)->assertDontSee("/erp/new/suppliers/{$supplier->id}", false);
+            Livewire::test(GlobalSearch::class)->set('search', $typed)->assertSee("/erp/clients/{$client->id}", false)->assertDontSee("/erp/suppliers/{$supplier->id}", false);
         }
-        Livewire::test(GlobalSearch::class)->set('search', 'foshan')->assertSee("/erp/new/suppliers/{$supplier->id}", false);
+        Livewire::test(GlobalSearch::class)->set('search', 'foshan')->assertSee("/erp/suppliers/{$supplier->id}", false);
     }
 }
