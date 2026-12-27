@@ -63,7 +63,6 @@ final class PaperSheet
         $offer = $paper instanceof Quotation;
         $deal = $paper->deal;
         $client = $offer ? $deal->customer : $paper->customer;
-        $company = Company::current();
 
         $language = $paper->language === 'ckb' ? 'ckb' : 'en';
         $word = fn (string $word) => PaperWords::get($word, $language);
@@ -98,7 +97,7 @@ final class PaperSheet
                 $version !== null || $paper->status === 'superseded' => $word('old'),
                 default => null,
             },
-            'from' => ['name' => $company->name ?? config('app.name'), 'lines' => array_filter([$company?->address, $company?->phone])],
+            'from' => Company::sender(),
             'for' => ['name' => ($language === 'ckb' ? $client?->name_ku : null) ?: $client?->name, 'lines' => array_filter([$client?->phone, $client?->billing_address])],
             'order' => $deal->number,
             'hasPhotos' => $has = $rows->contains(fn (array $row) => $row['photo'] !== null),

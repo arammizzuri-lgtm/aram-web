@@ -69,6 +69,7 @@ class Goods extends Page
     {
         return [
             Action::make('goods')->label('Add goods')->color('gray')->alpineClickHandler(Quick::opens('goods', ['supplier' => $this->supplierId])),
+            Action::make('excel')->label('From Excel')->color('gray')->url(FromExcel::getUrl(['supplier' => $this->supplierId], panel: 'new')),
             Action::make('copy')->label('Copy from another supplier')->color('gray')->link()->alpineClickHandler(Quick::opens('copyList', ['supplier' => $this->supplierId])),
         ];
     }

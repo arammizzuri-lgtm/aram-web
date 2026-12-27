@@ -57,7 +57,7 @@ class Order extends Page
             'base' => parse_url(Home::getUrl(panel: 'new'), PHP_URL_PATH),
             'suppliers' => Supplier::query()->orderBy('name')->pluck('name'),
             'back' => Orders::getUrl(panel: 'new'),
-            'signIn' => Filament::getPanel('admin')->getLoginUrl(),
+            'signIn' => Filament::getPanel('new')->getLoginUrl(),
         ];
     }
 }

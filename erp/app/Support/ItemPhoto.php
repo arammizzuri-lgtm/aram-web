@@ -27,7 +27,14 @@ final class ItemPhoto
         if (! $file->isValid()) {
             throw new InvalidArgumentException('This photo is too big');
         }
-        $photo = self::sized($file->getContent(), self::SIZES['full'])
+
+        return self::keep($file->getContent());
+    }
+
+    /** @param  string  $file  what is in it */
+    public static function keep(string $file): string
+    {
+        $photo = self::sized($file, self::SIZES['full'])
             ?? throw new InvalidArgumentException('This is not a photo. Use JPG, PNG or WebP');
         $path = self::FOLDER.'/'.Str::random(40).'.jpg';
         self::disk()->put($path, $photo);

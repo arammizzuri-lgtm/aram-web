@@ -3,6 +3,7 @@
 namespace App\Erp;
 
 use App\Erp\Pages\Clients;
+use App\Erp\Pages\Deleted;
 use App\Erp\Pages\Deliveries;
 use App\Erp\Pages\Expenses;
 use App\Erp\Pages\Home;
@@ -10,11 +11,11 @@ use App\Erp\Pages\Orders;
 use App\Erp\Pages\Payments;
 use App\Erp\Pages\PriceLists;
 use App\Erp\Pages\Reports;
+use App\Erp\Pages\Settings;
 use App\Erp\Pages\Suppliers;
 use App\Erp\Pages\WhatChanged;
 use App\Erp\Pages\WhatIOwe;
 use App\Erp\Pages\WhoOwesMe;
-use App\Filament\Pages\CompanyProfile;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Support\Icons\Heroicon;
@@ -28,8 +29,7 @@ use function Filament\Support\original_request;
 final class Menu
 {
     /**
-     * place => [icon, page => its tab]. A place opens on its first page. Only the
-     * settings are still a page of the old ERP.
+     * place => [icon, page => its tab]. A place opens on its first page.
      *
      * @return array<string, array{0: Heroicon, 1: array<class-string, string>}>
      */
@@ -52,6 +52,12 @@ final class Menu
                 PriceLists::class => 'Price lists',
             ]],
         ];
+    }
+
+    /** Behind the gear, apart from the places of every day. @return array<string, array{0: Heroicon, 1: array<class-string, string>}> */
+    private static function gear(): array
+    {
+        return ['Settings' => [Heroicon::OutlinedCog6Tooth, [Settings::class => 'Settings', Deleted::class => 'Deleted']]];
     }
 
     /**
@@ -82,15 +88,16 @@ final class Menu
         Reports::class => 'profit month year clients suppliers items excel export',
         Clients::class => 'customers people',
         Suppliers::class => 'china factories shops',
-        PriceLists::class => 'products goods crystals catalogue costs',
-        CompanyProfile::class => 'company logo address settings deleted currencies rates users password',
+        PriceLists::class => 'products goods crystals catalogue costs excel import file',
+        Settings::class => 'company name address phone papers rates dollar dinar yuan kinds expenses users password email sign-in',
+        Deleted::class => 'undo restore bring back trash bin',
         WhatChanged::class => 'old numbers orders before repair',
     ];
 
     /** @param  class-string  $page */
     public static function url(string $page): string
     {
-        return $page::getUrl(panel: is_subclass_of($page, Page::class) ? 'new' : 'admin');
+        return $page::getUrl(panel: 'new');
     }
 
     /** Whether this page, or a page opened from it (an order from Orders), is the one on screen. */
@@ -108,10 +115,8 @@ final class Menu
             ->url(self::url(array_key_first($pages)))
             ->isActiveWhen(fn (): bool => array_any(array_keys($pages), self::isOn(...)));
 
-        return [
-            NavigationGroup::make()->items(collect(self::places())->map(fn (array $place, string $label) => $item($label, ...$place))->values()->all()),
-            NavigationGroup::make()->items([$item('Settings', Heroicon::OutlinedCog6Tooth, [CompanyProfile::class => 'Settings'])]),
-        ];
+        return array_map(fn (array $places) => NavigationGroup::make()
+            ->items(collect($places)->map(fn (array $place, string $label) => $item($label, ...$place))->values()->all()), [self::places(), self::gear()]);
     }
 
     /**
@@ -122,7 +127,7 @@ final class Menu
      */
     public static function head(Page $page): array
     {
-        foreach (self::places() as $label => [, $pages]) {
+        foreach (self::places() + self::gear() as $label => [, $pages]) {
             if (isset($pages[$page::class])) {
                 return ['place' => $label, 'tabs' => count($pages) < 2 ? [] : collect($pages)->map(fn (string $tab, string $class) => [
                     'label' => $tab, 'url' => self::url($class), 'on' => $class === $page::class,
@@ -156,7 +161,7 @@ final class Menu
         $words = preg_split('/\s+/', mb_strtolower(trim($typed)), flags: PREG_SPLIT_NO_EMPTY);
         $found = [];
 
-        foreach (self::places() + ['Settings' => [null, [CompanyProfile::class => 'Settings']], 'What changed' => [null, [WhatChanged::class => 'What changed']]] as $place => [, $pages]) {
+        foreach (self::places() + self::gear() + ['What changed' => [null, [WhatChanged::class => 'What changed']]] as $place => [, $pages]) {
             foreach ($pages as $class => $label) {
                 $text = ' '.mb_strtolower("{$label} {$place} ".(self::WORDS[$class] ?? ''));
                 if ($words && array_all($words, fn (string $word) => str_contains($text, " {$word}"))) {

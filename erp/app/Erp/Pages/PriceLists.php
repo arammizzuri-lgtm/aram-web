@@ -32,7 +32,10 @@ class PriceLists extends Page
 
     protected function getHeaderActions(): array
     {
-        return [Action::make('goods')->label('Add goods')->color('gray')->alpineClickHandler(Quick::opens('goods'))];
+        return [
+            Action::make('goods')->label('Add goods')->color('gray')->alpineClickHandler(Quick::opens('goods')),
+            Action::make('excel')->label('From Excel')->color('gray')->alpineClickHandler(Quick::opens('excel')),
+        ];
     }
 
     /** @return array<string, mixed> */

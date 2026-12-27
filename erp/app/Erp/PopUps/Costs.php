@@ -74,7 +74,7 @@ trait Costs
     /** @return array<string, string> all that are in use or only these, and always the one a saved cost has */
     private static function kinds(?Expense $of = null, ?array $only = null): array
     {
-        return ($only ?? array_replace(ExpenseCategory::query()->where('is_active', true)->orderBy('sort_order')->pluck('name', 'code')->all(), ExpenseCategory::AT_AN_ORDER))
+        return ($only ?? array_replace(ExpenseCategory::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->pluck('name', 'code')->all(), ExpenseCategory::AT_AN_ORDER))
             + ($of?->category ? [$of->category->code => $of->category->called()] : []);
     }
 }

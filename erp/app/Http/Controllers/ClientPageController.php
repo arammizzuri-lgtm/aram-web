@@ -162,12 +162,10 @@ class ClientPageController extends Controller
     /** @param  array<string, mixed>  $words */
     private static function show(string $view, Request $request, Customer $client, array $words): View
     {
-        $company = Company::current();
-
         return view($view, $words + [
             'language' => self::language($request, $client),
             'token' => $client->page_token,
-            'from' => ['name' => $company->name ?? config('app.name'), 'phone' => $company?->phone],
+            'from' => Company::sender(),
         ]);
     }
 

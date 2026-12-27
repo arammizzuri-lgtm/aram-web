@@ -268,7 +268,7 @@ class Product extends Model
             ->upper()
             ->replaceMatches('/[^A-Z0-9]+/', '-')
             ->trim('-')
-            ->limit(24, '');
+            ->limit(24, '')->toString() ?: Str::upper(Str::random(8)); // a Chinese or Kurdish name has no letters for it
 
         $candidate = "{$prefix}-{$base}";
         $suffix = 1;
@@ -278,7 +278,8 @@ class Product extends Model
             ->when($this->exists, fn (Builder $q) => $q->whereKeyNot($this->getKey()))
             ->exists()
         ) {
-            $candidate = "{$prefix}-{$base}-{$suffix}";
+            // hundreds of names that begin alike are not counted one by one
+            $candidate = "{$prefix}-{$base}-".($suffix > 20 ? Str::upper(Str::random(8)) : $suffix);
             $suffix++;
         }
 

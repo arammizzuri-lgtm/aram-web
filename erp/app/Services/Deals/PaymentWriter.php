@@ -154,6 +154,15 @@ class PaymentWriter
         });
     }
 
+    /** Back from the deleted ones, on the invoices it paid. What another payment paid there since goes back to credit. */
+    public function restore(CustomerPayment $payment): void
+    {
+        DB::transaction(function () use ($payment) {
+            $payment->restore();
+            $payment->allocations()->with('invoice')->get()->each(fn (CustomerPaymentAllocation $part) => $this->rematch($part->invoice));
+        });
+    }
+
     /** One of METHODS; one old page called a bank transfer "transfer". */
     public static function method(?string $saved): string
     {

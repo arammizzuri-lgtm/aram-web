@@ -2,8 +2,10 @@
 
 namespace App\Erp\PopUps;
 
+use App\Erp\Pages\FromExcel;
 use App\Erp\Pages\Goods as GoodsPage;
 use App\Models\Deal;
+use App\Models\PriceListImport;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\Unit;
@@ -122,6 +124,32 @@ trait Goods
                 Text::make(self::OLDER)->visible($shelf($arguments) === null),
                 TextInput::make('name')->label('Name')->required()->markAsRequired(false)->maxLength(255)->autocomplete(false)->visible($shelf($arguments) !== null),
             ]);
+    }
+
+    /** Whose Excel file it is; the rest is on a page of its own. */
+    protected function excelAction(): Action
+    {
+        return $this->popUp('excel', function (array $data): null {
+            $this->redirect(FromExcel::getUrl(['supplier' => Box::pickedSupplier($data['supplier'])->id], panel: 'new'), navigate: true);
+
+            return null;
+        })
+            ->modalHeading('Goods from Excel')->modalDescription('Whose price list is it?')->modalSubmitActionLabel('Next')
+            ->schema([Box::supplier()->required()->markAsRequired(false)]);
+    }
+
+    /** Everything a file brought goes again. {import} */
+    protected function takeBackAction(): Action
+    {
+        return $this->popUp('takeBack', function (array $data, ?Deal $deal, array $arguments): string {
+            PriceListWriter::takeBack(PriceListImport::query()->findOrFail($arguments['import']));
+
+            return 'Taken back';
+        })
+            ->modalHidden(fn (array $arguments) => $arguments['back'] ?? false)
+            ->modalHeading(fn (array $arguments) => 'Take back '.(PriceListImport::query()->find($arguments['import'])->original_filename ?? 'this file').'?')
+            ->modalDescription('Goods and sizes it brought go out of the list, and costs are as before. What you changed by hand since stays, except in goods that go.')
+            ->modalSubmitActionLabel('Take back');
     }
 
     /** The goods of another supplier, without what they cost there. {supplier} */

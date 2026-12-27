@@ -201,10 +201,29 @@ document.addEventListener('alpine:init', () => {
             let words = 'The photo could not be saved. Try once more.';
             try {
                 const answer = await ask({ base }, 'POST', `goods/${this.of}/photo`, formOf({ photo: await smaller(file) }));
-                words = answer.ok ? '' : { 401: 'You are signed out. Load the page again.', 413: 'This photo is too big.', 422: (await answer.json()).message }[answer.status] ?? words;
+                words = answer.ok ? '' : { 401: 'You are signed out. Load the page again.', 419: 'This page was open too long. Load it again.', 413: 'This photo is too big.', 422: (await answer.json()).message }[answer.status] ?? words;
             } catch (error) { if (error.refused) words = error.message; }
             this.busy = null;
             words ? notice(words) : this.$wire.$refresh();
+        },
+    }));
+
+    /** The Excel file of a supplier: sent as it is, then the page shows what is in it. */
+    Alpine.data('erpExcel', (base, supplier, limit) => ({
+        busy: false, over: false,
+        async send(file) {
+            if (! file || this.busy) return;
+            if (file.size > limit) return notice('This file is too big. Take out sheets or photos, or save it as .csv.');
+            this.busy = true;
+            let words = 'The file could not be read. Try once more.';
+            try {
+                const answer = await ask({ base }, 'POST', `price-lists/${supplier}/file`, formOf({ file }));
+                const said = [200, 422].includes(answer.status) ? await answer.json() : {};
+                words = answer.ok ? '' : { 401: 'You are signed out. Load the page again.', 419: 'This page was open too long. Load it again.', 413: 'This file is too big.', 422: said.message }[answer.status] ?? words;
+                if (answer.ok) await this.$wire.read(said.file);
+            } catch { /* no connection, or it took too long: the words above */ }
+            this.busy = false;
+            if (words) notice(words);
         },
     }));
 

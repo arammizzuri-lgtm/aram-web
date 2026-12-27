@@ -23,7 +23,6 @@ final class Statement
         $account = app(CustomerAccount::class);
         $word = fn (string $word) => PaperWords::get($word, $language);
         $money = fn (Money $money) => PaperWords::money(Pricing::cash($money), $language);
-        $company = Company::current();
 
         $lines = $account->movements($client);
         $owes = $account->owes($client);
@@ -38,7 +37,7 @@ final class Statement
             'date' => PaperWords::day(Kurdistan::today(), $language),
             'updated' => null,
             'stamp' => null,
-            'from' => ['name' => $company->name ?? config('app.name'), 'lines' => array_filter([$company?->address, $company?->phone])],
+            'from' => Company::sender(),
             'for' => ['name' => ($language === 'ckb' ? $client->name_ku : null) ?: $client->name, 'lines' => array_filter([$client->phone, $client->billing_address])],
             'order' => null,
             'parts' => $currencies->map(fn (string $currency) => [

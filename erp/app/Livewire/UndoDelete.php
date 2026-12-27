@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Erp\Quick;
 use App\Models\CollectionPoint;
 use App\Models\Consignment;
 use App\Models\Currency;
@@ -9,6 +10,7 @@ use App\Models\Customer;
 use App\Models\CustomerInvoice;
 use App\Models\CustomerPayment;
 use App\Models\Deal;
+use App\Models\DealAdjustment;
 use App\Models\DealLine;
 use App\Models\DealPurchase;
 use App\Models\ExchangeRate;
@@ -18,12 +20,20 @@ use App\Models\ProductCategory;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\User;
+use App\Services\Deals\InvoiceWriter;
 use App\Services\Deals\OrderWriter;
+use App\Services\Deals\PaymentWriter;
+use App\Services\Deals\ProblemWriter;
+use App\Services\Shipping\ConsignmentWriter;
+use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use RuntimeException;
 
 /**
  * The Undo button behind every delete notification.
@@ -106,6 +116,25 @@ class UndoDelete extends Component
     }
 
     /**
+     * Back as it was. For Undo, and for the page of the new ERP with all that was deleted.
+     *
+     * @throws InvalidArgumentException|RuntimeException in plain words, when something else has its place by now
+     */
+    public static function bringBack(Model $record): void
+    {
+        DB::transaction(fn () => match (true) {
+            // an item comes back together with its delivery and its supplier
+            $record instanceof DealLine => app(OrderWriter::class)->restore($record),
+            $record instanceof DealAdjustment => app(ProblemWriter::class)->restore($record),
+            $record instanceof Consignment => app(ConsignmentWriter::class)->restore($record),
+            $record instanceof CustomerInvoice => app(InvoiceWriter::class)->restore($record),
+            $record instanceof CustomerPayment => app(PaymentWriter::class)->restore($record),
+            $record instanceof Customer, $record instanceof Supplier => $record->comeBack(),
+            default => $record->restore(),
+        });
+    }
+
+    /**
      * Put it back, then reload.
      *
      * The row reappearing where it was is the confirmation — better than a
@@ -139,8 +168,14 @@ class UndoDelete extends Component
             return;
         }
 
-        // an item comes back together with its delivery and its supplier
-        $model instanceof DealLine ? app(OrderWriter::class)->restore($model) : $model->restore();
+        try {
+            self::bringBack($model);
+        } catch (InvalidArgumentException|RuntimeException $refused) {
+            Quick::isForTheOwner($refused) || throw $refused;
+            Notification::make()->danger()->title($refused->getMessage())->seconds(10)->send();
+
+            return;
+        }
 
         $this->js('window.location.reload()');
     }

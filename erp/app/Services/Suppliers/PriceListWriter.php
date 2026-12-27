@@ -6,9 +6,13 @@ use App\Models\CatalogueItem;
 use App\Models\CrystalPrice;
 use App\Models\CrystalProduct;
 use App\Models\CrystalSize;
+use App\Models\PriceListImport;
 use App\Models\Product;
 use App\Models\ProductSize;
 use App\Models\Supplier;
+use App\Models\Unit;
+use App\Services\Import\Workbook;
+use App\Support\ItemPhoto;
 use App\Support\Kurdistan;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -127,14 +131,28 @@ final class PriceListWriter
         return $goods === [] ? self::gone() : self::remove($supplier, $goods);
     }
 
-    /** @param  list<string>  $gone  as remove() gave it */
-    public static function back(int $supplier, array $gone): void
+    /**
+     * Each one back in its group. What was typed anew since stays the only one of its name.
+     *
+     * @param  list<string>  $gone  as remove() gave it
+     * @return list<string> those that came back
+     */
+    public static function back(int $supplier, array $gone): array
     {
-        self::alone($supplier, function () use ($supplier, $gone): void {
+        return self::alone($supplier, function () use ($supplier, $gone): array {
+            $there = self::names($supplier);
+            $back = [];
             foreach ($gone as $key) {
                 $good = self::good($supplier, $key, deleted: true)->first() ?? self::gone();
-                $good instanceof Product ? $good->restore() : $good->update(['is_active' => true]);
+                if ($good instanceof Product) {
+                    self::restore($good, $there);
+                } else {
+                    $good->update(['is_active' => true]);
+                }
+                $good->wasChanged() && $back[] = $key;
             }
+
+            return $back;
         });
     }
 
@@ -173,6 +191,128 @@ final class PriceListWriter
             }
 
             return $new;
+        });
+    }
+
+    // ------------------------------------------------------------------------------------------------ a file
+
+    /**
+     * The goods of a file. They are compared again here: the list may have changed since the page was opened.
+     * What is not clear stays out.
+     *
+     * @param  list<array<string, mixed>>  $goods  as SheetGoods::read() gives them, perhaps with "photo", its place in the file
+     * @param  array<string, mixed>  $about  the file: columns of price_list_imports
+     * @return ?PriceListImport null when there was nothing to bring in
+     */
+    public static function bring(int $supplier, array $goods, array $about): ?PriceListImport
+    {
+        return self::alone($supplier, function () use ($supplier, $goods, $about): ?PriceListImport {
+            $undo = ['stays' => (int) Product::withTrashed()->max('id'), 'goods' => [], 'costs' => [], 'sizes' => [], 'photos' => [], 'waiting' => []];
+            $units = Unit::query()->pluck('id', 'code');
+            $places = $many = $made = [];
+            foreach (SheetGoods::compare($supplier, $goods) as $good) {
+                $many[$good['state']] = ($many[$good['state']] ?? 0) + 1;
+                if ($good['state'] === 'look') {
+                    continue;
+                }
+                $of = null;
+                if ($good['state'] === 'new') {
+                    [$in, $section] = $places[self::place(null, implode('|', $good['path']))] ??= [$in = self::shelf($supplier, $good['path'], group: true), self::section($supplier, $in)];
+                    // two groups of the file can be one in the list
+                    if (isset($made[self::place($in, $good['name'])])) {
+                        continue;
+                    }
+                    $of = Product::create(['name' => $good['name'], 'supplier_id' => $supplier, 'parent_id' => $in, 'price_list_section_id' => $section, 'is_active' => true,
+                        'unit_id' => $units[$good['unit']] ?? null, 'name_ku' => $good['name_ku'] ?: null, 'name_zh' => $good['name_zh'] ?: null]);
+                    $undo['goods'][] = "good-{$of->id}";
+                    $made[self::place($in, $good['name'])] = true;
+                } elseif (str_starts_with($good['key'], 'good-')) {
+                    $of = Product::query()->findOrFail(Str::after($good['key'], 'good-'));
+                }
+
+                foreach (array_filter($good['sizes'], fn (array $size) => $size['changes']) as $size) {
+                    if ($size['key'] !== null) {
+                        $undo['costs'][] = [$size['key'], ...self::price($supplier, $size['key'], $size['cost'], $size['currency']), $size['cost'], $size['currency']];
+
+                        continue;
+                    }
+                    // the empty box of a good without sizes makes room for them
+                    $of->sizes()->where('label', '')->whereNull('cost_price')->delete();
+                    $row = $of->sizes()->create(['label' => $size['label'], 'cost_price' => $size['cost'], 'currency' => $size['currency'] ?? 'CNY', 'is_active' => true,
+                        'display_order' => 1 + ($of->sizes()->max('display_order') ?? -1), 'effective_date' => $size['cost'] === null ? null : Kurdistan::today()->toDateString()]);
+                    $undo['sizes'][] = [$row->id, $size['cost'], $size['currency']];
+                }
+                if (isset($good['photo']) && $of !== null && blank($of->photo_path)) {
+                    $undo['waiting'][] = [$of->id, $good['photo']];
+                }
+            }
+
+            return $undo['goods'] || $undo['costs'] || $undo['sizes'] || $undo['waiting'] ? PriceListImport::create($about + [
+                'supplier_id' => $supplier, 'status' => 'committed', 'committed_at' => now(), 'imported_by' => auth()->id(), 'effective_date' => Kurdistan::today()->toDateString(),
+                'rows_total' => count($goods), 'rows_new' => $many['new'] ?? 0, 'rows_updated' => $many['cost'] ?? 0, 'rows_unchanged' => $many['same'] ?? 0, 'rows_error' => $many['look'] ?? 0,
+                'undo' => $undo,
+            ]) : null;
+        });
+    }
+
+    /**
+     * The photos of a file come after its goods, a few seconds of work at a time.
+     *
+     * @return int how many are still to come
+     */
+    public static function photos(PriceListImport $import, Workbook $book, float $seconds = 5): int
+    {
+        $until = microtime(true) + $seconds;
+        $made = [];
+        $waiting = $import->status === 'committed' ? $import->undo['waiting'] : [];
+        while ($waiting !== [] && microtime(true) < $until) {
+            [$good, $part] = array_shift($waiting);
+            try {
+                $made[$good] = ItemPhoto::keep((string) $book->picture($part));
+            } catch (InvalidArgumentException) {
+                // a drawing of Office, or damaged: the good stays without
+            }
+        }
+
+        return self::alone($import->supplier_id, function () use ($import, $made, $waiting): int {
+            $import->refresh();
+            if ($import->status !== 'committed') {
+                return 0;
+            }
+            // one that was put there by hand meanwhile stays
+            $put = array_filter($made, fn (string $path, int $good) => Product::query()->whereKey($good)->whereNull('photo_path')->update(['photo_path' => $path]) === 1, ARRAY_FILTER_USE_BOTH);
+            $import->update(['undo' => ['photos' => $import->undo['photos'] + $put, 'waiting' => $waiting] + $import->undo]);
+
+            return count($waiting);
+        });
+    }
+
+    /** All that a file brought goes, and the costs are as before. What was changed by hand since stays as it is. */
+    public static function takeBack(PriceListImport $import): void
+    {
+        $supplier = $import->supplier_id;
+        self::alone($supplier, function () use ($import, $supplier): void {
+            $import->refresh();
+            $import->status === 'committed' && $import->undo !== null || throw new InvalidArgumentException('This was taken back already');
+            $same = fn (?string $cost, ?string $currency, ?string $then, ?string $in): bool => ($cost === null) === ($then === null) && (float) $cost === (float) $then && ($cost === null || $currency === $in);
+
+            foreach ($import->undo['costs'] as [$key, $was, $wasIn, $cost, $currency]) {
+                try {
+                    [$box, $costs] = self::box($supplier, $key);
+                } catch (InvalidArgumentException) {
+                    continue; // it is no longer in the list
+                }
+                $same($box->{$costs}, $box->currency, $cost, $currency) && self::price($supplier, $key, $was, $wasIn);
+            }
+            foreach ($import->undo['sizes'] as [$id, $cost, $currency]) {
+                $size = ProductSize::query()->find($id);
+                $size !== null && $same($size->cost_price, $size->currency, $cost, $currency) && $size->delete();
+            }
+            foreach ($import->undo['photos'] as $good => $path) {
+                Product::query()->whereKey($good)->where('photo_path', $path)->update(['photo_path' => null]);
+            }
+            self::remove($supplier, array_values(array_filter($import->undo['goods'], fn (string $key) => self::good($supplier, $key)->isNotEmpty())), $import->undo['stays']);
+            $import->update(['status' => 'reverted', 'reverted_at' => now()]);
         });
     }
 
@@ -234,18 +374,52 @@ final class PriceListWriter
     }
 
     /** The one with this name at this place, whatever the capitals. */
-    private static function at(int $supplier, ?int $in, string $name, ?Product $except = null): ?Product
+    private static function at(int $supplier, ?int $in, string $name, ?Product $except = null, bool $group = false): ?Product
     {
-        return Product::query()->where('supplier_id', $supplier)->where('parent_id', $in)->whereKeyNot($except?->id)->get()
+        return Product::query()->where('supplier_id', $supplier)->where('parent_id', $in)->whereKeyNot($except?->id)->when($group, fn ($goods) => $goods->has('children'))->get()
             ->first(fn (Product $good) => mb_strtolower($good->name) === mb_strtolower($name));
     }
 
-    /** @param  list<string>  $path  names from the top down; what is missing of them is made. The good that goes there is not the group, whatever its name */
-    private static function shelf(int $supplier, array $path, ?Product $good = null): ?int
+    /** @return array<string, int> all that is in the list, as "place|name" => id */
+    private static function names(int $supplier): array
+    {
+        return Product::query()->where('supplier_id', $supplier)->latest('id')->toBase()->get(['id', 'parent_id', 'name'])
+            ->mapWithKeys(fn (object $good) => [self::place($good->parent_id, $good->name) => $good->id])->all();
+    }
+
+    private static function place(?int $in, string $name): string
+    {
+        return "{$in}|".mb_strtolower($name);
+    }
+
+    /**
+     * With the group it was in, or in the new one of that name.
+     *
+     * @param  array<string, int>  $there
+     * @return int the one that is there now
+     */
+    private static function restore(Product $good, array &$there): int
+    {
+        if (! $good->trashed()) {
+            return $good->id;
+        }
+        $group = $good->parent_id === null ? null : Product::withTrashed()->find($good->parent_id);
+        $in = $group === null ? null : self::restore($group, $there);
+        if (($same = $there[self::place($in, $good->name)] ?? null) !== null) {
+            return $same;
+        }
+        $good->parent_id = $in;
+        $good->restore();
+
+        return $there[self::place($in, $good->name)] = $good->id;
+    }
+
+    /** @param  list<string>  $path  names from the top down; what is missing of them is made. The good that goes there is not the group, whatever its name; with "group" no good without a cost becomes one either: it would no longer stand in the list */
+    private static function shelf(int $supplier, array $path, ?Product $good = null, bool $group = false): ?int
     {
         $in = null;
         foreach ($path as $name) {
-            $in = (self::at($supplier, $in, $name, $good) ?? Product::create(['name' => $name, 'supplier_id' => $supplier, 'parent_id' => $in, 'price_list_section_id' => self::section($supplier, $in), 'is_active' => true]))->id;
+            $in = (self::at($supplier, $in, $name, $good, $group) ?? Product::create(['name' => $name, 'supplier_id' => $supplier, 'parent_id' => $in, 'price_list_section_id' => self::section($supplier, $in), 'is_active' => true]))->id;
         }
 
         return $in;

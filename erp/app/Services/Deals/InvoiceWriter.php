@@ -153,14 +153,33 @@ class InvoiceWriter
     public function putBack(CustomerInvoice $invoice): CustomerInvoice
     {
         return DB::transaction(function () use ($invoice) {
-            if (($other = $this->tookItsPlace($invoice)) !== null) {
-                throw new RuntimeException("Invoice {$other->number} has this now. Withdraw that one first");
-            }
+            $this->mayComeBack($invoice);
             $invoice->update(['status' => 'issued', 'cancelled_at' => null, 'cancellation_reason' => null]);
             $this->payments->applyCreditTo($invoice);
 
             return $invoice->refresh();
         });
+    }
+
+    /** One that was deleted in the old ERP. The money that was on it may have paid another one since. */
+    public function restore(CustomerInvoice $invoice): void
+    {
+        DB::transaction(function () use ($invoice) {
+            $invoice->status === 'cancelled' || $this->mayComeBack($invoice);
+            $invoice->restore();
+
+            if ($invoice->allocations()->with('payment.allocations')->get()->contains(fn ($part) => $part->payment->unallocatedBase()->isNegative())) {
+                $this->payments->freeAll($invoice);
+                $this->payments->applyCreditTo($invoice->fresh());
+            }
+        });
+    }
+
+    private function mayComeBack(CustomerInvoice $invoice): void
+    {
+        if (($other = $this->tookItsPlace($invoice)) !== null) {
+            throw new RuntimeException("Invoice {$other->number} has this now. Withdraw that one first");
+        }
     }
 
     /** Another invoice of the order that has the goods, or a delivery, of this withdrawn one by now. */

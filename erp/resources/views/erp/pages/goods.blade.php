@@ -56,7 +56,7 @@
             @elseif ($open)
                 <p>Everything has a price.</p>
             @else
-                <p>Nothing in this list yet. Press Add goods and type what they sell. Do they sell the same things as another supplier? Then press Copy from another supplier, and only type the costs.</p>
+                <p>Nothing in this list yet. Press Add goods and type what they sell, or From Excel if they sent you a file. Do they sell the same things as another supplier? Then press Copy from another supplier, and only type the costs.</p>
             @endif
         </div></section>
     @endforelse

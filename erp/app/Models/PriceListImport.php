@@ -13,6 +13,7 @@ class PriceListImport extends Model
         'status', 'sheet_name', 'header_row', 'column_map', 'currency', 'effective_date',
         'rows_total', 'rows_new', 'rows_updated', 'rows_unchanged', 'rows_error',
         'avg_change_percent', 'error_log', 'imported_by', 'committed_at', 'reverted_at',
+        'undo', // only those of the new ERP have it: PriceListWriter::bring()
     ];
 
     protected function casts(): array
@@ -20,6 +21,7 @@ class PriceListImport extends Model
         return [
             'column_map' => 'array',
             'error_log' => 'array',
+            'undo' => 'array',
             'effective_date' => 'date',
             'committed_at' => 'datetime',
             'reverted_at' => 'datetime',

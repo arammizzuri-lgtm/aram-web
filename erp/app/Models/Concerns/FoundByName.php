@@ -28,12 +28,24 @@ trait FoundByName
             return $found;
         }
 
+        return static::create(['code' => self::freeCode(), 'name' => $name])->fresh();
+    }
+
+    /** Back from the deleted ones. With another code when somebody new has theirs: nobody sees it in the new ERP. */
+    public function comeBack(): void
+    {
+        static::query()->where('code', $this->code)->exists() && $this->code = self::freeCode();
+        $this->restore();
+    }
+
+    private static function freeCode(): string
+    {
         $next = (int) static::withTrashed()->max('id');
 
         do {
             $code = static::CODE.str_pad((string) ++$next, 4, '0', STR_PAD_LEFT);
         } while (static::withTrashed()->where('code', $code)->exists());
 
-        return static::create(['code' => $code, 'name' => $name])->fresh();
+        return $code;
     }
 }

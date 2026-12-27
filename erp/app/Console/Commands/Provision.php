@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Deal;
+use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\CrystalCatalogueSeeder;
 use Database\Seeders\FoundationSeeder;
@@ -22,6 +23,9 @@ use Illuminate\Support\Facades\Schema;
  */
 class Provision extends Command
 {
+    /** What .env said about the administrator the last time, as a fingerprint. */
+    private const SAID = 'provisioned_admin';
+
     protected $signature = 'erp:provision';
 
     protected $description = 'Seed a new database and create the first administrator from the environment';
@@ -75,6 +79,21 @@ class Provision extends Command
             return self::SUCCESS;
         }
 
+        /*
+         * .env makes the first account, and is the way back in when the password
+         * is forgotten. The owner can change both in the settings, and this runs
+         * on every deploy: so .env counts only when it was written anew. Else it
+         * would bring the old password back, and with another e-mail address the
+         * whole old account.
+         */
+        $says = hash_hmac('sha256', "{$email}\n{$password}", (string) config('app.key'));
+
+        if (Setting::query()->where('key', self::SAID)->value('value') === $says) {
+            $this->components->info('ERP_ADMIN_EMAIL and ERP_ADMIN_PASSWORD are as before — leaving accounts alone.');
+
+            return self::SUCCESS;
+        }
+
         $user = User::query()->where('email', $email)->first();
 
         // An account with no password is an account anyone can walk into, so a
@@ -114,6 +133,8 @@ class Provision extends Command
         $user->save();
 
         $user->syncRoles('owner');
+
+        Setting::put(self::SAID, $says);
 
         $this->components->info("Owner account ready: {$email}");
 

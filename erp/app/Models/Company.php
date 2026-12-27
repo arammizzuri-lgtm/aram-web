@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Company extends Model
 {
@@ -46,6 +47,23 @@ class Company extends Model
     public static function current(): ?self
     {
         return static::$current ??= static::query()->first();
+    }
+
+    /**
+     * Who the papers and the clients' pages are from.
+     *
+     * @return array{name: string, lines: list<string>, phone: ?string}
+     */
+    public static function sender(): array
+    {
+        $company = self::current();
+        $phone = Str::squish((string) $company?->phone) ?: null;
+
+        return [
+            'name' => $company->name ?? config('app.name'),
+            'lines' => array_values(array_filter([...array_map(Str::squish(...), explode("\n", (string) $company?->address)), $phone])),
+            'phone' => $phone,
+        ];
     }
 
     /** Drop the memo — needed between requests in long-running workers and tests. */

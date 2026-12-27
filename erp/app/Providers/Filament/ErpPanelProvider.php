@@ -2,14 +2,15 @@
 
 namespace App\Providers\Filament;
 
+use App\Erp\Account;
 use App\Erp\Initials;
 use App\Erp\Menu;
 use App\Erp\Quick;
 use App\Erp\Search;
-use App\Filament\Pages\CompanyProfile;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaperController;
 use App\Http\Controllers\PhotoController;
+use App\Http\Controllers\PriceListFileController;
 use App\Support\ItemPhoto;
 use Filament\Actions\Action;
 use Filament\Enums\ThemeMode;
@@ -52,6 +53,7 @@ class ErpPanelProvider extends PanelProvider
             ->default((bool) config('erp.new'))
             ->path(config('erp.mount').(config('erp.new') ? '' : '/new'))
             ->login()
+            ->profile(Account::class, isSimple: false)
             ->brandName('Aram Mizuri Sourcing')
             ->brandLogo('/images/brand/lockup-en-ink.webp')
             ->darkModeBrandLogo('/images/brand/lockup-en-plaster.webp')
@@ -73,9 +75,7 @@ class ErpPanelProvider extends PanelProvider
             ->sidebarWidth('15rem')
             ->collapsedSidebarWidth('4.25rem')
             ->sidebarCollapsibleOnDesktop()
-            // pages change without a full reload; the old ERP has another look, so its pages need one
-            ->spa()
-            ->spaUrlExceptions(fn (): array => [Menu::url(CompanyProfile::class)])
+            ->spa() // pages change without a full reload
             ->navigation(fn (NavigationBuilder $builder) => $builder->groups(Menu::navigation()))
             ->globalSearch(Search::class)
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
@@ -85,6 +85,7 @@ class ErpPanelProvider extends PanelProvider
             ->authenticatedRoutes(fn () => Route::group([], function (): void {
                 Route::get('photos/{size}/{name}', PhotoController::class)->whereIn('size', array_keys(ItemPhoto::SIZES))->where('name', '[\w.-]+')->name('photo');
                 Route::post('goods/{product}/photo', [PhotoController::class, 'good']);
+                Route::post('price-lists/{supplier}/file', PriceListFileController::class);
                 Route::get('statements/{customer}', [PaperController::class, 'statement'])->whereNumber('customer')->name('statement');
                 Route::get('papers/{kind}/{paper}', [PaperController::class, 'paper'])->whereIn('kind', ['invoice', 'offer'])->whereNumber('paper')->name('paper');
                 // only GET and POST: some web hosts turn PATCH and DELETE away

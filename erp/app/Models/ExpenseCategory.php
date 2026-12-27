@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -36,6 +37,12 @@ class ExpenseCategory extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
+    }
+
+    /** Those the owner can name and take away. */
+    public function scopeOfTheBusiness(Builder $kinds): void
+    {
+        $kinds->whereNotIn('code', array_keys(self::AT_AN_ORDER));
     }
 
     public function called(): string

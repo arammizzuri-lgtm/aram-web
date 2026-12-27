@@ -160,12 +160,13 @@ class ConsignmentWriter
     {
         $toCount = $dealIds;
 
-        foreach (Consignment::query()->with('deals')->findMany($deliveryIds->filter()->unique()) as $delivery) {
+        // a deleted one too: what leaves it now must not count there again when it comes back
+        foreach (Consignment::query()->withTrashed()->with('deals')->findMany($deliveryIds->filter()->unique()) as $delivery) {
             $alone = $delivery->deals->count() === 1;
             $with = DealLine::query()->where('consignment_id', $delivery->id)->whereIn('deal_id', $dealIds)->distinct()->pluck('deal_id');
             $joined = $with->diff($delivery->deals->modelKeys());
             $empty = $delivery->deals->whereIn('id', $dealIds)->whereNotIn('id', $with)->filter(fn (Deal $deal) => ! $deal->pivot->share_is_manual
-                && DealCharge::query()->where(['deal_id' => $deal->id, 'consignment_id' => $delivery->id])->doesntExist());
+                && DealCharge::query()->withoutGlobalScope('deliveryStillThere')->where(['deal_id' => $deal->id, 'consignment_id' => $delivery->id])->doesntExist());
 
             $delivery->deals()->attach($joined);
             $delivery->deals()->detach($empty);
@@ -183,6 +184,13 @@ class ConsignmentWriter
         }
 
         Deal::query()->findMany($toCount->unique())->each(fn (Deal $deal) => $this->deals->sync($deal));
+    }
+
+    public function restore(Consignment $delivery): void
+    {
+        // refuses when another one has the number by now
+        filled($delivery->tracking_number) && $this->number($delivery->tracking_number, $delivery);
+        $delivery->restore();
     }
 
     /** An order was deleted: one that is alone on a delivery now has the whole bill. */

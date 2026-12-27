@@ -76,7 +76,7 @@ class Expenses extends Page
     }
 
     /** @return array<string, mixed> */
-    private static function row(Expense $cost): array
+    public static function row(Expense $cost): array
     {
         $kind = $cost->category?->called();
 
