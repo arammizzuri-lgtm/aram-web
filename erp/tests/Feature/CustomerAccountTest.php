@@ -47,6 +47,9 @@ class CustomerAccountTest extends TestCase
     {
         parent::setUp();
 
+        // Noon, when it is the same day here and in Kurdistan: invoices go by theirs.
+        $this->travelTo(now()->setTime(12, 0));
+
         $this->seed([FoundationSeeder::class, ReferenceDataSeeder::class, RolePermissionSeeder::class]);
 
         $this->owner = User::create([

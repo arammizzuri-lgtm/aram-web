@@ -5,7 +5,10 @@ namespace App\Services\Customers;
 use App\Models\Customer;
 use App\Models\CustomerInvoice;
 use App\Models\CustomerPayment;
+use App\Models\Deal;
+use App\Support\Kurdistan;
 use App\Support\Money;
+use App\Support\Pricing;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -26,8 +29,8 @@ use Illuminate\Support\Collection;
  *                   above zero: you are holding their money
  *
  * The two views are the same fact and must never disagree, so the balance here
- * is derived from `Customer::outstandingBalance()` rather than added up again
- * — one arithmetic, negated, instead of two that can drift apart.
+ * is what `inDollars()` says they owe, negated, and `Customer::outstandingBalance()`
+ * reads the same — one arithmetic instead of two that can drift apart.
  *
  * Matching a payment to an invoice moves nothing on this page, and that is
  * worth knowing: the balance is what came in against what went out, whether or
@@ -37,16 +40,191 @@ use Illuminate\Support\Collection;
  */
 class CustomerAccount
 {
+    /**
+     * What is left to pay, by currency. Below zero is their credit.
+     *
+     * Counted in the currency of each invoice. Dollars and dinars are not added
+     * up, because no rate makes that sum true for longer than a day.
+     *
+     * @return array<string, Money>
+     */
+    public function owes(Customer $customer): array
+    {
+        return $this->count($customer->load(['invoices.allocations', 'payments.allocations']));
+    }
+
+    /** @return Collection<int, array{customer: Customer, owes: array<string, Money>, dollars: Money, days: ?int}> the biggest debt first, credit last */
+    public function everyone(): Collection
+    {
+        return Customer::query()->with(['invoices.allocations', 'payments.allocations'])->get()
+            ->map(fn (Customer $customer) => [
+                'customer' => $customer,
+                'owes' => $owes = $this->count($customer),
+                'dollars' => $dollars = $this->sumInDollars($customer),
+                'days' => $dollars->isPositive() ? $this->oldestDays($customer) : null,
+            ])
+            ->reject(fn (array $row) => $row['owes'] === [])
+            ->sortByDesc(fn (array $row) => $row['dollars']->toFloat())
+            ->values();
+    }
+
+    /** The same as one number, each amount at its own rate. For sorting and for a look, never for a bill. */
+    public function inDollars(Customer $customer): Money
+    {
+        return $this->sumInDollars($customer->load(['invoices.allocations', 'payments.allocations']));
+    }
+
+    private function sumInDollars(Customer $customer): Money
+    {
+        ['free' => $free, 'back' => $back] = self::lessGivenBack($customer->payments);
+
+        $sum = Money::sum(
+            Money::of($customer->opening_balance ?? 0, 'USD'),
+            ...$customer->invoices->map(fn (CustomerInvoice $invoice) => $invoice->outstandingBase()),
+            ...$free->map(fn (array $row) => self::worth($row)->negated()),
+            ...$back->map(self::worth(...)),
+        );
+
+        return Pricing::isCrumb($sum) ? Money::zero('USD') : $sum;
+    }
+
+    /** @param array{payment: CustomerPayment, left: Money} $row */
+    private static function worth(array $row): Money
+    {
+        return $row['left']->through('USD', [$row['left']->currency => (float) $row['payment']->exchange_rate ?: 1]);
+    }
+
+    /** How long the oldest open invoice waits. */
+    private function oldestDays(Customer $customer): ?int
+    {
+        $oldest = $customer->invoices->filter(fn (CustomerInvoice $invoice) => $invoice->left()->isPositive())->min('invoice_date');
+
+        return $oldest === null ? null : (int) $oldest->diffInDays(Kurdistan::today());
+    }
+
+    /** @return array<string, Money> */
+    private function count(Customer $customer): array
+    {
+        ['free' => $free, 'back' => $back] = self::lessGivenBack($customer->payments);
+
+        return Pricing::byCurrency([
+            Money::of($customer->opening_balance ?? 0, 'USD'),
+            ...$customer->invoices->map(fn (CustomerInvoice $invoice) => $invoice->left()),
+            ...$free->map(fn (array $row) => $row['left']->negated()),
+            ...$back->pluck('left'),
+        ]);
+    }
+
+    /**
+     * Their money that pays for nothing yet, payment by payment, oldest first.
+     *
+     * @return Collection<int, array{payment: CustomerPayment, left: Money}>
+     */
+    public function free(Customer $customer): Collection
+    {
+        return self::lessGivenBack($customer->payments()->with('allocations')->get())['free'];
+    }
+
+    /**
+     * "Karwan owes you $300", "Karwan has $100 credit".
+     *
+     * @param  array<string, Money>  $owes
+     */
+    public static function sentence(string $name, array $owes): string
+    {
+        $words = self::words($owes);
+
+        return array_any($owes, fn (Money $money) => $money->isPositive()) || $owes === []
+            ? "{$name} owes you ".str_replace(', ', ' and has ', lcfirst($words))
+            : "{$name} has {$words}";
+    }
+
+    /** What is free of one payment, which may not be saved yet. */
+    public function freeOf(CustomerPayment $payment): Money
+    {
+        $payments = CustomerPayment::query()->where('customer_id', $payment->customer_id)->with('allocations')->get();
+
+        return self::lessGivenBack($payment->exists ? $payments : $payments->push($payment))['free']
+            ->get((int) $payment->id)['left'] ?? Money::zero($payment->currency);
+    }
+
+    /**
+     * Money given back is no credit any more, so it comes off: first from a
+     * payment for the same order, then from one in the same currency. What was
+     * given back without any credit to take it from is owed by them.
+     *
+     * @param  Collection<int, CustomerPayment>  $payments
+     * @return array{free: Collection<int, array{payment: CustomerPayment, left: Money}>, back: Collection<int, array{payment: CustomerPayment, left: Money}>}
+     */
+    private static function lessGivenBack(Collection $payments): array
+    {
+        [$refunds, $in] = $payments->sortBy([['paid_at', 'asc'], ['id', 'asc']])->partition(fn (CustomerPayment $payment) => $payment->isRefund());
+        $free = $in->mapWithKeys(fn (CustomerPayment $payment) => [(int) $payment->id => ['payment' => $payment, 'left' => $payment->left()]])
+            ->filter(fn (array $row) => $row['left']->isPositive());
+        $back = collect();
+
+        foreach ($refunds as $refund) {
+            $owed = Money::of($refund->amount, $refund->currency)->negated();
+            $first = $free->sortBy(fn (array $row) => ($row['payment']->deal_id === $refund->deal_id ? 0 : 2) + ($row['payment']->currency === $refund->currency ? 0 : 1));
+
+            foreach ($first as $id => ['payment' => $payment, 'left' => $left]) {
+                $rates = [$refund->currency => (float) $refund->exchange_rate ?: 1, $payment->currency => (float) $payment->exchange_rate ?: 1];
+                $has = $left->through($refund->currency, $rates);
+                $taken = $has->isGreaterThan($owed) ? $owed : $has;
+                $rest = $left->minus($taken->through($payment->currency, $rates));
+
+                $owed = $owed->minus($taken);
+                $free[$id] = ['payment' => $payment, 'left' => Pricing::isCrumb($rest) ? Money::zero($left->currency) : $rest];
+            }
+
+            $back->push(['payment' => $refund, 'left' => $owed]);
+        }
+
+        return ['free' => $free->filter(fn (array $row) => $row['left']->isPositive()), 'back' => $back];
+    }
+
+    /**
+     * What a client paid for one order, and still has to pay for it. Money that came in for
+     * the order and is on no invoice yet counts; what was given back doesn't.
+     *
+     * @return array{paid: array<string, Money>, left: array<string, Money>}
+     */
+    public static function ofOrder(Deal $deal): array
+    {
+        $live = $deal->invoices->where('status', '!=', 'cancelled');
+        $free = $deal->payments->map(fn (CustomerPayment $payment) => $payment->isRefund() ? Money::of($payment->amount, $payment->currency) : $payment->left());
+
+        return [
+            'paid' => Pricing::byCurrency([...$live->map(fn (CustomerInvoice $invoice) => Money::of($invoice->allocations->sum('amount'), $invoice->currency)), ...$free]),
+            'left' => Pricing::byCurrency([...$live->map->left(), ...$free->map->negated()]),
+        ];
+    }
+
+    /**
+     * "$380 + 120,000 IQD", "$200 credit", or "Nothing".
+     *
+     * @param  array<string, Money>  $owes
+     */
+    public static function words(array $owes): string
+    {
+        [$debts, $credits] = collect($owes)->partition(fn (Money $money) => $money->isPositive());
+
+        return collect([
+            $debts->map(fn (Money $money) => Pricing::cash($money)->short())->implode(' + '),
+            $credits->map(fn (Money $money) => Pricing::cash($money->absolute())->short())->implode(' + ').($credits->isEmpty() ? '' : ' credit'),
+        ])->filter()->implode(', ') ?: 'Nothing';
+    }
+
     /** Below zero, they owe you. Above it, you are holding their money. */
     public function balance(Customer $customer): Money
     {
-        return Money::of(-$customer->outstandingBalance(), 'USD');
+        return $this->inDollars($customer)->negated();
     }
 
     /** Money received that has not been pointed at an invoice yet. */
     public function credit(Customer $customer): Money
     {
-        return Money::of(max(0, $customer->unallocatedCredit()), 'USD');
+        return $this->free($customer)->reduce(fn (Money $sum, array $row) => $sum->plus(self::worth($row)), Money::zero('USD'));
     }
 
     /** What they owe on invoices, ignoring any credit held against it. */
@@ -118,11 +296,24 @@ class CustomerAccount
             ]);
         }
 
+        $movements = $movements->sortBy([['date', 'asc'], ['sort', 'asc']])->values();
+        $difference = $this->balance($customer)->minus(Money::sum(Money::zero('USD'), ...$movements->pluck('change')));
+
+        // A dinar invoice paid in dinars is paid, whatever the dollar was that day.
+        if (! Pricing::isCrumb($difference)) {
+            $movements->push([
+                'date' => $movements->last()['date'] ?? now(),
+                'kind' => 'rate',
+                'title' => 'Rate difference',
+                'detail' => 'Dinars were worth more or less on the day they came in',
+                'change' => $difference,
+                'record' => null,
+            ]);
+        }
+
         $running = 0.0;
 
         return $movements
-            ->sortBy([['date', 'asc'], ['sort', 'asc']])
-            ->values()
             ->map(function (array $movement) use (&$running): array {
                 $running += $movement['change']->toFloat();
 

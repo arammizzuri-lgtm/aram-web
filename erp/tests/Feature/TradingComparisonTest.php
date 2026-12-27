@@ -78,6 +78,7 @@ class TradingComparisonTest extends TestCase
         ]);
 
         DealLine::create([
+            'bought_at' => today(), // only what is bought counts
             'deal_id' => $deal->id,
             'supplier_id' => $supplier->id,
             'description' => 'Crystal P07',
@@ -214,17 +215,19 @@ class TradingComparisonTest extends TestCase
     #[Test]
     public function shipping_is_costed_per_kilo_and_per_cubic_metre(): void
     {
+        $deal = $this->deal('D-2026-0001', $this->supplier('SUP-A', 'Yiwu'), 100, 400);
+
         Consignment::create([
             'tracking_number' => '16940', 'mode' => 'sea', 'status' => 'arrived',
             'gross_weight_kg' => 200, 'cbm' => 2, 'shipped_at' => today(),
-            'freight_amount' => 400, 'freight_currency' => 'USD', 'freight_base' => 400,
-        ]);
+            'freight_amount' => 400, 'freight_currency' => 'USD',
+        ])->deals()->attach($deal, ['freight_share' => 400, 'freight_share_base' => 400]);
 
         Consignment::create([
             'tracking_number' => '16941', 'mode' => 'air_no_battery', 'status' => 'arrived',
             'gross_weight_kg' => 50, 'cbm' => 0.5, 'shipped_at' => today(),
-            'freight_amount' => 500, 'freight_currency' => 'USD', 'freight_base' => 500,
-        ]);
+            'freight_amount' => 500, 'freight_currency' => 'USD',
+        ])->deals()->attach($deal, ['freight_share' => 500, 'freight_share_base' => 500]);
 
         [$from, $to] = $this->window();
         $modes = app(BusinessMetrics::class)->shippingEconomics($from, $to)->keyBy('mode');

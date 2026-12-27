@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersValues;
 use App\Services\Deals\DealWriter;
+use App\Services\Deals\ItemSteps;
 use App\Support\Money;
+use App\Support\Pricing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 /**
  * One supplier's side of one deal — the internal purchase invoice.
@@ -22,7 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class DealPurchase extends Model
 {
-    use SoftDeletes;
+    use RemembersValues, SoftDeletes;
 
     /**
      * A purchase counts only while the deal it was bought for does.
@@ -65,6 +69,9 @@ class DealPurchase extends Model
             }
         });
     }
+
+    /** What owed() reads. */
+    public const OWED_WITH = ['deal', 'lines.consignment', 'costs', 'payments', 'adjustments'];
 
     public const STATUSES = [
         'draft' => 'Draft',
@@ -117,18 +124,96 @@ class DealPurchase extends Model
         return $this->hasMany(SupplierPayment::class);
     }
 
+    public function adjustments(): HasMany
+    {
+        return $this->hasMany(DealAdjustment::class);
+    }
+
     // ---------------------------------------------------------------- money
 
     /** The goods, in the supplier's own currency. */
     public function goodsTotal(): Money
     {
-        $total = Money::zero($this->currency);
+        return $this->goodsOf($this->lines);
+    }
 
-        foreach ($this->lines as $line) {
-            $total = $total->plus(Money::of($line->unit_cost, $this->currency)->times($line->quantity));
+    /** @param Collection<int, DealLine> $lines */
+    private function goodsOf(Collection $lines): Money
+    {
+        return $lines->reduce(
+            fn (Money $sum, DealLine $line) => $sum->plus($this->inOwnCurrency($line->costTotal())),
+            Money::zero($this->currency),
+        );
+    }
+
+    private function inOwnCurrency(Money $amount): Money
+    {
+        if ($amount->currency === $this->currency) {
+            return $amount;
         }
 
-        return $total;
+        $this->loadMissing('deal');
+
+        return Money::of($this->deal->toBase($amount)->times($this->deal->rateFor($this->currency))->amount, $this->currency);
+    }
+
+    /**
+     * What this supplier still gets, in their own currency. Below zero: they owe you.
+     *
+     * Only what is bought. Counted in their currency and not in dollars, because
+     * a rate that is corrected later must not turn a paid order into a debt.
+     * Load OWED_WITH first when there are many.
+     */
+    public function owed(): Money
+    {
+        $this->loadMissing(self::OWED_WITH);
+
+        return $this->unpaid($this->lines->filter(fn (DealLine $line) => ItemSteps::of($line) !== 'to_buy'));
+    }
+
+    public function owedBase(): Money
+    {
+        return $this->loadMissing('deal')->deal->toBase($this->owed());
+    }
+
+    /** What it takes to pay for all of it, also what is not bought yet. */
+    public function leftToPay(): Money
+    {
+        $this->loadMissing(self::OWED_WITH);
+
+        return $this->unpaid($this->lines);
+    }
+
+    /** Where it stands with paying them: "¥705 left", "paid", "not bought yet". */
+    public function stateWords(): string
+    {
+        $left = $this->leftToPay();
+        $cash = Pricing::cash($left->absolute())->short();
+
+        return match (true) {
+            $left->isNegative() => "{$cash} too much",
+            $left->isZero() => 'paid',
+            $this->payments->isEmpty() && $this->lines->every(fn (DealLine $line) => ItemSteps::of($line) === 'to_buy') => 'not bought yet',
+            default => "{$cash} left",
+        };
+    }
+
+    /** @param Collection<int, DealLine> $lines */
+    private function unpaid(Collection $lines): Money
+    {
+        $goods = $this->goodsOf($lines);
+        $sum = fn (iterable $rows) => collect($rows)->reduce(
+            fn (Money $sum, $row) => $sum->plus($this->inOwnCurrency(Money::of($row->amount, $row->currency))),
+            Money::zero($this->currency),
+        );
+
+        $owed = $goods
+            ->minus($goods->isPositive() ? $this->discountOn($goods) : Money::zero($this->currency))
+            ->plus($sum($this->costs))
+            ->minus($sum($this->adjustments))
+            ->minus($sum($this->payments));
+
+        return Pricing::isCrumb($owed) ? Money::zero($this->currency) : $owed;
     }
 
     public function goodsTotalBase(): Money
@@ -152,8 +237,11 @@ class DealPurchase extends Model
      */
     public function discountTotal(): Money
     {
-        $goods = $this->goodsTotal();
+        return $this->discountOn($this->goodsTotal());
+    }
 
+    private function discountOn(Money $goods): Money
+    {
         $percentage = ((float) $this->discount_percent) > 0
             ? $goods->times((float) $this->discount_percent / 100, Money::CALC_SCALE)
             : Money::zero($this->currency);
@@ -217,7 +305,7 @@ class DealPurchase extends Model
 
     public function outstandingBase(): Money
     {
-        return $this->totalBase()->minus($this->paidBase());
+        return $this->loadMissing('deal')->deal->toBase($this->leftToPay());
     }
 
     /**
@@ -240,7 +328,7 @@ class DealPurchase extends Model
 
     public function isFullyPaid(): bool
     {
-        return ! $this->outstandingBase()->isPositive();
+        return ! $this->leftToPay()->isPositive();
     }
 
     /**

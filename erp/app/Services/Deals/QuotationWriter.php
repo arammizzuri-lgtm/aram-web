@@ -3,11 +3,11 @@
 namespace App\Services\Deals;
 
 use App\Models\Deal;
-use App\Models\DealLine;
 use App\Models\Quotation;
-use App\Models\QuotationLine;
 use App\Services\Documents\DocumentNumberGenerator;
+use App\Support\Kurdistan;
 use App\Support\Money;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -32,15 +32,16 @@ class QuotationWriter
      * that is what leaves a visible trail of what changed and when. An approved
      * one is superseded too, but the approval record on it survives untouched.
      */
-    public function build(Deal $deal): Quotation
+    /** @param  list<int>  $chargeIds  the deliveries and fees that go on it too */
+    public function build(Deal $deal, array $chargeIds = []): Quotation
     {
-        $deal->loadMissing('lines', 'customer');
+        $deal->loadMissing('lines', 'customer', 'charges.consignment.lines', 'adjustments');
 
         if ($deal->lines->isEmpty()) {
             throw new RuntimeException('Add at least one item before quoting.');
         }
 
-        return DB::transaction(function () use ($deal) {
+        return DB::transaction(function () use ($deal, $chargeIds) {
             $version = (int) $deal->quotations()->max('version') + 1;
 
             $deal->quotations()
@@ -54,13 +55,13 @@ class QuotationWriter
                 'status' => 'draft',
                 'currency' => $deal->sell_currency,
                 'exchange_rate' => $deal->rateFor($deal->sell_currency),
-                'quotation_date' => today(),
-                'valid_until' => today()->addDays(14),
+                'quotation_date' => Kurdistan::today(),
+                'valid_until' => Kurdistan::today()->addDays(14),
                 // Taken from the customer, so printing never asks a question.
                 'language' => $deal->customer?->document_language ?? 'en',
             ]);
 
-            $this->copyLines($deal, $quotation);
+            $this->copyLines($deal, $quotation, $deal->charges->whereIn('id', $chargeIds));
 
             return $quotation->refresh();
         });
@@ -74,31 +75,11 @@ class QuotationWriter
      * copied — a quotation must not carry purchase prices even in the row that
      * backs it.
      */
-    private function copyLines(Deal $deal, Quotation $quotation): void
+    private function copyLines(Deal $deal, Quotation $quotation, Collection $charges): void
     {
-        $total = Money::zero($quotation->currency);
-
-        foreach ($deal->lines as $index => $line) {
-            /** @var DealLine $line */
-            $lineTotal = Money::of($line->unit_price, $quotation->currency)
-                ->times($line->quantity);
-
-            QuotationLine::create([
-                'quotation_id' => $quotation->id,
-                'deal_line_id' => $line->id,
-                'description' => $line->description,
-                'description_ku' => $line->description_ku,
-                'specification' => $line->specification,
-                'quantity' => $line->quantity,
-                'unit' => $line->unit,
-                'unit_price' => $line->unit_price,
-                'line_total' => $lineTotal->amount,
-                'photo_path' => $line->photo_path,
-                'display_order' => $line->display_order ?: $index,
-            ]);
-
-            $total = $total->plus($lineTotal);
-        }
+        $rows = PaperLines::rows($deal, true, $charges);
+        $quotation->lines()->createMany(array_map(fn (array $row, int $i) => $row + ['display_order' => $i], $rows, array_keys($rows)));
+        $total = Money::sum(Money::zero($quotation->currency), ...array_map(fn (array $row) => Money::of($row['line_total'], $quotation->currency), $rows));
 
         /*
          * Subtotal, discount, total — three rows rather than one.
@@ -126,9 +107,20 @@ class QuotationWriter
     public function markSent(Quotation $quotation): Quotation
     {
         $quotation->update(['status' => 'sent', 'sent_at' => now()]);
-        $quotation->deal->update(['status' => 'quoted']);
+        app(DealProgress::class)->advanceTo($quotation->deal, 'quoted');
 
         return $quotation->refresh();
+    }
+
+    /** The client has it now: shared, printed or saved. An answer that came before stays the answer. */
+    public function sent(Quotation $quotation): Quotation
+    {
+        if ($quotation->status === 'draft') {
+            return $this->markSent($quotation);
+        }
+        $quotation->sent_at ?? $quotation->update(['sent_at' => now()]);
+
+        return $quotation;
     }
 
     /**
@@ -230,6 +222,20 @@ class QuotationWriter
             app(DealProgress::class)->advanceTo($deal, 'approved');
 
             return $deal->fresh();
+        });
+    }
+
+    /** "They said yes" was pressed by mistake. */
+    public function takeBack(Quotation $quotation): Quotation
+    {
+        return DB::transaction(function () use ($quotation) {
+            $quotation->update([
+                'status' => $quotation->sent_at === null ? 'draft' : 'sent',
+                'approved_at' => null, 'approved_by_name' => null, 'approval_channel' => null, 'approval_note' => null, 'recorded_by' => null,
+            ]);
+            $quotation->deal->update(['approved_at' => null] + ($quotation->deal->status === 'approved' ? ['status' => 'quoted'] : []));
+
+            return $quotation;
         });
     }
 

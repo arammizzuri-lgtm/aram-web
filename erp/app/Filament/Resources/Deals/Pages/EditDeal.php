@@ -15,11 +15,25 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Schema;
 use Throwable;
 
 class EditDeal extends EditRecord
 {
     protected static string $resource = DealResource::class;
+
+    /** With the new ERP in use, an old order opens here only to look at it (AdminPanelProvider::lookOnly). */
+    public function defaultForm(Schema $schema): Schema
+    {
+        return parent::defaultForm($schema)->disabled((bool) config('erp.new'));
+    }
+
+    public function save(bool $shouldRedirect = true, bool $shouldSendSavedNotification = true): void
+    {
+        abort_if((bool) config('erp.new'), 403);
+
+        parent::save($shouldRedirect, $shouldSendSavedNotification);
+    }
 
     protected function getHeaderActions(): array
     {

@@ -69,6 +69,7 @@ class SupplierPaymentTest extends TestCase
 
         // ¥12.50 x 500 = ¥6,250, which is $868.06 at 7.2 to the dollar.
         DealLine::create([
+            'bought_at' => today(), // only what is bought counts
             'deal_id' => $this->deal->id,
             'supplier_id' => $supplier->id,
             'description' => 'Crystal P07 20mm',

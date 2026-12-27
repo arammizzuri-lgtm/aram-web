@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersValues;
 use App\Services\Deals\DealDiscounts;
+use App\Services\Deals\PaperLines;
+use App\Services\Deals\Profit;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -23,7 +26,7 @@ use Illuminate\Support\Collection;
  */
 class Deal extends Model
 {
-    use SoftDeletes;
+    use RemembersValues, SoftDeletes;
 
     public const STATUSES = [
         'draft' => 'Draft',
@@ -45,6 +48,7 @@ class Deal extends Model
         'pass_supplier_discount_on', 'profit_discount_percent', 'profit_discount_amount',
         'supplier_discount_base', 'customer_discount', 'customer_discount_base',
         'customer_notes', 'internal_notes', 'created_by', 'approved_at', 'closed_at',
+        'commission_percent', 'commission_hidden', 'client_discount_percent',
     ];
 
     protected function casts(): array
@@ -65,7 +69,37 @@ class Deal extends Model
             'customer_discount_base' => 'decimal:4',
             'approved_at' => 'datetime',
             'closed_at' => 'datetime',
+            'commission_percent' => 'decimal:4',
+            'commission_hidden' => 'boolean',
+            'client_discount_percent' => 'decimal:4',
         ];
+    }
+
+    /**
+     * The order as it is this moment, to be changed.
+     *
+     * Call it first in a transaction: writing before reading makes a second
+     * press, or the other device, wait until the first one is done.
+     *
+     * @param  list<string>  $with
+     */
+    public static function locked(int $id, array $with = []): self
+    {
+        static::query()->whereKey($id)->update(['updated_at' => now()]);
+
+        return static::query()->with($with)->findOrFail($id);
+    }
+
+    /** Every word that was typed is in the client's name, a number or an item. */
+    public function scopeFoundBy(Builder $query, string $typed): void
+    {
+        foreach (preg_split('/\s+/u', trim($typed), flags: PREG_SPLIT_NO_EMPTY) as $word) {
+            $query->where(fn (Builder $deal) => $deal
+                ->where('number', 'like', "%{$word}%")
+                ->orWhereHas('customer', fn ($client) => $client->where('name', 'like', "%{$word}%"))
+                ->orWhereHas('invoices', fn ($invoice) => $invoice->where('number', 'like', "%{$word}%"))
+                ->orWhereHas('lines', fn ($line) => $line->whereAny(['description', 'description_ku'], 'like', "%{$word}%")));
+        }
     }
 
     // ------------------------------------------------------------ relations
@@ -77,7 +111,7 @@ class Deal extends Model
 
     public function lines(): HasMany
     {
-        return $this->hasMany(DealLine::class)->orderBy('display_order');
+        return $this->hasMany(DealLine::class)->orderBy('display_order')->orderBy('id');
     }
 
     public function purchases(): HasMany
@@ -106,6 +140,30 @@ class Deal extends Model
             ->using(ConsignmentDeal::class)
             ->withPivot(['freight_share', 'freight_share_base', 'share_is_manual'])
             ->withTimestamps();
+    }
+
+    /** @return Collection<int, Consignment> the deliveries nobody said an item of */
+    public function emptyDeliveries(): Collection
+    {
+        return $this->consignments->whereNotIn('id', $this->lines->pluck('consignment_id'));
+    }
+
+    /** What the client pays beside the items: deliveries, handling, other. */
+    public function charges(): HasMany
+    {
+        return $this->hasMany(DealCharge::class)->orderBy('id');
+    }
+
+    /** Money given back, by the owner or by a supplier, because something was wrong. */
+    public function adjustments(): HasMany
+    {
+        return $this->hasMany(DealAdjustment::class)->orderBy('id');
+    }
+
+    /** Client's payments made for this order. Money on account belongs to none. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(CustomerPayment::class);
     }
 
     public function creator(): BelongsTo
@@ -190,30 +248,13 @@ class Deal extends Model
     /** What the customer is charged for goods, before the deal commission. */
     public function goodsRevenueBase(): Money
     {
-        return self::totalBase(
-            $this->lines->map(fn (DealLine $line) => $line->sellTotalBase())
-        );
+        return $this->toBase($this->goodsRevenue());
     }
 
-    /**
-     * The same figure in the currency the customer is actually billed in.
-     *
-     * Priced from this deal's own currency rather than through
-     * `DealLine::sellTotal()`, which reaches back up for the deal it belongs to.
-     * That round trip is a lazy load, and lazy loading is off — so a discount
-     * saved from the purchase screen, where the lines were never eager-loaded
-     * with their deal, threw rather than saving.
-     */
+    /** The same figure in the currency the customer is actually billed in. */
     public function goodsRevenue(): Money
     {
-        $currency = $this->sell_currency ?: 'USD';
-        $total = Money::zero($currency);
-
-        foreach ($this->lines as $line) {
-            $total = $total->plus(Money::of($line->unit_price, $currency)->times($line->quantity));
-        }
-
-        return $total;
+        return PaperLines::items($this);
     }
 
     /** What the items cost you before any supplier knocked anything off. */
@@ -226,14 +267,7 @@ class Deal extends Model
 
     public function commissionBase(): Money
     {
-        if ((float) $this->deal_commission <= 0) {
-            return Money::zero('USD');
-        }
-
-        return $this->toBase(Money::of(
-            $this->deal_commission,
-            $this->deal_commission_currency ?: $this->sell_currency,
-        ));
+        return $this->toBase(PaperLines::commission($this));
     }
 
     /**
@@ -269,11 +303,12 @@ class Deal extends Model
     /**
      * Rework the discounts from the deal as it stands now.
      *
-     * The live answer, as against the frozen one above. DealWriter calls this
-     * on save and stamps the result; nothing else should, because everything
-     * else wants the figure as it was agreed rather than as it would be today.
+     * The live answer, as against the frozen one above: Profit counts with it,
+     * and DealWriter stamps it on save.
+     *
+     * @param  ?Money  $items  what the items come to, when that is known already
      */
-    public function computeDiscounts(): DealDiscounts
+    public function computeDiscounts(?Money $items = null): DealDiscounts
     {
         $perSupplier = Money::zero('USD');
 
@@ -284,66 +319,31 @@ class Deal extends Model
         return DealDiscounts::of(
             $this,
             $this->grossGoodsCostBase(),
-            $this->goodsRevenue(),
+            $items ?? $this->goodsRevenue(),
             $perSupplier,
         );
     }
 
-    /**
-     * What the customer owes, after anything you took off.
-     *
-     * The discount is subtracted here rather than written back into the line
-     * prices, so the items go on saying what they were quoted at and the
-     * concession stays a visible row on the invoice — which is most of the
-     * value of giving one.
-     */
+    // What the order earns is worked out in one place, Profit. These only read it.
+
     public function revenueBase(): Money
     {
-        return $this->goodsRevenueBase()
-            ->plus($this->commissionBase())
-            ->minus($this->customerDiscountBase());
+        return Profit::of($this)->income;
     }
 
-    /**
-     * Everything the deal cost you, in USD.
-     *
-     * Four parts, and leaving any of them out overstates what you earned:
-     * the goods themselves, extra costs on each purchase, your share of the
-     * freight, and any expense charged to this deal.
-     */
     public function costBase(): Money
     {
-        // Net of every supplier concession: the point of one is that you send
-        // them less, and a cost that ignored it would report profit you never
-        // actually made back.
-        $goods = $this->grossGoodsCostBase()->minus($this->supplierDiscountBase());
-
-        $extras = self::totalBase(
-            $this->purchases->map(fn (DealPurchase $p) => $p->extraCostsBase())
-        );
-
-        $freight = Money::of(
-            $this->consignments->sum(fn ($c) => (float) $c->pivot->freight_share_base),
-            'USD',
-        );
-
-        $expenses = Money::of($this->expenses->sum('base_amount'), 'USD');
-
-        return $goods->plus($extras)->plus($freight)->plus($expenses);
+        return Profit::of($this)->cost;
     }
 
     public function profitBase(): Money
     {
-        return $this->revenueBase()->minus($this->costBase());
+        return Profit::of($this)->profit;
     }
 
     public function marginPercent(): float
     {
-        $revenue = $this->revenueBase()->toFloat();
-
-        return $revenue > 0
-            ? round($this->profitBase()->toFloat() / $revenue * 100, 2)
-            : 0.0;
+        return Profit::of($this)->percent ?? 0.0;
     }
 
     /**

@@ -52,7 +52,8 @@ class User extends Authenticatable implements FilamentUser
     /** Deactivating a user must lock them out immediately, not at next password change. */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->is_active;
+        // the new ERP shows costs and profit on every page
+        return $this->is_active && ($panel->getId() !== 'new' || $this->can('view_cost'));
     }
 
     public function isOwner(): bool

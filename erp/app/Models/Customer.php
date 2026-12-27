@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FoundByName;
+use App\Services\Customers\CustomerAccount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +12,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Customer extends Model
 {
-    use SoftDeletes;
+    use FoundByName, SoftDeletes;
+
+    private const CODE = 'C-';
+
+    private const NAMES = ['name', 'name_ku'];
 
     protected $fillable = [
         'code', 'name', 'name_ar', 'name_ku', 'contact_person', 'email', 'phone',
@@ -67,23 +73,10 @@ class Customer extends Model
         return $this->hasMany(CustomerPayment::class);
     }
 
-    /**
-     * What this customer owes, in USD.
-     *
-     * Everything invoiced less everything received — not less what has been
-     * *matched* to invoices. An advance paid before the deal existed is real
-     * money in your hand and must reduce what they owe, even though there was
-     * nothing to match it against at the time.
-     */
+    /** What this customer owes, in USD. An advance reduces it, matched to an invoice or not. */
     public function outstandingBalance(): float
     {
-        $invoiced = (float) $this->invoices()
-            ->whereNot('status', 'cancelled')
-            ->sum('total_base');
-
-        $received = (float) $this->payments()->sum('base_amount');
-
-        return round((float) $this->opening_balance + $invoiced - $received, 2);
+        return round(app(CustomerAccount::class)->inDollars($this)->toFloat(), 2);
     }
 
     /**
@@ -94,13 +87,7 @@ class Customer extends Model
      */
     public function unallocatedCredit(): float
     {
-        $received = (float) $this->payments()->sum('base_amount');
-
-        $matched = (float) CustomerPaymentAllocation::query()
-            ->whereIn('customer_payment_id', $this->payments()->select('id'))
-            ->sum('base_amount');
-
-        return round($received - $matched, 2);
+        return round(app(CustomerAccount::class)->credit($this)->toFloat(), 2);
     }
 
     /** How much more this customer may owe before hitting their credit limit. */

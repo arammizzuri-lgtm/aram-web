@@ -150,7 +150,7 @@ class RecordDeletion
      * the id, and UndoDelete — mounted on every page of the panel — puts the
      * record back.
      */
-    private static function undo(Model $record): Action
+    public static function undo(Model $record): Action
     {
         return Action::make('undo')
             ->label('Undo')

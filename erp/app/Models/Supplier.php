@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FoundByName;
+use App\Services\Suppliers\SupplierAccount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,7 +11,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Supplier extends Model
 {
-    use SoftDeletes;
+    use FoundByName, SoftDeletes;
+
+    private const CODE = 'S-';
+
+    private const NAMES = ['name', 'name_zh', 'wechat_id'];
 
     protected $fillable = [
         'code', 'name', 'name_zh', 'contact_person', 'email', 'phone', 'whatsapp',
@@ -77,35 +83,10 @@ class Supplier extends Model
         return $this->hasMany(SupplierPayment::class);
     }
 
-    /**
-     * What you still owe this supplier, in USD.
-     *
-     * Uses base_amount rather than actual_cost_base on the paid side: what you
-     * owe is settled by what the supplier received, not by what the transfer
-     * cost you. The exchange house's cut is your expense, not their credit.
-     */
+    /** What you still owe this supplier for what is bought, in USD. */
     public function outstandingBalance(): float
     {
-        $live = $this->purchases()->whereNot('status', 'cancelled');
-
-        // cost_total_base is already the line total, so no multiplication here.
-        $ordered = (float) DealLine::query()
-            ->whereIn('deal_purchase_id', (clone $live)->select('id'))
-            ->sum('cost_total_base');
-
-        /*
-         * What they knocked off never became a debt.
-         *
-         * Left out, a supplier who gives 5% would show that 5% as permanently
-         * owing however faithfully you paid their invoice — the balance could
-         * not reach zero, and the one screen that answers "are we square?"
-         * would answer no forever.
-         */
-        $discounts = (float) (clone $live)->sum('discount_base');
-
-        $paid = (float) $this->payments()->sum('base_amount');
-
-        return round((float) $this->opening_balance + $ordered - $discounts - $paid, 2);
+        return round(app(SupplierAccount::class)->inDollars($this)->toFloat(), 2);
     }
 
     public function scopeActive(Builder $query): Builder

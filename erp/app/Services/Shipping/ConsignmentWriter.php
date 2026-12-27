@@ -4,9 +4,18 @@ namespace App\Services\Shipping;
 
 use App\Models\Consignment;
 use App\Models\Deal;
+use App\Models\DealCharge;
+use App\Models\DealLine;
 use App\Services\Deals\DealProgress;
+use App\Services\Deals\DealWriter;
+use App\Services\Documents\DocumentNumberGenerator;
+use App\Support\Kurdistan;
 use App\Support\Money;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * Attaching deals to a tracking number, and dividing the freight bill.
@@ -19,7 +28,292 @@ use Illuminate\Support\Facades\DB;
  */
 class ConsignmentWriter
 {
-    public function __construct(private readonly DealProgress $progress) {}
+    public function __construct(
+        private readonly DealProgress $progress,
+        private readonly DocumentNumberGenerator $numbers,
+        private readonly DealWriter $deals,
+    ) {}
+
+    // ------------------------------------------------- a delivery, item by item
+
+    /** @param array{mode?: string, arranged_by?: string, cargo_name?: ?string, tracking_number?: ?string, expected_days?: ?int} $data */
+    public function open(array $data = []): Consignment
+    {
+        $mode = $data['mode'] ?? 'sea';
+        $mine = ($data['arranged_by'] ?? 'me') === 'me';
+        $delivery = new Consignment([
+            'mode' => $mode,
+            'status' => 'awaiting',
+            'arranged_by' => $mine ? 'me' : 'client',
+            'cargo_name' => trim((string) ($data['cargo_name'] ?? '')) ?: null,
+            'freight_currency' => 'USD',
+            'expected_days' => array_key_exists('expected_days', $data) ? $data['expected_days'] : ($mine ? self::suggestedDays($mode) : null),
+        ]);
+        $delivery->fill(['tracking_number' => $this->number((string) ($data['tracking_number'] ?? ''), $delivery)])->save();
+
+        return $delivery->fresh();
+    }
+
+    /**
+     * Corrects the facts of a delivery; what is not named stays.
+     *
+     * @param  array{mode?: string, tracking_number?: ?string, expected_days?: ?int, shipped_at?: ?string, arrived_at?: ?string, cargo_name?: ?string, notes?: ?string}  $facts
+     */
+    public function save(Consignment $delivery, array $facts): Consignment
+    {
+        $delivery->fill(Arr::except($facts, 'tracking_number'));
+        if (array_key_exists('tracking_number', $facts)) {
+            $delivery->tracking_number = $this->number((string) $facts['tracking_number'], $delivery);
+        }
+        [$left, $arrived] = [$delivery->shipped_at, $delivery->arrived_at];
+        if ($left !== null && $arrived?->lessThan($left)) {
+            throw new InvalidArgumentException("It can't arrive before it leaves");
+        }
+        if (($arrived ?? $left)?->greaterThan(Kurdistan::today())) {
+            throw new InvalidArgumentException('That day is still to come');
+        }
+        $delivery->save();
+
+        return $delivery;
+    }
+
+    /** What was typed, when no other delivery has it; else its own name, or the next free one of its kind. */
+    private function number(string $typed, Consignment $for): string
+    {
+        $number = trim($typed);
+        $taken = fn (string $number): bool => Consignment::query()->when($for->exists, fn ($query) => $query->whereKeyNot($for->id))->where('tracking_number', $number)->exists();
+        if ($number !== '' && $taken($number)) {
+            throw new InvalidArgumentException('There is a delivery with this number already');
+        }
+
+        $kind = match (true) {
+            $for->arranged_by === 'client' => 'Cargo',
+            $for->isAir() => 'Air',
+            default => 'Sea',
+        };
+        if ($number === '' && $for->typedNumber() === null && stripos((string) $for->tracking_number, "{$kind}-") === 0) {
+            return $for->tracking_number;
+        }
+        while ($number === '' || $taken($number)) {
+            $number = $this->numbers->next('delivery_'.strtolower($kind), prefix: $kind);
+        }
+
+        return $number;
+    }
+
+    /** As long as the last one of this way took. */
+    public static function suggestedDays(string $mode): ?int
+    {
+        $last = Consignment::query()
+            ->where('arranged_by', 'me')
+            ->where('mode', 'like', $mode === 'sea' ? 'sea' : 'air%')
+            ->whereColumn('arrived_at', '>', 'shipped_at')
+            ->orderByDesc('arrived_at')
+            ->first();
+
+        return $last === null ? null : (int) $last->shipped_at->diffInDays($last->arrived_at);
+    }
+
+    /**
+     * Put items on a delivery. One that already left takes them along.
+     *
+     * @param  Collection<int, DealLine>  $lines
+     */
+    public function put(Consignment $delivery, Collection $lines, bool $inChina = false, ?CarbonInterface $on = null): Consignment
+    {
+        $on ??= Kurdistan::today();
+
+        return DB::transaction(function () use ($delivery, $lines, $inChina, $on) {
+            $lines = DealLine::query()->findMany($lines->pluck('id'));
+            $before = $lines->where('consignment_id', '!=', $delivery->id);
+
+            foreach ($lines as $line) {
+                $line->update(['consignment_id' => $delivery->id] + ($inChina || $delivery->status !== 'awaiting' ? [
+                    'bought_at' => $line->bought_at ?? $on,
+                    'in_china_at' => $line->in_china_at ?? $on,
+                ] : []));
+            }
+
+            $this->settleOrders($before->map->getPrevious()->pluck('consignment_id')->push($delivery->id), $lines->pluck('deal_id'));
+
+            return $delivery->refresh();
+        });
+    }
+
+    /** @param Collection<int, DealLine> $lines */
+    public function takeOff(Collection $lines): void
+    {
+        DB::transaction(function () use ($lines) {
+            $lines = DealLine::query()->findMany($lines->pluck('id'))->whereNotNull('consignment_id');
+            DealLine::query()->whereKey($lines->modelKeys())->update(['consignment_id' => null]);
+            $this->settleOrders($lines->pluck('consignment_id'), $lines->pluck('deal_id'));
+        });
+    }
+
+    /**
+     * An order is on a delivery while one of its items is, or money was typed for it.
+     *
+     * @param  Collection<int, ?int>  $deliveryIds
+     * @param  Collection<int, int>  $dealIds
+     */
+    public function settleOrders(Collection $deliveryIds, Collection $dealIds): void
+    {
+        foreach (Consignment::query()->with('deals')->findMany($deliveryIds->filter()->unique()) as $delivery) {
+            $alone = $delivery->deals->count() === 1;
+            $with = DealLine::query()->where('consignment_id', $delivery->id)->whereIn('deal_id', $dealIds)->distinct()->pluck('deal_id');
+            $joined = $with->diff($delivery->deals->modelKeys());
+            $empty = $delivery->deals->whereIn('id', $dealIds)->whereNotIn('id', $with)->filter(fn (Deal $deal) => ! $deal->pivot->share_is_manual
+                && DealCharge::query()->where(['deal_id' => $deal->id, 'consignment_id' => $delivery->id])->doesntExist());
+
+            $delivery->deals()->attach($joined);
+            $delivery->deals()->detach($empty);
+
+            if ($alone && $joined->isNotEmpty()) {
+                // the whole bill was one order's, now somebody has to divide it
+                $delivery->deals()->wherePivot('share_is_manual', false)->each(
+                    fn (Deal $deal) => $delivery->deals()->updateExistingPivot($deal->id, ['freight_share' => 0, 'freight_share_base' => 0]),
+                );
+            }
+
+            $this->applyWholeBillToSoleDeal($delivery->refresh());
+        }
+
+        Deal::query()->findMany($dealIds->unique())->each(fn (Deal $deal) => $this->deals->sync($deal));
+    }
+
+    /** What the cargo company asks for all of it. Empty means not known yet. */
+    public function bill(Consignment $delivery, ?string $amount, string $currency = 'USD', bool $real = false): Consignment
+    {
+        $amount = $amount === '' ? null : $amount;
+
+        return DB::transaction(function () use ($delivery, $amount, $currency, $real) {
+            $was = $delivery->freight_currency;
+            $delivery->update(['freight_amount' => $amount, 'freight_currency' => $currency, 'is_real_cost' => $real && $amount !== null]);
+            $delivery->load('deals');
+
+            if ($delivery->deals->count() === 1) {
+                // a bill of 0 is a typed cost too, unlike an empty one
+                $this->applySplit($delivery, [$delivery->deals->first()->id => $amount ?? 0], manual: $amount !== null && (float) $amount === 0.0);
+            } elseif ($was !== $currency) {
+                // the parts are in the currency of the bill, so their worth changes with it
+                $delivery->deals->each(fn (Deal $deal) => $this->applySplit($delivery, [$deal->id => $deal->pivot->freight_share], (bool) $deal->pivot->share_is_manual));
+            }
+
+            $delivery->deals->each(fn (Deal $deal) => $this->deals->sync($deal));
+
+            return $delivery->refresh();
+        });
+    }
+
+    /** One order's part of the bill. For an order alone on a delivery that is the bill, until others join. */
+    public function part(Consignment $delivery, Deal $deal, ?string $amount): void
+    {
+        DB::transaction(function () use ($delivery, $deal, $amount) {
+            $typed = $amount !== null && $amount !== '';
+
+            if ($delivery->deals()->count() === 1) {
+                $this->bill($delivery, $amount, $delivery->freight_currency ?: 'USD', (bool) $delivery->is_real_cost);
+            }
+
+            $this->applySplit($delivery, [$deal->id => $typed ? $amount : 0], $typed);
+
+            // a guess of the whole bill is never less than its parts
+            if (! $delivery->is_real_cost && $delivery->freight_amount !== null && $this->leftToDivide($delivery)->isNegative()) {
+                $delivery->update(['freight_amount' => (string) $delivery->deals()->sum('consignment_deal.freight_share')]);
+            }
+
+            $this->deals->sync($deal);
+        });
+    }
+
+    public function leftToDivide(Consignment $delivery): Money
+    {
+        $currency = $delivery->freight_currency ?: 'USD';
+
+        return $delivery->freight_amount === null
+            ? Money::zero($currency)
+            : Money::of($delivery->freight_amount, $currency)->minus(Money::of($delivery->deals()->sum('consignment_deal.freight_share'), $currency));
+    }
+
+    /**
+     * What the client pays for a delivery, for handling or for something else.
+     *
+     * One price of a kind for each delivery: typing again changes it, emptying
+     * it takes it away.
+     */
+    public function charge(Deal $deal, ?Consignment $delivery, string $kind, string $method, ?string $value = null, ?string $quantity = null, ?string $label = null): ?DealCharge
+    {
+        return DB::transaction(function () use ($deal, $delivery, $kind, $method, $value, $quantity, $label) {
+            $charge = $delivery === null ? null : DealCharge::query()
+                ->where(['deal_id' => $deal->id, 'consignment_id' => $delivery->id, 'kind' => $kind])
+                ->first();
+
+            if ($method !== 'exact' && ($value === null || $value === '')) {
+                $charge?->delete();
+                $this->deals->sync($deal);
+
+                return null;
+            }
+
+            $charge ??= new DealCharge(['deal_id' => $deal->id, 'consignment_id' => $delivery?->id, 'kind' => $kind]);
+            $charge->fill([
+                'method' => $method,
+                'method_value' => $method === 'typed' ? null : $value,
+                'method_quantity' => $quantity ?: null,
+                'amount' => $method === 'typed' ? $value : 0,
+            ] + ($label === null ? [] : ['label' => $label ?: null]))->save();
+            $this->deals->sync($deal);
+
+            return $charge->fresh();
+        });
+    }
+
+    /** On the way, arrived, handed over, or back. All its items go with it. */
+    public function move(Consignment $delivery, string $status, ?CarbonInterface $on = null): Consignment
+    {
+        $on ??= Kurdistan::today();
+        $steps = array_flip(array_keys(Consignment::STATUSES));
+        [$from, $to] = [$steps[$delivery->status], $steps[$status]];
+
+        return DB::transaction(function () use ($delivery, $status, $on, $from, $to) {
+            $delivery->update([
+                'status' => $status,
+                'shipped_at' => $to >= 1 ? $delivery->shipped_at ?? $on : null,
+                'arrived_at' => $to >= 2 ? $delivery->arrived_at ?? $on : null,
+                'delivered_at' => $to >= 3 ? $delivery->delivered_at ?? $on : null,
+            ]);
+
+            foreach ($delivery->lines()->get() as $line) {
+                $line->update([
+                    'bought_at' => $line->bought_at ?? ($to >= 1 ? $on : null),
+                    'in_china_at' => $line->in_china_at ?? ($to >= 1 ? $on : null),
+                    'handed_over_at' => match (true) {
+                        $to === 3 => $line->handed_over_at ?? $on,
+                        $to < $from => null,
+                        default => $line->handed_over_at,
+                    },
+                ]);
+            }
+
+            $this->syncDealStatuses($delivery->refresh());
+
+            return $delivery;
+        });
+    }
+
+    /** Clients collect on different days: the delivery is done when the last item is handed over. */
+    public function settleHandedOver(Consignment $delivery, ?CarbonInterface $on = null): void
+    {
+        $waiting = $delivery->lines()->whereNull('handed_over_at')->exists();
+
+        if (! $waiting && $delivery->status !== 'delivered') {
+            $this->move($delivery, 'delivered', $on);
+        } elseif ($waiting && $delivery->status === 'delivered') {
+            $delivery->update(['delivered_at' => null, 'status' => $delivery->arranged_by === 'client' ? 'awaiting' : 'arrived']);
+        }
+    }
+
+    // --------------------------------------------------- a delivery, order by order
 
     /**
      * Carry the consignment's own status through to the deals riding on it.
@@ -110,13 +404,16 @@ class ConsignmentWriter
     {
         $consignment->loadMissing('deals');
 
-        if ($consignment->deals->count() !== 1 || $consignment->freight_amount === null) {
+        $sole = $consignment->deals->count() === 1 ? $consignment->deals->first() : null;
+
+        // a part that is the bill already stays marked as typed
+        if ($sole === null || $consignment->freight_amount === null || (float) $sole->pivot->freight_share === (float) $consignment->freight_amount) {
             return $consignment;
         }
 
         return $this->applySplit(
             $consignment,
-            [$consignment->deals->first()->id => $consignment->freight_amount],
+            [$sole->id => $consignment->freight_amount],
             manual: false,
         );
     }
@@ -152,10 +449,11 @@ class ConsignmentWriter
         $consignment->loadMissing('deals.lines');
 
         $warnings = [];
+        $onIt = fn (Deal $deal) => $deal->lines->where('consignment_id', $consignment->id)->whenEmpty(fn () => $deal->lines);
 
         if ($consignment->mode === 'air_no_battery') {
             $withBatteries = $consignment->deals
-                ->filter(fn (Deal $deal) => $deal->hasBatteryGoods())
+                ->filter(fn (Deal $deal) => $onIt($deal)->contains('contains_battery', true))
                 ->map(fn (Deal $deal) => $deal->number)
                 ->values();
 

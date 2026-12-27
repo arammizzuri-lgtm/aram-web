@@ -214,6 +214,7 @@ class DeletedRecordsStopCountingTest extends TestCase
 
         // Something still owed, so the figure is not trivially zero.
         DealLine::create([
+            'bought_at' => today(), // only what is bought counts
             'deal_id' => $this->deal->id,
             'supplier_id' => $this->supplier->id,
             'description' => 'Second lot',

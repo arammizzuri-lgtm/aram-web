@@ -115,6 +115,21 @@ final readonly class Money implements JsonSerializable, Stringable
         return new self(self::round($converted, self::SCALE), self::currency($currency));
     }
 
+    /**
+     * Into another currency through the dollar, the way rates are quoted here.
+     *
+     * @param  array<string, string|int|float>  $perDollar  units for one dollar, by currency
+     */
+    public function through(string $currency, array $perDollar): self
+    {
+        $perDollar['USD'] = 1;
+
+        return $this->currency === $currency ? $this : self::of(
+            $this->dividedBy($perDollar[$this->currency], self::CALC_SCALE)->times($perDollar[$currency], self::CALC_SCALE)->amount,
+            $currency,
+        );
+    }
+
     // ----------------------------------------------------------- allocation
 
     /**
@@ -245,6 +260,19 @@ final readonly class Money implements JsonSerializable, Stringable
             'CNY' => $this->format(2, '¥'),
             'IQD' => $this->format(0, 'IQD', 'after'),
             default => $this->format(2, $this->currency, 'after'),
+        };
+    }
+
+    /** $1,300 or $8.50: no decimals that say nothing. */
+    public function short(): string
+    {
+        $decimals = strlen(rtrim(substr((string) strrchr($this->amount, '.'), 1), '0'));
+        $decimals = $decimals === 1 ? 2 : $decimals;
+
+        return match ($this->currency) {
+            'USD' => $this->format($decimals, '$'),
+            'CNY' => $this->format($decimals, '¥'),
+            default => $this->format($decimals, $this->currency, 'after'),
         };
     }
 

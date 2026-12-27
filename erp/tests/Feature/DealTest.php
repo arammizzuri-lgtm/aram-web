@@ -158,22 +158,25 @@ class DealTest extends TestCase
     }
 
     /**
-     * Editing a rate must not move profit that has already been reported.
+     * A rate belongs to its deal: another deal's never moves this one's profit.
      *
-     * This is the whole reason base amounts are stamped on save rather than
-     * converted on read.
+     * Correcting its own rate does, at once. It used to wait for the next save
+     * of the deal, so two pages could show two profits until then.
      */
     #[Test]
-    public function changing_a_rate_later_does_not_rewrite_settled_profit(): void
+    public function only_the_deals_own_rate_moves_its_profit(): void
     {
-        $deal = $this->workedDeal()->load('lines', 'purchases.costs', 'expenses', 'consignments');
-        $before = round($deal->profitBase()->toFloat(), 2);
+        $deal = $this->workedDeal();
 
+        Deal::create([
+            'number' => 'D-9001', 'customer_id' => $deal->customer_id, 'deal_date' => '2026-09-02',
+            'sell_currency' => 'IQD', 'iqd_usd_rate' => 1600, 'rmb_usd_rate' => 8.0,
+        ]);
+        $this->assertSame(14562.78, round($deal->fresh()->profitBase()->toFloat(), 2));
+
+        // 23,500,000 / 1600 = 14,687.50 ; 10,250 / 8 = 1,281.25
         $deal->update(['iqd_usd_rate' => 1600, 'rmb_usd_rate' => 8.0]);
-
-        $reloaded = $deal->fresh()->load('lines', 'purchases.costs', 'expenses', 'consignments');
-
-        $this->assertSame($before, round($reloaded->profitBase()->toFloat(), 2));
+        $this->assertSame(13406.25, round($deal->fresh()->profitBase()->toFloat(), 2));
     }
 
     // ------------------------------------------------------------ purchases

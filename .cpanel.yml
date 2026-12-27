@@ -63,7 +63,11 @@ deployment:
     # editing erp/.env on the server and redeploying appeared to do nothing at
     # all, and erp:provision reported no admin credentials while looking straight
     # past the ones that had just been entered.
-    - cd $DEPLOYPATH/erp && php artisan config:clear
+    #
+    # The cached addresses go with it. Should migrate fail, the deploy stops
+    # there, and new code that looks for its pages in the last deploy's list
+    # answers every page of the ERP with an error.
+    - cd $DEPLOYPATH/erp && php artisan config:clear && php artisan route:clear
     - test -f $DEPLOYPATH/erp/database/database.sqlite || /bin/touch $DEPLOYPATH/erp/database/database.sqlite
     # The template leaves a comment after APP_KEY=, so the pattern has to
     # allow for one; matching only '^APP_KEY=$' would silently skip this

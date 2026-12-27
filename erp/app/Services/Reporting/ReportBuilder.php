@@ -163,18 +163,18 @@ class ReportBuilder
     private function payables(): Collection
     {
         return DealPurchase::query()
-            ->whereNot('status', 'cancelled')
-            ->with(['supplier', 'deal', 'lines', 'costs', 'payments'])
+            ->whereRelation('deal', 'status', '!=', 'cancelled')
+            ->with(['supplier', ...DealPurchase::OWED_WITH])
             ->get()
-            ->filter(fn (DealPurchase $p) => $p->outstandingBase()->isPositive())
-            ->sortByDesc(fn (DealPurchase $p) => $p->outstandingBase()->toFloat())
+            ->filter(fn (DealPurchase $p) => $p->owedBase()->isPositive())
+            ->sortByDesc(fn (DealPurchase $p) => $p->owedBase()->toFloat())
             ->map(fn (DealPurchase $p) => [
                 $p->number,
                 $p->supplier?->name ?? '—',
                 $p->deal?->number ?? '—',
                 $p->totalBase()->toFloat(),
                 $p->paidBase()->toFloat(),
-                $p->outstandingBase()->toFloat(),
+                $p->owedBase()->toFloat(),
             ])
             ->values();
     }
@@ -211,7 +211,7 @@ class ReportBuilder
                 $c->shipped_at?->toDateString(),
                 $c->gross_weight_kg ? round((float) $c->gross_weight_kg, 2) : 0,
                 $c->cbm ? round((float) $c->cbm, 3) : 0,
-                round((float) ($c->freight_base ?? 0), 2),
+                round($c->costBase()->toFloat(), 2),
                 $c->deals->pluck('number')->implode(', ') ?: '—',
             ]);
     }

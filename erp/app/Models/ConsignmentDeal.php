@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersValues;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  */
 class ConsignmentDeal extends Pivot
 {
+    use RemembersValues;
+
     protected $table = 'consignment_deal';
 
     public $incrementing = true;

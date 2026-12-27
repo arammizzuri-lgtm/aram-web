@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersValues;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -27,7 +28,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class SupplierPayment extends Model
 {
-    use SoftDeletes;
+    use RemembersValues, SoftDeletes;
 
     /**
      * A payment counts only while the purchase it paid for does.

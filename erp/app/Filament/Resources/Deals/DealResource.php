@@ -18,6 +18,7 @@ use App\Models\Product;
 use App\Models\Supplier;
 use App\Services\Deals\CatalogueLookup;
 use App\Services\Deals\DealDiscounts;
+use App\Services\Deals\Profit;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -697,7 +698,7 @@ class DealResource extends Resource
     private static function totalsSection(): Section
     {
         return Section::make('Totals')
-            ->description('Worked out from the rows above as you type. Nothing here is entered by hand.')
+            ->description('Worked out from the rows above as you type. This is the old way of counting: the list of deals and the reports also know deliveries, payments and expenses.')
             ->columns(3)
             ->schema([
                 Placeholder::make('cost_summary')
@@ -1346,7 +1347,7 @@ class DealResource extends Resource
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with([
-                'customer', 'lines', 'purchases.costs', 'expenses', 'consignments',
+                'customer', ...Profit::WITH,
                 // For the permanent-delete guard, which otherwise asks the
                 // database once per row whether that deal has been billed.
                 'invoices',
@@ -1475,6 +1476,11 @@ class DealResource extends Resource
             ConsignmentsRelationManager::class,
             InvoicesRelationManager::class,
         ];
+    }
+
+    public static function canCreate(): bool
+    {
+        return ! config('erp.new') && parent::canCreate();
     }
 
     public static function getPages(): array

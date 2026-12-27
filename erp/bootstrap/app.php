@@ -18,7 +18,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*'),
+            // the order page asks for JSON and must hear 401, not be sent to a sign-in page
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
     })->create();
 

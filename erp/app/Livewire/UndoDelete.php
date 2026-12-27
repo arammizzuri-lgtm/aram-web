@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\CustomerInvoice;
 use App\Models\CustomerPayment;
 use App\Models\Deal;
+use App\Models\DealLine;
 use App\Models\DealPurchase;
 use App\Models\ExchangeRate;
 use App\Models\Expense;
@@ -17,6 +18,7 @@ use App\Models\ProductCategory;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\User;
+use App\Services\Deals\OrderWriter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -49,6 +51,7 @@ class UndoDelete extends Component
      */
     public const RESTORABLE = [
         Deal::class,
+        DealLine::class,
         Customer::class,
         Supplier::class,
         Product::class,
@@ -136,7 +139,8 @@ class UndoDelete extends Component
             return;
         }
 
-        $model->restore();
+        // an item comes back together with its delivery and its supplier
+        $model instanceof DealLine ? app(OrderWriter::class)->restore($model) : $model->restore();
 
         $this->js('window.location.reload()');
     }

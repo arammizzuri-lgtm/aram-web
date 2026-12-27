@@ -7,14 +7,16 @@ use App\Filament\Resources\Deals\DealResource;
 use App\Models\Consignment;
 use App\Models\CustomerInvoice;
 use App\Models\CustomerPayment;
-use App\Models\CustomerPaymentAllocation;
 use App\Models\Deal;
 use App\Models\DealLine;
 use App\Models\DealPurchase;
 use App\Models\Expense;
 use App\Models\PriceListSection;
 use App\Models\SupplierPayment;
+use App\Services\Customers\CustomerAccount;
 use App\Services\Deals\DealProgress;
+use App\Services\Deals\Profit;
+use App\Services\Suppliers\SupplierAccount;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -43,39 +45,34 @@ class BusinessMetrics
 
     // ------------------------------------------------------------- headlines
 
-    /** What customers were billed in the window, cancelled invoices excluded. */
-    public function revenue(Carbon $from, Carbon $to): Money
+    /**
+     * The orders of a window, by the day of the order, with what each one earns.
+     *
+     * Everything about profit starts here, so an order counts in the same month
+     * and with the same figure on every page. Offers nobody answered are left
+     * out. A cancelled order stays when money was lost on it.
+     *
+     * @return Collection<int, Profit> by deal id
+     */
+    public function orders(Carbon $from, Carbon $to): Collection
     {
-        return Money::of(
-            CustomerInvoice::query()
-                ->whereNot('status', 'cancelled')
-                ->whereBetween('invoice_date', [$from, $to])
-                ->sum('total_base'),
-            'USD',
-        );
+        return Deal::query()
+            ->whereBetween('deal_date', [$from, $to])
+            ->with(['customer', ...Profit::WITH])
+            ->get()
+            ->mapWithKeys(fn (Deal $deal) => [$deal->id => Profit::of($deal)])
+            ->filter(fn (Profit $profit) => $profit->counts);
     }
 
-    /**
-     * What those deals cost, over the same window.
-     *
-     * Counted on the deals that were invoiced rather than on purchases made in
-     * the window: a deal bought in March and sold in April belongs to April, or
-     * the two halves never meet and the margin is nonsense.
-     */
+    /** What the clients of these orders pay. */
+    public function revenue(Carbon $from, Carbon $to): Money
+    {
+        return $this->sum($this->orders($from, $to)->map(fn (Profit $order) => $order->income));
+    }
+
     public function cost(Carbon $from, Carbon $to): Money
     {
-        $dealIds = CustomerInvoice::query()
-            ->whereNot('status', 'cancelled')
-            ->whereBetween('invoice_date', [$from, $to])
-            ->distinct()
-            ->pluck('deal_id');
-
-        $deals = Deal::query()
-            ->whereIn('id', $dealIds)
-            ->with(['lines', 'purchases.costs', 'expenses', 'consignments'])
-            ->get();
-
-        return $this->sum($deals->map(fn (Deal $deal) => $deal->costBase()));
+        return $this->sum($this->orders($from, $to)->map(fn (Profit $order) => $order->cost));
     }
 
     public function profit(Carbon $from, Carbon $to): Money
@@ -105,45 +102,27 @@ class BusinessMetrics
 
     // -------------------------------------------------------------- balances
 
-    /** Everything invoiced and not yet received. */
+    /** What customers owe, all of them together. */
     public function receivables(): Money
     {
-        $invoiced = Money::of(
-            CustomerInvoice::query()->whereNot('status', 'cancelled')->sum('total_base'),
-            'USD',
-        );
-
-        $matched = Money::of(CustomerPaymentAllocation::query()->sum('base_amount'), 'USD');
-
-        return $invoiced->minus($matched);
+        return $this->sum(app(CustomerAccount::class)->everyone()->pluck('dollars')->filter->isPositive());
     }
 
     /**
-     * Money held that is not yet against anything.
+     * Money held for customers who owe nothing.
      *
      * Reported apart from receivables rather than netted into it: an advance
-     * you are holding and a debt still outstanding are different facts, and
-     * collapsing them hides the one you need to act on.
+     * of one customer does not pay the debt of another.
      */
     public function customerCredit(): Money
     {
-        $received = Money::of(CustomerPayment::query()->sum('base_amount'), 'USD');
-        $matched = Money::of(CustomerPaymentAllocation::query()->sum('base_amount'), 'USD');
-
-        $credit = $received->minus($matched);
-
-        return $credit->isPositive() ? $credit : Money::zero('USD');
+        return $this->sum(app(CustomerAccount::class)->everyone()->pluck('dollars')->filter->isNegative()->map->negated());
     }
 
-    /** What is still owed to suppliers on live purchases. */
+    /** What suppliers still get for what is bought. */
     public function payables(): Money
     {
-        $purchases = DealPurchase::query()
-            ->whereNot('status', 'cancelled')
-            ->with(['lines', 'costs', 'payments'])
-            ->get();
-
-        return $this->sum($purchases->map(fn (DealPurchase $p) => $p->outstandingBase()));
+        return $this->sum(app(SupplierAccount::class)->everyone()->pluck('dollars')->filter->isPositive());
     }
 
     /**
@@ -211,12 +190,12 @@ class BusinessMetrics
         $buckets = ['current' => 0.0, '30' => 0.0, '60' => 0.0, '90' => 0.0];
 
         $purchases = DealPurchase::query()
-            ->whereNot('status', 'cancelled')
-            ->with(['lines', 'costs', 'payments'])
+            ->whereRelation('deal', 'status', '!=', 'cancelled')
+            ->with(DealPurchase::OWED_WITH)
             ->get();
 
         foreach ($purchases as $purchase) {
-            $outstanding = $purchase->outstandingBase()->toFloat();
+            $outstanding = $purchase->owedBase()->toFloat();
 
             if ($outstanding <= 0.005) {
                 continue;
@@ -259,12 +238,12 @@ class BusinessMetrics
 
     public function freightSpend(Carbon $from, Carbon $to): Money
     {
-        return Money::of(
+        return $this->sum(
             Consignment::query()
-                ->whereNotNull('freight_base')
                 ->whereBetween('shipped_at', [$from, $to])
-                ->sum('freight_base'),
-            'USD',
+                ->with('deals')
+                ->get()
+                ->map(fn (Consignment $c) => $c->costBase()),
         );
     }
 
@@ -386,8 +365,11 @@ class BusinessMetrics
          * has not been raised. This is that gap.
          */
         $unbilledShipping = Deal::query()
-            ->whereHas('consignments', fn ($q) => $q->wherePivot('freight_share_base', '>', 0))
-            ->whereDoesntHave('invoices', fn ($q) => $q->where('type', 'shipping')->whereNot('status', 'cancelled'))
+            ->whereNot('status', 'cancelled')
+            ->whereHas('consignments', fn ($q) => $q->where('consignment_deal.freight_share_base', '>', 0))
+            ->whereDoesntHave('invoices', fn ($q) => $q->whereNot('status', 'cancelled')
+                // on an invoice of its own, or on the one for the goods
+                ->where(fn ($q) => $q->where('type', 'shipping')->orWhereHas('lines', fn ($q) => $q->whereNotNull('deal_charge_id'))))
             ->count();
 
         if ($unbilledShipping > 0) {
@@ -435,7 +417,7 @@ class BusinessMetrics
     {
         $deals = Deal::query()
             ->open()
-            ->with(['lines', 'customer'])
+            ->with(Profit::WITH)
             ->get()
             ->groupBy('status');
 
@@ -461,7 +443,7 @@ class BusinessMetrics
     {
         return Deal::query()
             ->open()
-            ->with(['customer', 'lines', 'purchases.costs', 'expenses', 'consignments'])
+            ->with(['customer', ...Profit::WITH])
             ->orderByDesc('deal_date')
             ->limit($limit)
             ->get();
@@ -472,22 +454,18 @@ class BusinessMetrics
     /** @return Collection<int, array<string, mixed>> */
     public function profitByDeal(Carbon $from, Carbon $to): Collection
     {
-        return Deal::query()
-            ->whereBetween('deal_date', [$from, $to])
-            ->whereNot('status', 'cancelled')
-            ->with(['customer', 'lines', 'purchases.costs', 'expenses', 'consignments'])
-            ->get()
-            ->map(fn (Deal $deal) => [
-                'deal' => $deal->number,
-                'customer' => $deal->customer?->name,
-                'date' => $deal->deal_date?->toDateString(),
-                'revenue' => $deal->revenueBase()->toFloat(),
-                'cost' => $deal->costBase()->toFloat(),
-                'profit' => $deal->profitBase()->toFloat(),
-                'margin' => $deal->marginPercent(),
+        return $this->orders($from, $to)
+            ->map(fn (Profit $order) => [
+                'deal' => $order->deal->number,
+                'customer' => $order->deal->customer?->name,
+                'date' => $order->deal->deal_date?->toDateString(),
+                'revenue' => $order->income->toFloat(),
+                'cost' => $order->cost->toFloat(),
+                'profit' => $order->profit->toFloat(),
+                'margin' => $order->percent ?? 0.0,
                 // A lump commission belongs to the deal, not to any product in
                 // it, so per-product figures on this deal are estimates.
-                'approximate' => $deal->perLineProfitIsApproximate(),
+                'approximate' => $order->deal->perLineProfitIsApproximate(),
             ])
             ->sortByDesc('profit')
             ->values();
@@ -627,14 +605,15 @@ class BusinessMetrics
     public function shippingEconomics(Carbon $from, Carbon $to): Collection
     {
         return Consignment::query()
-            ->whereNotNull('freight_base')
+            ->whereNotNull('freight_amount')
+            ->with('deals')
             ->where(fn ($q) => $q
                 ->whereBetween('shipped_at', [$from, $to])
                 ->orWhereBetween('created_at', [$from, $to]))
             ->get()
             ->groupBy('mode')
             ->map(function (Collection $shipments, string $mode): array {
-                $freight = $shipments->sum(fn (Consignment $c) => (float) $c->freight_base);
+                $freight = $shipments->sum(fn (Consignment $c) => $c->costBase()->toFloat());
                 $weight = $shipments->sum(fn (Consignment $c) => (float) $c->gross_weight_kg);
                 $volume = $shipments->sum(fn (Consignment $c) => (float) $c->cbm);
 
@@ -665,19 +644,15 @@ class BusinessMetrics
      */
     public function thinnestDeals(Carbon $from, Carbon $to, int $limit = 8): Collection
     {
-        return Deal::query()
-            ->whereBetween('deal_date', [$from, $to])
-            ->whereNot('status', 'cancelled')
-            ->with(['customer', 'lines', 'purchases.costs', 'expenses', 'consignments'])
-            ->get()
-            ->filter(fn (Deal $deal) => $deal->revenueBase()->isPositive())
-            ->map(fn (Deal $deal) => [
-                'deal' => $deal->number,
-                'id' => $deal->id,
-                'customer' => $deal->customer?->name ?? 'Unknown',
-                'revenue' => round($deal->revenueBase()->toFloat(), 2),
-                'profit' => round($deal->profitBase()->toFloat(), 2),
-                'margin_percent' => $deal->marginPercent(),
+        return $this->orders($from, $to)
+            ->filter(fn (Profit $order) => $order->income->isPositive())
+            ->map(fn (Profit $order) => [
+                'deal' => $order->deal->number,
+                'id' => $order->deal->id,
+                'customer' => $order->deal->customer?->name ?? 'Unknown',
+                'revenue' => round($order->income->toFloat(), 2),
+                'profit' => round($order->profit->toFloat(), 2),
+                'margin_percent' => $order->percent,
             ])
             ->sortBy('margin_percent')
             ->take($limit)

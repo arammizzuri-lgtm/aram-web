@@ -82,6 +82,7 @@ class DealDiscountTest extends TestCase
         ]);
 
         DealLine::create([
+            'bought_at' => today(), // only what is bought counts
             'deal_id' => $deal->id,
             'supplier_id' => $this->supplierA->id,
             'description' => 'Glass vase',

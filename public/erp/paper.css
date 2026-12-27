@@ -1,0 +1,55 @@
+/* What a client gets: an invoice or a price offer on A4 pages. paper.js cuts the pages and draws them into a file, and
+   it knows text, photos and the line under a row. So no round corners, tints, spaced letters or ::before here. */
+:root { --ink: #211E1A; --sub: #6E675E; --line: #E3DDD2; --red: #B3261E; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 813px; padding: 10px; font: 400 13px/1.55 Montserrat, 'Noto Kufi Arabic', sans-serif; color: var(--ink); text-rendering: geometricPrecision; }
+img { display: block; }
+.sheet { position: relative; width: 793px; min-height: 1122px; padding: 54px 56px 70px; background: #fff; box-shadow: 0 1px 10px rgb(33 30 26 / .2); }
+.sheet + .sheet { margin-top: 14px; }
+
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 40px; }
+.from { display: flex; gap: 16px; font-size: 12px; color: var(--sub); }
+.from img { flex: none; }
+.from__name { font: 400 26px/1.15 'Bebas Neue', 'Noto Kufi Arabic', sans-serif; color: var(--ink); }
+.what { flex: none; text-align: end; }
+.what h1 { margin-bottom: 4px; font: 400 40px/1 'Bebas Neue', sans-serif; }
+[lang="ckb"] .what h1 { margin-bottom: 0; font: 700 25px/1.6 'Noto Kufi Arabic', sans-serif; }
+.is-updated { font-weight: 600; }
+.stamp { margin-top: 26px; font-size: 17px; font-weight: 600; color: var(--red); }
+
+.for { display: flex; justify-content: space-between; gap: 40px; margin: 34px 0 26px; }
+.for > :last-child { flex: none; text-align: end; }
+.for__what { font-size: 12px; color: var(--sub); }
+.for__name { font-size: 17px; font-weight: 600; }
+.again { margin-bottom: 14px; font-size: 12px; color: var(--sub); }
+
+table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.is-photo { width: 74px; }
+.is-quantity { width: 104px; }
+.is-price { width: 112px; }
+col.is-amount { width: 124px; }
+th { padding: 0 0 7px; border-bottom: 1px solid var(--ink); font-size: 12px; font-weight: 500; color: var(--sub); text-align: start; }
+td { padding: 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
+.is-number { text-align: end; }
+.photo { width: 58px; height: 58px; object-fit: cover; }
+.name { padding-inline-end: 14px; font-weight: 600; }
+.more { padding-inline-end: 14px; font-size: 12px; color: var(--sub); }
+
+.end { padding-top: 16px; }
+.end dl { width: 320px; margin-inline-start: auto; }
+.end dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 3px 0; }
+.end dl > img { margin: 12px 0 8px; }
+.end dl > .due { padding: 0; }
+.due dt { font-size: 15px; font-weight: 600; }
+.due dd { font: 400 38px/1.1 'Bebas Neue', 'Noto Kufi Arabic', sans-serif; }
+[lang="ckb"] .due dd { font-size: 32px; line-height: 1.4; }
+.notes { max-width: 480px; margin-top: 34px; white-space: pre-line; color: var(--sub); }
+.foot { position: absolute; inset: auto 56px 32px; display: flex; justify-content: space-between; font-size: 11px; color: var(--sub); }
+
+@page { size: A4; margin: 0; }
+@media print {
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { width: 793px; padding: 0; }
+    .sheet { margin: 0 !important; box-shadow: none; break-after: page; }
+    .sheet:last-child { break-after: auto; }
+}

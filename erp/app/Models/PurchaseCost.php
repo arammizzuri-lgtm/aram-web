@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersValues;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,6 +16,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class PurchaseCost extends Model
 {
+    use RemembersValues;
+
+    public const INSIDE_CHINA = 'Delivery inside China';
+
     protected $fillable = [
         'deal_purchase_id', 'description', 'amount', 'currency', 'base_amount',
     ];

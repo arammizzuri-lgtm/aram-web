@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersValues;
 use App\Support\Money;
+use App\Support\Pricing;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,12 +21,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class CustomerPayment extends Model
 {
-    use SoftDeletes;
+    use RemembersValues, SoftDeletes;
 
     protected $fillable = [
         'customer_id', 'number', 'amount', 'currency', 'exchange_rate',
         'base_amount', 'direction', 'method', 'reference', 'paid_at',
-        'notes', 'recorded_by',
+        'notes', 'recorded_by', 'deal_id',
     ];
 
     protected function casts(): array
@@ -42,6 +44,12 @@ class CustomerPayment extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    /** The order the client paid for, when they said so. */
+    public function deal(): BelongsTo
+    {
+        return $this->belongsTo(Deal::class);
+    }
+
     public function allocations(): HasMany
     {
         return $this->hasMany(CustomerPaymentAllocation::class);
@@ -57,10 +65,24 @@ class CustomerPayment extends Model
         return $this->direction === 'refund';
     }
 
-    /** Still sitting as credit, matched to nothing. */
+    /** Still sitting as credit, matched to nothing. In the currency it came in. */
+    public function left(): Money
+    {
+        if ($this->allocations->isEmpty()) {
+            return Money::of($this->amount, $this->currency);
+        }
+
+        $left = Money::of($this->base_amount, 'USD')
+            ->minus(Money::of($this->allocations->sum('base_amount'), 'USD'))
+            ->through($this->currency, [$this->currency => (float) $this->exchange_rate ? $this->exchange_rate : 1]);
+
+        return Pricing::isCrumb($left) ? Money::zero($this->currency) : Pricing::cash($left);
+    }
+
+    /** The same in dollars, at the rate of the day it came in. */
     public function unallocatedBase(): Money
     {
-        return Money::of($this->base_amount, 'USD')
+        return $this->left()->isZero() ? Money::zero('USD') : Money::of($this->base_amount, 'USD')
             ->minus(Money::of($this->allocations->sum('base_amount'), 'USD'));
     }
 

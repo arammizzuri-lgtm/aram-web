@@ -62,6 +62,7 @@ class ReportsTest extends TestCase
         ]);
 
         DealLine::create([
+            'bought_at' => today(), // only what is bought counts
             'deal_id' => $this->deal->id,
             'supplier_id' => $supplier->id,
             'description' => 'Crystal P07 20mm',

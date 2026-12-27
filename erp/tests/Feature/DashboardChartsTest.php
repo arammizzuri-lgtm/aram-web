@@ -97,6 +97,7 @@ class DashboardChartsTest extends TestCase
 
         foreach ($lines as $line) {
             DealLine::create([
+                'bought_at' => $date, // only what is bought counts
                 'deal_id' => $deal->id,
                 'supplier_id' => $this->supplier->id,
                 'description' => 'Goods',

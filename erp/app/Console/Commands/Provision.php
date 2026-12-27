@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Deal;
 use App\Models\User;
 use Database\Seeders\CrystalCatalogueSeeder;
 use Database\Seeders\FoundationSeeder;
@@ -55,6 +56,9 @@ class Provision extends Command
          * grants it here, instead of waiting for someone to notice it missing.
          */
         $this->callSilent('db:seed', ['--class' => RolePermissionSeeder::class, '--force' => true]);
+
+        // a new version may have other rules for when an order is finished
+        Deal::query()->withTrashed()->whereNotNull('finished_at')->toBase()->update(['finished_at' => null]);
 
         return $this->provisionAdministrator();
     }

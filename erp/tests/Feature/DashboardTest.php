@@ -74,6 +74,7 @@ class DashboardTest extends TestCase
         ]);
 
         DealLine::create([
+            'bought_at' => today(), // only what is bought counts
             'deal_id' => $deal->id,
             'description' => 'Crystal P07',
             'quantity' => 1,

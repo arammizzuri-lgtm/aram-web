@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersValues;
 use App\Support\Money;
+use App\Support\Pricing;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * What the customer wants, what it costs you, and what they pay — on one row.
@@ -17,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class DealLine extends Model
 {
+    use RemembersValues, SoftDeletes;
+
     public const PRICING_METHODS = [
         'markup' => 'Cost + %',
         'manual' => 'Typed price',
@@ -31,6 +37,8 @@ class DealLine extends Model
         'unit_cost', 'cost_currency', 'cost_total_base',
         'unit_price', 'sell_total_base',
         'pricing_method', 'markup_percent', 'contains_battery', 'display_order',
+        'source_url', 'ready_days', 'bought_at', 'in_china_at', 'handed_over_at',
+        'consignment_id', 'split_from_id', 'resent_for_id', 'costs_nothing',
     ];
 
     protected function casts(): array
@@ -43,6 +51,11 @@ class DealLine extends Model
             'sell_total_base' => 'decimal:4',
             'markup_percent' => 'decimal:4',
             'contains_battery' => 'boolean',
+            'costs_nothing' => 'boolean',
+            'ready_days' => 'integer',
+            'bought_at' => 'date',
+            'in_china_at' => 'date',
+            'handed_over_at' => 'date',
         ];
     }
 
@@ -89,6 +102,30 @@ class DealLine extends Model
         return $this->belongsTo(CrystalSize::class);
     }
 
+    /** The delivery this item goes with. One in the trash counts as none. */
+    public function consignment(): BelongsTo
+    {
+        return $this->belongsTo(Consignment::class);
+    }
+
+    /** Not handed over, and on no delivery; one in the trash is none. */
+    public function scopeLoose(Builder $query): Builder
+    {
+        return $query->whereNull('handed_over_at')->whereDoesntHave('consignment');
+    }
+
+    /** The item this one was split from, or itself: the parts of one item share it. */
+    public function root(): int
+    {
+        return (int) ($this->split_from_id ?? $this->id);
+    }
+
+    /** An item needs a name or a photo. One with only a photo is called by its place. */
+    public function label(): string
+    {
+        return $this->description !== '' ? $this->description : 'Item '.($this->display_order + 1);
+    }
+
     /** Typed on the deal rather than chosen from a catalogue. */
     public function isCustom(): bool
     {
@@ -106,8 +143,13 @@ class DealLine extends Model
 
     public function sellTotal(): Money
     {
-        return Money::of($this->unit_price, $this->deal?->sell_currency ?? 'USD')
-            ->times($this->quantity);
+        return $this->priceIn($this->deal?->sell_currency);
+    }
+
+    /** What the client pays for it, in the order's currency, to what can be paid: whole cents, whole dinars. */
+    public function priceIn(?string $currency): Money
+    {
+        return Pricing::cash(Money::of($this->unit_price, $currency ?: 'USD')->times($this->quantity));
     }
 
     /**

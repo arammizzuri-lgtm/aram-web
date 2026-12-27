@@ -22,6 +22,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Which ERP stands at the mount
+    |--------------------------------------------------------------------------
+    |
+    | false: the old one at /erp, the new one to try at /erp/new.
+    | true:  the new one at /erp, the old one at /erp/old. Its orders, purchases,
+    |        invoices, payments and deliveries can then be looked at, not changed.
+    |
+    */
+
+    'new' => false,
+
+    /*
+    |--------------------------------------------------------------------------
     | First administrator
     |--------------------------------------------------------------------------
     |

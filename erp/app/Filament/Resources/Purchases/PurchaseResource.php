@@ -134,7 +134,7 @@ class PurchaseResource extends Resource
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with([
-                'supplier', 'deal.customer', 'lines', 'costs', 'payments',
+                'supplier', 'deal.customer', ...DealPurchase::OWED_WITH,
             ]))
             ->emptyStateHeading('Nothing bought yet')
             ->emptyStateDescription(

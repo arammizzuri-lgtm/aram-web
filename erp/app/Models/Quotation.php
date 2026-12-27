@@ -32,7 +32,7 @@ class Quotation extends Model
         'subtotal', 'discount', 'total', 'total_base', 'quotation_date', 'valid_until', 'language',
         'terms', 'notes', 'sent_at',
         'approved_at', 'approved_by_name', 'approval_channel', 'approval_note',
-        'recorded_by', 'rejected_at', 'rejection_reason',
+        'recorded_by', 'rejected_at', 'rejection_reason', 'show_photos',
     ];
 
     protected function casts(): array
@@ -49,6 +49,7 @@ class Quotation extends Model
             'sent_at' => 'datetime',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
+            'show_photos' => 'boolean',
         ];
     }
 

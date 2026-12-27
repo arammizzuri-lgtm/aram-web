@@ -2,14 +2,31 @@
 
 namespace App\Providers\Filament;
 
+use App\Erp\Pages\Home;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\Consignments\Pages\ManageConsignments;
+use App\Filament\Resources\CustomerInvoices\Pages\ManageCustomerInvoices;
+use App\Filament\Resources\CustomerPayments\Pages\ManageCustomerPayments;
+use App\Filament\Resources\Customers\Pages\CustomerAccount;
+use App\Filament\Resources\Deals\Pages\CreateDeal;
+use App\Filament\Resources\Deals\Pages\EditDeal;
+use App\Filament\Resources\Deals\Pages\ListDeals;
+use App\Filament\Resources\Deals\RelationManagers\ConsignmentsRelationManager;
+use App\Filament\Resources\Deals\RelationManagers\InvoicesRelationManager;
+use App\Filament\Resources\Deals\RelationManagers\PurchasesRelationManager;
+use App\Filament\Resources\Deals\RelationManagers\QuotationsRelationManager;
+use App\Filament\Resources\Purchases\Pages\ManagePurchases;
 use App\Http\Controllers\CustomerInvoicePrintController;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Enums\ThemeMode;
+use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -28,7 +45,7 @@ class AdminPanelProvider extends PanelProvider
     public function panel(Panel $panel): Panel
     {
         return $panel
-            ->default()
+            ->default(! config('erp.new'))
             ->id('admin')
             /*
              * The mount, not 'admin'. This application answers on /erp of the
@@ -36,7 +53,7 @@ class AdminPanelProvider extends PanelProvider
              * the root of the mount: /erp is the login, and everything else
              * hangs off it. Nothing else here serves a page for it to shadow.
              */
-            ->path(config('erp.mount'))
+            ->path(config('erp.mount').(config('erp.new') ? '/old' : ''))
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
             ->brandName('Aram Mizuri Sourcing')
@@ -56,12 +73,19 @@ class AdminPanelProvider extends PanelProvider
             // Dark-only: the glass aesthetic is a dark one, so the panel commits
             // to it rather than keeping a light half that would never match.
             ->defaultThemeMode(ThemeMode::Dark)
+            ->themeSwitcher(false)
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth('full')
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             // The bell reads what `erp:alerts` writes each morning.
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')
+            ->navigationItems([
+                NavigationItem::make('New ERP')->icon('heroicon-o-arrow-uturn-left')->sort(-100)
+                    ->url(fn (): string => Home::getUrl(panel: 'new'))
+                    ->visible(fn (): bool => (bool) auth()->user()?->canAccessPanel(Filament::getPanel('new'))),
+            ])
+            ->bootUsing(fn () => config('erp.new') ? $this->lookOnly() : null)
             ->navigationGroups($this->navigationGroups())
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
@@ -90,6 +114,12 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::STYLES_AFTER,
                 fn (): string => '<style>.fi-section:focus-within { position: relative; z-index: 1; }</style>',
             )
+            // The new ERP and the website's admin keep their light or dark in the same place
+            // of the browser, and Filament's own forced dark would write over their choice.
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): string => "<script>document.documentElement.classList.add('dark'); document.addEventListener('alpine:init', () => Alpine.effect(() => Alpine.store('theme') === 'dark' || Alpine.store('theme', 'dark')));</script>",
+            )
             /*
              * The listener behind every Undo button.
              *
@@ -116,6 +146,26 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    /**
+     * The new ERP is in use, and two that both write an order would fight over it: the
+     * old pages of an order, its papers, money and goods keep only what looks at them.
+     */
+    private function lookOnly(): void
+    {
+        $pages = [
+            Dashboard::class, ListDeals::class, CreateDeal::class, EditDeal::class, ManagePurchases::class, ManageConsignments::class,
+            ManageCustomerInvoices::class, ManageCustomerPayments::class, CustomerAccount::class,
+            ConsignmentsRelationManager::class, InvoicesRelationManager::class, PurchasesRelationManager::class, QuotationsRelationManager::class,
+        ];
+        $kept = ['print', 'back', 'openFilters', 'resetFilters', 'removeAllFilters', 'applyFilters', 'openColumnManager', 'resetColumnManager', 'applyTableColumnManager'];
+
+        $closed = fn ($livewire, Action $action): bool => $livewire && in_array($livewire::class, $pages, true) && ! in_array($action->getName(), $kept, true);
+
+        Action::configureUsing(fn (Action $action) => $action->hidden($closed));
+        // Filament's delete button brings a hidden() of its own
+        DeleteAction::configureUsing(fn (DeleteAction $action) => $action->visible(fn ($livewire) => ! $closed($livewire, $action)));
     }
 
     /**

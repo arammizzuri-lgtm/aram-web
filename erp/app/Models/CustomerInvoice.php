@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersValues;
+use App\Support\Kurdistan;
 use App\Support\Money;
+use App\Support\Pricing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,7 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class CustomerInvoice extends Model
 {
-    use SoftDeletes;
+    use RemembersValues, SoftDeletes;
 
     public const TYPES = [
         'goods' => 'Goods',
@@ -36,6 +39,7 @@ class CustomerInvoice extends Model
         'currency', 'exchange_rate', 'subtotal', 'discount', 'total', 'total_base',
         'amount_paid', 'invoice_date', 'due_date', 'language', 'notes',
         'issued_at', 'cancelled_at', 'cancellation_reason', 'created_by',
+        'version', 'sent_at', 'updated_on', 'show_photos',
     ];
 
     protected function casts(): array
@@ -51,6 +55,10 @@ class CustomerInvoice extends Model
             'due_date' => 'date',
             'issued_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'version' => 'integer',
+            'sent_at' => 'datetime',
+            'updated_on' => 'date',
+            'show_photos' => 'boolean',
         ];
     }
 
@@ -74,6 +82,12 @@ class CustomerInvoice extends Model
         return $this->hasMany(CustomerPaymentAllocation::class);
     }
 
+    /** What the client was holding before it was updated, newest first. */
+    public function versions(): HasMany
+    {
+        return $this->hasMany(CustomerInvoiceVersion::class)->orderByDesc('version');
+    }
+
     /** Sorani reads right to left, so the document is mirrored, not translated. */
     public function isRightToLeft(): bool
     {
@@ -90,14 +104,45 @@ class CustomerInvoice extends Model
         return Money::of($this->allocations->sum('base_amount'), 'USD');
     }
 
+    /** What the client still has to pay, in the invoice's own currency: dinars pay dinars, whatever the dollar did. */
+    public function left(): Money
+    {
+        $left = Money::of($this->total, $this->currency)->minus(Money::of($this->allocations->sum('amount'), $this->currency));
+
+        return $this->status === 'cancelled' || Pricing::isCrumb($left) ? Money::zero($this->currency) : $left;
+    }
+
     public function outstandingBase(): Money
     {
-        return Money::of($this->total_base, 'USD')->minus($this->paidBase());
+        return $this->left()->through('USD', [$this->currency => (float) $this->exchange_rate ? $this->exchange_rate : 1]);
+    }
+
+    /** How long it waits: "60 days", "1 day", "made today". */
+    public function age(): string
+    {
+        $days = (int) $this->invoice_date->diffInDays(Kurdistan::today());
+
+        return match (true) {
+            $days < 1 => 'made today',
+            $days === 1 => '1 day',
+            default => "{$days} days",
+        };
     }
 
     public function isPaid(): bool
     {
-        return ! $this->outstandingBase()->isPositive();
+        return ! $this->left()->isPositive();
+    }
+
+    /** The same question as isPaid(), asked of the database. */
+    public function scopeNotPaid(Builder $query): Builder
+    {
+        return $query->whereNot('status', 'cancelled')->whereRaw(
+            'total - (select coalesce(sum(matched.amount), 0) from customer_payment_allocations as matched'
+            .' join customer_payments as paid on paid.id = matched.customer_payment_id and paid.deleted_at is null'
+            .' where matched.customer_invoice_id = customer_invoices.id)'
+            ." > case currency when 'IQD' then 0.99 else 0.0099 end",
+        );
     }
 
     public function scopeOutstanding(Builder $query): Builder

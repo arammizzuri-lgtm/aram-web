@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersValues;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,10 +16,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CustomerInvoiceLine extends Model
 {
+    use RemembersValues;
+
     protected $fillable = [
         'customer_invoice_id', 'deal_line_id', 'description', 'description_ku',
         'specification', 'quantity', 'unit', 'unit_price', 'line_total',
-        'display_order',
+        'display_order', 'deal_charge_id', 'photo_path',
     ];
 
     protected function casts(): array
@@ -38,5 +41,10 @@ class CustomerInvoiceLine extends Model
     public function dealLine(): BelongsTo
     {
         return $this->belongsTo(DealLine::class, 'deal_line_id');
+    }
+
+    public function dealCharge(): BelongsTo
+    {
+        return $this->belongsTo(DealCharge::class);
     }
 }

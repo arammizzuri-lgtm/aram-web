@@ -46,7 +46,7 @@ class PurchasesRelationManager extends RelationManager
         return $table
             // `deal` because the at-risk column asks whether it is approved, and
             // a relation manager does not set the inverse for you.
-            ->modifyQueryUsing(fn ($query) => $query->with(['supplier', 'deal', 'lines', 'costs', 'payments']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['supplier', ...DealPurchase::OWED_WITH]))
             ->recordTitleAttribute('number')
             ->emptyStateHeading('Nothing bought yet')
             ->emptyStateDescription('Name a supplier on a line above and its purchase appears here.')

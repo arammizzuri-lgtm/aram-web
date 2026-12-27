@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RemembersValues;
+use App\Support\Kurdistan;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 /**
  * A tracking number from your forwarder.
@@ -22,7 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Consignment extends Model
 {
-    use SoftDeletes;
+    use RemembersValues, SoftDeletes;
 
     public const MODES = [
         'sea' => 'Sea',
@@ -42,6 +46,7 @@ class Consignment extends Model
         'boxes', 'gross_weight_kg', 'cbm', 'status',
         'freight_amount', 'freight_currency', 'freight_base', 'exchange_rate',
         'shipped_at', 'arrived_at', 'delivered_at', 'notes',
+        'arranged_by', 'cargo_name', 'is_real_cost', 'expected_days',
     ];
 
     protected function casts(): array
@@ -56,6 +61,8 @@ class Consignment extends Model
             'shipped_at' => 'date',
             'arrived_at' => 'date',
             'delivered_at' => 'date',
+            'is_real_cost' => 'boolean',
+            'expected_days' => 'integer',
         ];
     }
 
@@ -70,6 +77,83 @@ class Consignment extends Model
             ->using(ConsignmentDeal::class)
             ->withPivot(['freight_share', 'freight_share_base', 'share_is_manual'])
             ->withTimestamps();
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(DealLine::class)->orderBy('deal_id')->orderBy('display_order');
+    }
+
+    public function charges(): HasMany
+    {
+        return $this->hasMany(DealCharge::class);
+    }
+
+    /** What the orders on it carry of its bill, in dollars. */
+    public function costBase(): Money
+    {
+        return Money::of($this->deals->sum('pivot.freight_share_base'), 'USD');
+    }
+
+    /** "Sea 7", from Sea-2026-0007. A number typed by hand stays as it was typed. */
+    public function name(): string
+    {
+        if ($this->arranged_by === 'client') {
+            return $this->cargo_name ?: "The client's own cargo";
+        }
+
+        $way = $this->isAir() ? 'Air' : 'Sea';
+        $number = trim((string) $this->tracking_number);
+
+        return preg_match('/^(?:sea|air)-\d{4}-0*(\d+)$/i', $number, $part) ? "{$way} {$part[1]}" : trim("{$way} {$number}");
+    }
+
+    /** Where it is, in words: "On the way, day 31 of 45". The days are only for the owner. */
+    public function stateWords(): string
+    {
+        if ($this->status !== 'in_transfer') {
+            return ['awaiting' => 'Collecting in China', 'arrived' => 'Arrived', 'delivered' => $this->arranged_by === 'client' ? 'Given to their cargo' : 'Handed over'][$this->status] ?? 'Collecting in China';
+        }
+
+        return 'On the way'.($this->days() === null ? '' : ", {$this->days()}");
+    }
+
+    /** "day 31 of 45", only while it is on the way. */
+    public function days(): ?string
+    {
+        $gone = $this->daysGone();
+
+        return $gone === null ? null : "day {$gone}".($this->expected_days ? " of {$this->expected_days}" : '');
+    }
+
+    public function daysGone(): ?int
+    {
+        return $this->status === 'in_transfer' && $this->shipped_at !== null ? (int) $this->shipped_at->diffInDays(Kurdistan::today()) : null;
+    }
+
+    /** The days it was given have passed and it has not arrived. */
+    public function isLate(): bool
+    {
+        return $this->expected_days && $this->daysGone() > $this->expected_days;
+    }
+
+    /** The number somebody typed; null when it is only the name the ERP gave it. */
+    public function typedNumber(): ?string
+    {
+        return preg_match('/^(?:sea|air|cargo)-\d{4}-\d+$/i', (string) $this->tracking_number) ? null : $this->tracking_number;
+    }
+
+    /**
+     * Ordinary air cargo may refuse goods with a battery: a warning, never a wall.
+     *
+     * @param  Collection<int, DealLine>  $lines
+     */
+    public static function batteries(string $mode, Collection $lines): ?string
+    {
+        $with = $mode === 'air_no_battery' ? $lines->where('contains_battery', true) : collect();
+
+        return $with->isEmpty() ? null
+            : $with->map->label()->join(', ', ' and ').($with->count() > 1 ? ' have' : ' has').' a battery. Ordinary air cargo may refuse it.';
     }
 
     public function isAir(): bool

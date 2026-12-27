@@ -4,6 +4,7 @@ namespace App\Services\Deals;
 
 use App\Models\Deal;
 use App\Support\Money;
+use App\Support\Pricing;
 
 /**
  * What the two discounts on a finished deal come to.
@@ -89,7 +90,11 @@ final readonly class DealDiscounts
         $dealWide = self::dealWideSupplierDiscount($deal, $grossGoodsCost, $perSupplierDiscount);
         $supplier = $perSupplierDiscount->plus($dealWide);
 
-        $passedOn = $deal->pass_supplier_discount_on
+        // A percentage of the goods, typed on the new order page, is the whole answer.
+        $ofGoods = $deal->client_discount_percent === null ? null
+            : $goodsRevenue->times(bcdiv($deal->client_discount_percent, '100', 6), Money::CALC_SCALE);
+
+        $passedOn = $deal->pass_supplier_discount_on && $ofGoods === null
             ? $goodsRevenue->times(self::ratio($supplier, $grossGoodsCost), Money::CALC_SCALE)
             : Money::zero($sellCurrency);
 
@@ -106,7 +111,7 @@ final readonly class DealDiscounts
             supplier: $supplier,
             dealWideSupplier: $dealWide,
             passedOn: Money::of($passedOn->amount, $sellCurrency),
-            profitGiven: self::profitDiscount($deal, $profitBefore),
+            profitGiven: $ofGoods === null ? self::profitDiscount($deal, $profitBefore) : Money::of($ofGoods->amount, $sellCurrency),
             profitBefore: $profitBefore,
         );
     }
@@ -126,7 +131,7 @@ final readonly class DealDiscounts
     /** Everything that comes off the customer's total, in their currency. */
     public function customer(): Money
     {
-        return $this->passedOn->plus($this->profitGiven);
+        return Pricing::cash($this->passedOn->plus($this->profitGiven));
     }
 
     public function isEmpty(): bool
