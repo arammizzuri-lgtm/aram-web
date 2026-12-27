@@ -77,7 +77,8 @@ class MountServiceProvider extends ServiceProvider
                 continue;
             }
 
-            $route->setUri($mount.'/'.$uri);
+            // not setUri(): the cached routes are put together from the address and the prefix of their group
+            $route->prefix($mount);
         }
     }
 

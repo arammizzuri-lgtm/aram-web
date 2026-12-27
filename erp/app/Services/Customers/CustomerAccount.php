@@ -5,10 +5,12 @@ namespace App\Services\Customers;
 use App\Models\Customer;
 use App\Models\CustomerInvoice;
 use App\Models\CustomerPayment;
+use App\Models\CustomerPaymentAllocation;
 use App\Models\Deal;
 use App\Support\Kurdistan;
 use App\Support\Money;
 use App\Support\Pricing;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -46,11 +48,79 @@ class CustomerAccount
      * Counted in the currency of each invoice. Dollars and dinars are not added
      * up, because no rate makes that sum true for longer than a day.
      *
+     * @param  ?Collection<int, CustomerInvoice>  $invoices  as if there were no others: their money on another one is credit
      * @return array<string, Money>
      */
-    public function owes(Customer $customer): array
+    public function owes(Customer $customer, ?Collection $invoices = null): array
     {
-        return $this->count($customer->load(['invoices.allocations', 'payments.allocations']));
+        return $this->count(self::loaded($customer, $invoices));
+    }
+
+    /**
+     * What happened, line by line, oldest first: what they already owed, invoices, payments, money given back.
+     *
+     * What the lines `counts` adds up to owes(), in every currency. An invoice makes it more, a payment less, in the
+     * currency of the invoice it paid. "This pays all of it" leaves a little rest, which is a line of its own.
+     *
+     * @param  ?Collection<int, CustomerInvoice>  $invoices  as in owes()
+     * @return Collection<int, array{kind: 'earlier'|'invoice'|'payment'|'back'|'rounded', date: ?CarbonInterface, amount: Money, counts: array<string, Money>, invoice: ?CustomerInvoice}>
+     */
+    public function movements(Customer $customer, ?Collection $invoices = null): Collection
+    {
+        $customer = self::loaded($customer, $invoices);
+        $live = $customer->invoices->where('status', '!=', 'cancelled')->keyBy('id');
+        $line = fn (string $kind, ?CarbonInterface $date, Money $amount, iterable $counts, ?CustomerInvoice $invoice = null) => [
+            'kind' => $kind, 'date' => $date, 'amount' => $amount, 'counts' => Pricing::sums($counts), 'invoice' => $invoice,
+        ];
+        $lines = collect();
+
+        foreach ($live->sortBy('id') as $invoice) {
+            $lines->push($line('invoice', $invoice->invoice_date ?? $invoice->created_at, Money::of($invoice->total, $invoice->currency), [
+                $invoice->left(), ...$invoice->allocations->map(fn (CustomerPaymentAllocation $part) => Money::of($part->amount, $invoice->currency)),
+            ], $invoice));
+        }
+
+        $back = self::lessGivenBack($customer->payments)['back']->keyBy('payment.id');
+
+        foreach ($customer->payments->sortBy('id') as $payment) {
+            [$date, $amount] = [$payment->paid_at ?? $payment->created_at, Money::of($payment->amount, $payment->currency)];
+
+            if ($payment->isRefund()) {
+                $lines->push($line('back', $date, $amount->negated(), [$back[$payment->id]['left'], ...$back[$payment->id]['took']]));
+
+                continue;
+            }
+
+            $paid = $payment->allocations->map(fn (CustomerPaymentAllocation $part) => Money::of($part->amount, $live[$part->customer_invoice_id]->currency)->negated());
+            $counts = Pricing::sums([...$paid, $payment->left()->negated()]);
+            $rounded = array_keys($counts) === [$payment->currency] ? $counts[$payment->currency]->plus($amount) : Money::zero($payment->currency);
+
+            if (Pricing::isCrumb($rounded)) {
+                $lines->push($line('payment', $date, $amount, $counts));
+            } else {
+                $lines->push($line('payment', $date, $amount, [$amount->negated()]), $line('rounded', $date, $rounded->absolute(), [$rounded]));
+            }
+        }
+
+        $earlier = Money::of($customer->opening_balance ?? 0, 'USD');
+
+        // on the same day the invoice comes first, and what belongs together stays together
+        return $lines->sortBy(fn (array $row) => $row['date']->format('Y-m-d'))
+            ->when(! $earlier->isZero(), fn (Collection $lines) => $lines->prepend($line('earlier', null, $earlier, [$earlier])))->values();
+    }
+
+    /** With what counts, freshly read. With only some of the invoices it is a copy, so nobody else gets half an account. */
+    private static function loaded(Customer $customer, ?Collection $invoices = null): Customer
+    {
+        if ($invoices === null) {
+            return $customer->load(['invoices.allocations', 'payments.allocations']);
+        }
+
+        $customer = (clone $customer)->load(['invoices.allocations', 'payments.allocations']);
+        $customer->setRelation('invoices', $customer->invoices->whereIn('id', $invoices->modelKeys()));
+        $customer->payments->each(fn (CustomerPayment $payment) => $payment->setRelation('allocations', $payment->allocations->whereIn('customer_invoice_id', $invoices->modelKeys())));
+
+        return $customer;
     }
 
     /** @return Collection<int, array{customer: Customer, owes: array<string, Money>, dollars: Money, days: ?int}> the biggest debt first, credit last */
@@ -71,7 +141,7 @@ class CustomerAccount
     /** The same as one number, each amount at its own rate. For sorting and for a look, never for a bill. */
     public function inDollars(Customer $customer): Money
     {
-        return $this->sumInDollars($customer->load(['invoices.allocations', 'payments.allocations']));
+        return $this->sumInDollars(self::loaded($customer));
     }
 
     private function sumInDollars(Customer $customer): Money
@@ -154,7 +224,7 @@ class CustomerAccount
      * given back without any credit to take it from is owed by them.
      *
      * @param  Collection<int, CustomerPayment>  $payments
-     * @return array{free: Collection<int, array{payment: CustomerPayment, left: Money}>, back: Collection<int, array{payment: CustomerPayment, left: Money}>}
+     * @return array{free: Collection<int, array{payment: CustomerPayment, left: Money}>, back: Collection<int, array{payment: CustomerPayment, left: Money, took: list<Money>}>}
      */
     private static function lessGivenBack(Collection $payments): array
     {
@@ -165,6 +235,7 @@ class CustomerAccount
 
         foreach ($refunds as $refund) {
             $owed = Money::of($refund->amount, $refund->currency)->negated();
+            $took = [];
             $first = $free->sortBy(fn (array $row) => ($row['payment']->deal_id === $refund->deal_id ? 0 : 2) + ($row['payment']->currency === $refund->currency ? 0 : 1));
 
             foreach ($first as $id => ['payment' => $payment, 'left' => $left]) {
@@ -174,10 +245,12 @@ class CustomerAccount
                 $rest = $left->minus($taken->through($payment->currency, $rates));
 
                 $owed = $owed->minus($taken);
-                $free[$id] = ['payment' => $payment, 'left' => Pricing::isCrumb($rest) ? Money::zero($left->currency) : $rest];
+                $rest = Pricing::isCrumb($rest) ? Money::zero($left->currency) : $rest;
+                $free[$id] = ['payment' => $payment, 'left' => $rest];
+                $took[] = $left->minus($rest);
             }
 
-            $back->push(['payment' => $refund, 'left' => $owed]);
+            $back->push(['payment' => $refund, 'left' => $owed, 'took' => $took]);
         }
 
         return ['free' => $free->filter(fn (array $row) => $row['left']->isPositive()), 'back' => $back];

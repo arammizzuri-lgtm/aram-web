@@ -11,6 +11,7 @@ use App\Support\ItemPhoto;
 use App\Support\Money;
 use App\Support\PaperWords;
 use App\Support\Typed;
+use Closure;
 
 /**
  * An invoice or a price offer as the client reads it.
@@ -42,7 +43,7 @@ final class PaperSheet
     {
         return match (true) {
             $paper->status === 'cancelled' => 'withdrawn',
-            $paper->status === 'approved' => 'accepted',
+            $paper->status === 'approved' => $paper->approval_channel === 'page' ? 'accepted on their page' : 'accepted',
             $paper->status === 'rejected' => 'they said no',
             $paper->status === 'superseded' => 'replaced by a newer one',
             $paper->sent_at !== null => 'sent',
@@ -51,9 +52,13 @@ final class PaperSheet
         };
     }
 
-    /** @return array<string, mixed> */
-    public static function of(CustomerInvoice|Quotation $paper, ?int $version = null): array
+    /**
+     * @param  ?Closure(?string): ?string  $photo  the address of a photo, for somebody else than the owner
+     * @return array<string, mixed>
+     */
+    public static function of(CustomerInvoice|Quotation $paper, ?int $version = null, ?Closure $photo = null): array
     {
+        $photo ??= ItemPhoto::url(...);
         $paper = $version === null ? $paper : self::before($paper, $version);
         $offer = $paper instanceof Quotation;
         $deal = $paper->deal;
@@ -65,7 +70,7 @@ final class PaperSheet
         $money = fn (mixed $amount) => PaperWords::money(Money::of($amount ?? 0, $paper->currency), $language);
         $title = $offer ? 'offer' : ($paper->type === 'shipping' ? 'delivery_invoice' : 'invoice');
 
-        $rows = $paper->lines->loadMissing('dealLine')->map(function (CustomerInvoiceLine|QuotationLine $line) use ($language, $money): array {
+        $rows = $paper->lines->loadMissing('dealLine')->map(function (CustomerInvoiceLine|QuotationLine $line) use ($language, $money, $photo): array {
             $counted = ! in_array($line->unit, self::ONLY_AN_AMOUNT, true);
             $item = $counted ? $line->dealLine : null;
 
@@ -73,7 +78,7 @@ final class PaperSheet
                 // a Kurdish name or a photo that was added to the item later is only an addition
                 'name' => ($language === 'ckb' ? $line->description_ku ?: $item?->description_ku : null) ?: $line->description,
                 'more' => $line->specification,
-                'photo' => ItemPhoto::url($line->photo_path ?: $item?->photo_path),
+                'photo' => $photo($line->photo_path ?: $item?->photo_path),
                 'quantity' => $counted ? Typed::shown($line->quantity).' '.PaperWords::unit($line->unit, $language) : null,
                 'price' => $counted ? $money($line->unit_price) : null,
                 'amount' => $money($line->line_total),

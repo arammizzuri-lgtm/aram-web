@@ -14,7 +14,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // a client's page may lie open on a phone for days and must still take the PIN: its address is secret, its cookie SameSite
+        $middleware->validateCsrfTokens(except: ['erp/c/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

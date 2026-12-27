@@ -86,6 +86,20 @@ class MountTest extends TestCase
     }
 
     /**
+     * The deploy caches the routes, and Laravel puts each address together again
+     * from its parts. One that comes out different there answers with an error
+     * on the live site only.
+     */
+    #[Test]
+    public function the_cached_routes_have_the_same_addresses(): void
+    {
+        $addresses = fn ($routes) => collect($routes->getRoutes())->map(fn ($route) => implode('|', $route->methods()).' '.$route->uri())->sort()->values()->all();
+        $routes = app('router')->getRoutes();
+
+        $this->assertSame($addresses($routes), $addresses($routes->toCompiledRouteCollection(app('router'), app())));
+    }
+
+    /**
      * The dashboard's alerts are links, and a link written out by hand is wrong
      * the moment the panel moves — silently, because a string cannot fail until
      * somebody clicks it. Every one of these pointed at /admin, and every one

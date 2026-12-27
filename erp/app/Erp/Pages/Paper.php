@@ -3,8 +3,8 @@
 namespace App\Erp\Pages;
 
 use App\Erp\OrderSheet;
-use App\Erp\Page;
 use App\Erp\Quick;
+use App\Models\Customer;
 use App\Models\CustomerInvoice;
 use App\Models\CustomerInvoiceVersion;
 use App\Models\Deal;
@@ -16,21 +16,15 @@ use App\Support\Kurdistan;
 use App\Support\Money;
 use App\Support\PaperWords;
 use App\Support\Pricing;
-use App\Support\Typed;
 use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Panel;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Js;
 use Livewire\Attributes\Locked;
 
-/** An invoice or a price offer as the client gets it. erp.js ("erpPaper") sends, saves and prints it. */
-class Paper extends Page
+/** An invoice or a price offer as the client gets it. */
+class Paper extends Sheet
 {
-    protected string $view = 'erp.pages.paper';
-
     #[Locked]
     public string $kind;
 
@@ -83,32 +77,33 @@ class Paper extends Page
 
         return self::cash($this->version === null ? $paper->total : $this->before($paper)->total, $paper).match (true) {
             $this->version !== null => '',
-            $state === 'sent' => ', sent '.self::day($paper->sent_at),
+            $state === 'sent' => ', sent '.Kurdistan::dayOf($paper->sent_at),
             default => ", {$state}",
         };
     }
 
-    protected function getHeaderActions(): array
+    protected function client(): ?Customer
     {
-        $out = fn (string $what, ?string $kind = null) => "\$dispatch('erp-paper', ".Js::from([$what, $kind]).')';
+        return $this->paper()->deal->customer;
+    }
+
+    /** An old version is only looked at. */
+    protected function link(): ?string
+    {
+        return $this->version === null ? parent::link() : null;
+    }
+
+    protected function more(): array
+    {
         $is = fn (string ...$states) => fn (): bool => $this->version === null && in_array($this->paper()->status, $states, true);
         $opens = fn (string $name, string $what, bool $back = false) => Quick::opens($name, ['deal' => $this->paper()->deal_id, $what => $this->paperId] + ($back ? ['back' => true] : [])).'; close()';
 
-        return [
-            Action::make('sendPdf')->label('Send PDF')->color('gray')->alpineClickHandler($out('send', 'pdf')),
-            Action::make('sendPicture')->label('Send picture')->color('gray')->alpineClickHandler($out('send', 'picture')),
-            Action::make('print')->label('Print')->color('gray')->alpineClickHandler($out('print')),
-            ActionGroup::make([
-                Action::make('savePdf')->label('Save the PDF')->icon(Heroicon::OutlinedArrowDownTray)->alpineClickHandler($out('save', 'pdf').'; close()'),
-                Action::make('savePicture')->label('Save the picture')->icon(Heroicon::OutlinedPhoto)->alpineClickHandler($out('save', 'picture').'; close()'),
-                ...($this->kind === 'offer' ? [
-                    Action::make('accepted')->label('They said yes')->icon(Heroicon::OutlinedHandThumbUp)->visible($is('draft', 'sent'))->alpineClickHandler($opens('accepted', 'offer')),
-                    Action::make('notAccepted')->label('They did not say yes')->icon(Heroicon::OutlinedArrowUturnLeft)->visible($is('approved'))->alpineClickHandler($opens('accepted', 'offer', back: true)),
-                ] : [
-                    Action::make('withdraw')->label('Withdraw this invoice')->icon(Heroicon::OutlinedNoSymbol)->visible($is('draft', 'issued'))->alpineClickHandler($opens('withdraw', 'invoice')),
-                    Action::make('putBack')->label('Make it count again')->icon(Heroicon::OutlinedArrowUturnLeft)->visible($is('cancelled'))->alpineClickHandler($opens('withdraw', 'invoice', back: true)),
-                ]),
-            ])->label('More for this paper')->icon(Heroicon::EllipsisHorizontal)->color('gray')->iconButton()->extraAttributes(['class' => 'am-more']),
+        return $this->kind === 'offer' ? [
+            Action::make('accepted')->label('They said yes')->icon(Heroicon::OutlinedHandThumbUp)->visible($is('draft', 'sent'))->alpineClickHandler($opens('accepted', 'offer')),
+            Action::make('notAccepted')->label('They did not say yes')->icon(Heroicon::OutlinedArrowUturnLeft)->visible($is('approved'))->alpineClickHandler($opens('accepted', 'offer', back: true)),
+        ] : [
+            Action::make('withdraw')->label('Withdraw this invoice')->icon(Heroicon::OutlinedNoSymbol)->visible($is('draft', 'issued'))->alpineClickHandler($opens('withdraw', 'invoice')),
+            Action::make('putBack')->label('Make it count again')->icon(Heroicon::OutlinedArrowUturnLeft)->visible($is('cancelled'))->alpineClickHandler($opens('withdraw', 'invoice', back: true)),
         ];
     }
 
@@ -126,7 +121,6 @@ class Paper extends Page
         $this->paper()->update(['show_photos' => $shown]);
     }
 
-    /** It went out: shared, saved or printed. */
     public function sent(): void
     {
         $paper = $this->paper();
@@ -154,9 +148,10 @@ class Paper extends Page
             'photos' => $sheet['hasPhotos'] ? $sheet['photos'] : null,
             'client' => $paper->deal->customer?->name ?? 'the client',
             'chat' => self::chat($paper, $sheet),
+            'link' => $this->link(),
             'changed' => $this->version === null && $invoice !== null && app(InvoiceWriter::class)->differs($invoice) ? OrderSheet::changed($invoice) : null,
             'deal' => $paper->deal_id,
-            'replaced' => $this->version === null ? null : ['on' => self::day($this->before($paper)->created_at), 'by' => self::at($paper)],
+            'replaced' => $this->version === null ? null : ['on' => Kurdistan::dayOf($this->before($paper)->created_at), 'by' => self::at($paper)],
             'older' => $invoice === null ? [] : $invoice->versions()->whereNot('version', $this->version)->orderByDesc('version')->get()->map(fn (CustomerInvoiceVersion $old) => [
                 'key' => $old->id,
                 'name' => CarbonImmutable::parse($old->snapshot['invoice']['updated_on'] ?? $old->snapshot['invoice']['invoice_date'])->format('j M Y'),
@@ -172,21 +167,9 @@ class Paper extends Page
         return $paper->versions()->where('version', $this->version)->firstOrFail();
     }
 
-    /** WhatsApp with the client's chat open and the words ready. Without a number it asks who it is for. */
     private static function chat(CustomerInvoice|Quotation $paper, array $sheet): string
     {
-        $client = $paper->deal->customer;
-        $words = PaperWords::get('hello', $sheet['language'])."\n{$sheet['title']} {$sheet['number']}\n{$sheet['due'][0]}: {$sheet['due'][1]}";
-
-        return 'https://wa.me/'.Typed::international($client?->whatsapp ?: $client?->phone).'?text='.rawurlencode(preg_replace('/[\x{2066}-\x{2069}]/u', '', $words));
-    }
-
-    /** "today", or the day. What is stored is the hour in the app's zone. */
-    private static function day(CarbonInterface $time): string
-    {
-        $day = $time->timezone('Asia/Baghdad');
-
-        return $day->toDateString() === Kurdistan::today()->toDateString() ? 'today' : $day->format('j M Y');
+        return ($paper->deal->customer ?? new Customer)->chat(PaperWords::get('hello', $sheet['language'])."\n{$sheet['title']} {$sheet['number']}\n{$sheet['due'][0]}: {$sheet['due'][1]}");
     }
 
     private static function cash(string $amount, CustomerInvoice|Quotation $paper): string

@@ -2,6 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\Customer;
+use App\Models\CustomerInvoiceLine;
+use App\Models\DealLine;
+use App\Models\QuotationLine;
 use GdImage;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
@@ -9,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
-/** The photos of items: private files that only a signed-in owner opens, each in two sizes. */
+/** The photos of items: private files, each in two sizes. The signed-in owner opens all of them, a client only their own. */
 final class ItemPhoto
 {
     private const FOLDER = 'deal-photos';
@@ -34,6 +38,16 @@ final class ItemPhoto
     public static function url(?string $path, string $size = 'small'): ?string
     {
         return blank($path) ? null : route('filament.new.photo', [$size, basename($path)], false);
+    }
+
+    /** Is it on an order or a paper of this client? */
+    public static function isOf(Customer $client, string $name): bool
+    {
+        $path = self::FOLDER.'/'.$name;
+
+        return DealLine::withTrashed()->where('photo_path', $path)->whereHas('deal', fn ($deal) => $deal->whereBelongsTo($client))->exists()
+            || CustomerInvoiceLine::query()->where('photo_path', $path)->whereHas('invoice', fn ($invoice) => $invoice->whereBelongsTo($client))->exists()
+            || QuotationLine::query()->where('photo_path', $path)->whereHas('quotation.deal', fn ($deal) => $deal->whereBelongsTo($client))->exists();
     }
 
     /** Where the file of this size is, or null when there is no such photo. */

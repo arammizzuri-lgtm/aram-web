@@ -25,13 +25,24 @@ final class Pricing
      */
     public static function byCurrency(iterable $amounts): array
     {
+        return array_filter(self::sums($amounts), fn (Money $sum) => ! self::isCrumb($sum));
+    }
+
+    /**
+     * The same to the last digit, for what is added up again.
+     *
+     * @param  iterable<Money>  $amounts
+     * @return array<string, Money>
+     */
+    public static function sums(iterable $amounts): array
+    {
         $sums = ['USD' => Money::zero('USD')];
 
         foreach ($amounts as $amount) {
             $sums[$amount->currency] = ($sums[$amount->currency] ?? Money::zero($amount->currency))->plus($amount);
         }
 
-        return array_filter($sums, fn (Money $sum) => ! self::isCrumb($sum));
+        return array_filter($sums, fn (Money $sum) => ! $sum->isZero());
     }
 
     /** A price the ERP worked out. Dinars go up to the next 250, small ones to the next whole dinar. */

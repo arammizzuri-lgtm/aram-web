@@ -84,7 +84,8 @@ class ErpPanelProvider extends PanelProvider
             ->livewireComponents([Quick::class])
             ->authenticatedRoutes(fn () => Route::group([], function (): void {
                 Route::get('photos/{size}/{name}', PhotoController::class)->whereIn('size', array_keys(ItemPhoto::SIZES))->where('name', '[\w.-]+')->name('photo');
-                Route::get('papers/{kind}/{paper}', PaperController::class)->whereIn('kind', ['invoice', 'offer'])->whereNumber('paper')->name('paper');
+                Route::get('statements/{customer}', [PaperController::class, 'statement'])->whereNumber('customer')->name('statement');
+                Route::get('papers/{kind}/{paper}', [PaperController::class, 'paper'])->whereIn('kind', ['invoice', 'offer'])->whereNumber('paper')->name('paper');
                 // only GET and POST: some web hosts turn PATCH and DELETE away
                 Route::controller(OrderController::class)->group(function (): void {
                     Route::get('orders/{deal}/sheet', 'sheet');

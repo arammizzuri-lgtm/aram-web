@@ -395,7 +395,7 @@ class PaymentWriter
         CustomerPaymentAllocation::query()->withoutGlobalScopes()->whereKey($matches->modelKeys())->delete();
         $this->refreshInvoice($invoice->fresh());
 
-        return CustomerPayment::query()->findMany($matches->pluck('customer_payment_id'));
+        return CustomerPayment::query()->with('allocations')->findMany($matches->pluck('customer_payment_id'));
     }
 
     // --------------------------------------------------------------- helpers

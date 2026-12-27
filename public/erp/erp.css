@@ -355,6 +355,9 @@ a.erp-row:hover { background: var(--am-glass-2); }
 .erp-goods__head h3 { flex: 1 1 10rem; font-size: .875rem; font-weight: 600; color: var(--am-ink); }
 .erp-goods__head h3 small { margin-inline-start: .5rem; font-weight: 400; }
 .erp-goods > .erp-note { margin: 0 1.25rem 1rem; }
+.erp-pin { display: flex; flex-wrap: wrap; gap: .1rem 1.25rem; padding-bottom: 0; }
+.erp-pin b { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .08em; color: var(--am-ink); }
+.erp-pin + .erp-note { margin: .85rem 1.25rem 0; }
 .erp-good { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .85rem; padding: .5rem 1.25rem; font-size: .875rem; color: var(--am-ink); }
 .erp-good:last-child { padding-bottom: .9rem; }
 .erp-good b { font-weight: 600; overflow-wrap: anywhere; }
@@ -365,7 +368,7 @@ a.erp-row:hover { background: var(--am-glass-2); }
     .erp-share > :is(.erp-share__who, .erp-share__do) { grid-column: 1 / -1; }
     .erp-share__do { display: flex; flex-wrap: wrap; align-items: center; padding-top: .1rem; }
     .erp-goods__head, .erp-good { padding-inline: 1rem; }
-    .erp-goods > .erp-note { margin-inline: 1rem; }
+    .erp-goods > .erp-note, .erp-pin + .erp-note { margin-inline: 1rem; }
     .erp-good > small { order: 1; flex: 1 0 100%; padding-inline-start: 3.6rem; }
 }
 
@@ -414,7 +417,7 @@ a.erp-line:hover { background: var(--am-glass-2); }
 .erp-paper { display: grid; gap: 1rem; width: 100%; max-width: 813px; margin-inline: auto; }
 .erp-paper .erp-tools { justify-content: flex-start; }
 .erp-paper .erp-saying { margin-inline: auto 0; }
-.erp-paper__sheet { aspect-ratio: 813 / 1142; overflow: hidden; }
+.erp-paper__sheet { width: 100%; aspect-ratio: 813 / 1142; overflow: hidden; }   /* the width, or it would come from the height fit() sets */
 .erp-paper__sheet iframe { display: block; width: 813px; max-width: none; height: 1142px; border: 0; transform-origin: 0 0; color-scheme: light; }
 
 /* ───────── Home: a line with the button that solves it; the months, with their bars as the switch ───────── */

@@ -69,6 +69,13 @@ document.addEventListener('alpine:init', () => {
         (undo ? it.seconds(15).actions([new FilamentNotificationAction('undo').label('Undo').button().color('gray').dispatch(...undo).close()]) : it.seconds(10).danger()).send();
     };
 
+    /** A link for the client. Where a browser keeps its clipboard closed, it stands in a box to be copied by hand. */
+    const copy = async (link) => {
+        try { await navigator.clipboard.writeText(link); } catch { return void prompt('Copy this link', link); }
+        new FilamentNotification().title('Link copied').success().send();
+    };
+    Alpine.magic('copy', () => copy);
+
     // two cookies have this name, the ERP's and the website's: the one of the longer path, ours, comes first
     const key = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
     const ask = (line, method, url, body) => {
@@ -357,8 +364,9 @@ document.addEventListener('alpine:init', () => {
         },
 
         async act(what, kind) {
-            const { src, contentWindow } = this.frame(), { paper } = contentWindow, { chat, client } = this.$root.dataset;
+            const { src, contentWindow } = this.frame(), { paper } = contentWindow, { chat, client, link } = this.$root.dataset;
             if (this.says) return;
+            if (what === 'link') { await copy(link); return this.$wire.sent(); }
             if (! paper) return notice('The paper is not open. Load the page again.');
 
             if (what === 'print') {

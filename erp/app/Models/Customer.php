@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\FoundByName;
 use App\Services\Customers\CustomerAccount;
+use App\Support\Typed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,9 +28,15 @@ class Customer extends Model
         'is_blocked', 'blocked_reason', 'sales_rep_id', 'rating', 'is_active', 'notes',
     ];
 
+    /** The way in to their private page (ClientDoor) goes nowhere by accident. */
+    protected $hidden = ['page_token', 'page_pin'];
+
     protected function casts(): array
     {
         return [
+            'page_pin' => 'encrypted',
+            'page_opened_at' => 'datetime',
+            'page_seen_at' => 'datetime',
             'credit_limit' => 'decimal:2',
             'payment_terms_days' => 'integer',
             'opening_balance' => 'decimal:2',
@@ -71,6 +78,13 @@ class Customer extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(CustomerPayment::class);
+    }
+
+    /** WhatsApp with their chat open and the words ready. Without a number it asks who it is for. */
+    public function chat(string $words): string
+    {
+        // the marks that keep a number from left to right are for a page, not for a message
+        return 'https://wa.me/'.Typed::international($this->whatsapp ?: $this->phone).'?text='.rawurlencode(preg_replace('/[\x{2066}-\x{2069}]/u', '', $words));
     }
 
     /** What this customer owes, in USD. An advance reduces it, matched to an invoice or not. */

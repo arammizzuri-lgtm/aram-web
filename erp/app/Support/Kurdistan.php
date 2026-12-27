@@ -24,6 +24,14 @@ final class Kurdistan
         return $day?->format($day->year === self::today()->year ? 'j M' : 'j M Y');
     }
 
+    /** The day of something stored with its hour, which is kept in the app's own zone: "today" or "20 Dec 2026". */
+    public static function dayOf(CarbonInterface $time): string
+    {
+        $day = $time->timezone('Asia/Baghdad');
+
+        return $day->toDateString() === self::now()->toDateString() ? 'today' : $day->format('j M Y');
+    }
+
     /** The day it is there, as the dates in the database are read: midnight, in the app's own zone. */
     public static function today(): CarbonImmutable
     {

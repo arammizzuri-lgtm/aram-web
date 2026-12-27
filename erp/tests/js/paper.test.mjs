@@ -73,7 +73,7 @@ test('the PDF: every part is where its list says, and the pictures are in it unc
 // ───────── sent, saved, printed ─────────
 
 /** The page of a paper on this device; `share` is what the phone's list does. */
-function page({ phone = false, share, canShare = true, make } = {}) {
+function page({ phone = false, share, canShare = true, make, clipboard } = {}) {
     const did = [], notices = [], made = [];
     let factory;
     const files = make ?? (async (kind) => (kind === 'pdf' ? ['Invoice 1.pdf'] : ['Invoice 1, page 1.png', 'Invoice 1, page 2.png']).map((name) => ({ name })));
@@ -84,13 +84,14 @@ function page({ phone = false, share, canShare = true, make } = {}) {
             addEventListener: (name, act) => name === 'alpine:init' && (window.start = act),
             createElement: () => ({ click() { did.push(['save', this.download]); } }),
         },
-        Alpine: { data: (name, act) => { if (name === 'erpPaper') factory = act; }, reactive: (it) => it },
+        Alpine: { data: (name, act) => { if (name === 'erpPaper') factory = act; }, magic: () => {}, reactive: (it) => it },
         FilamentNotification: class { constructor() { notices.push(this); } title(words) { this.words = words; return this; } body(more) { this.more = more; return this; } danger() { this.bad = true; return this; } success() { return this; } seconds() { return this; } actions(list) { this.list = list; return this; } send() {} },
         FilamentNotificationAction: function () { return button(); },
         MutationObserver: class { observe() {} }, ResizeObserver: class { observe() {} disconnect() {} },
         URL: { createObjectURL: (file) => `blob:${file.name}`, revokeObjectURL() {} },
         matchMedia: (what) => ({ matches: phone && what === '(pointer: coarse)' }),
-        navigator: phone ? { canShare: ({ files }) => canShare && files.length > 0, share: async (what) => { did.push(['share', Object.keys(what), what.files.map((file) => file.name)]); await share?.(); } } : {},
+        navigator: phone ? { canShare: ({ files }) => canShare && files.length > 0, share: async (what) => { did.push(['share', Object.keys(what), what.files.map((file) => file.name)]); await share?.(); } } : { clipboard },
+        prompt: (says, text) => did.push(['prompt', text]),
         open: (address) => { did.push(['open', address]); }, addEventListener() {}, setTimeout: () => 0, clearTimeout() {}, console, Math,
     };
     window.window = window;
@@ -101,7 +102,7 @@ function page({ phone = false, share, canShare = true, make } = {}) {
         contentWindow: { paper: { ready: Promise.resolve(), files: (kind) => { made.push(kind); return files(kind); } }, focus() {}, print: () => did.push(['print']) },
     };
     const at = Object.assign(factory(), {
-        $root: { querySelector: () => frame, dataset: { chat: 'https://wa.me/9647501234567?text=Hello', client: 'Client A' } },
+        $root: { querySelector: () => frame, dataset: { chat: 'https://wa.me/9647501234567?text=Hello', client: 'Client A', link: 'https://example.com/erp/c/abc' } },
         $wire: { sent: () => did.push(['sent']) },
     });
     at.init();
@@ -155,6 +156,17 @@ test('a phone that shares no files saves it and opens the chat', async () => {
     const { at, did } = page({ phone: true, canShare: false });
     await at.act('send', 'pdf');
     assert.deepEqual(did.map(([what]) => what), ['save', 'open', 'sent']);
+});
+
+test('the link to their page is copied, and that counts as sent', async () => {
+    const did = [], { at, did: then, notices } = page({ clipboard: { writeText: async (text) => did.push(text) } });
+    await at.act('link');
+    assert.deepEqual([did, then, notices[0].words], [['https://example.com/erp/c/abc'], [['sent']], 'Link copied']);
+
+    // a browser that keeps its clipboard closed shows the link to be copied by hand
+    const closed = page();
+    await closed.at.act('link');
+    assert.deepEqual([closed.did, closed.notices], [[['prompt', 'https://example.com/erp/c/abc'], ['sent']], []]);
 });
 
 test('print: the paper by itself, on a phone in a page of its own', async () => {

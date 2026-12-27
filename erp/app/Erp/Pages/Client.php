@@ -8,9 +8,14 @@ use App\Erp\Quick;
 use App\Models\Customer;
 use App\Models\CustomerInvoice;
 use App\Models\Deal;
+use App\Models\Quotation;
+use App\Services\Customers\ClientDoor;
+use App\Services\Customers\ClientPage;
 use App\Services\Customers\CustomerAccount;
 use App\Services\Deals\Finished;
+use App\Support\Kurdistan;
 use App\Support\Money;
+use App\Support\PaperWords;
 use App\Support\Pricing;
 use Filament\Actions\Action;
 use Filament\Panel;
@@ -63,6 +68,7 @@ class Client extends Page
         return [
             Action::make('payment')->label('+ Payment')->color('gray')->alpineClickHandler(Quick::opens('received', ['client' => $this->clientId])),
             Action::make('order')->label('New order')->color('gray')->alpineClickHandler(Quick::opens('order', ['client' => $this->clientId])),
+            Action::make('statement')->label('Statement')->color('gray')->url(Statement::getUrl(['customer' => $this->clientId], panel: 'new')),
         ];
     }
 
@@ -82,6 +88,7 @@ class Client extends Page
         $finished = Finished::ids();
 
         return [
+            'page' => ClientDoor::isOpen($client) ? self::theirPage($client) : null,
             'left' => CustomerAccount::words($owes),
             'unpaid' => $unpaid->map(fn (CustomerInvoice $invoice) => [
                 'key' => $invoice->id,
@@ -97,6 +104,30 @@ class Client extends Page
             'allOrders' => $client->deals()->count() > self::MANY ? Orders::getUrl(['q' => $client->name, 'show' => 'all']) : null,
             'payments' => PaymentRow::newest($client->payments()->with(PaymentRow::FROM_CLIENT)->get(), self::MANY),
             'allPayments' => $client->payments->count() > self::MANY ? Payments::getUrl(['q' => $client->name]) : null,
+        ];
+    }
+
+    /**
+     * The card of their private page. The link and the PIN go out in two messages: a link that is sent on shows nothing.
+     *
+     * @return array<string, mixed>
+     */
+    private static function theirPage(Customer $client): array
+    {
+        $word = fn (string $word) => PaperWords::get($word, $client->document_language);
+        $seen = $client->page_seen_at === null ? null : Kurdistan::dayOf($client->page_seen_at);
+
+        return [
+            'link' => $link = ClientDoor::address($client),
+            'pin' => $client->page_pin,
+            'sendLink' => $client->chat("{$word('hello')}\n{$word('page_link')}\n{$link}"),
+            'sendPin' => $client->chat("{$word('page_pin')}: {$client->page_pin}"),
+            'seen' => match ($seen) {
+                null => 'They have not opened it yet', 'today' => 'They opened it today', default => "They opened it on {$seen}",
+            },
+            'unsent' => ClientPage::unsent($client)->map(fn (CustomerInvoice|Quotation $paper) => [
+                'name' => ($paper instanceof Quotation ? 'Price offer' : 'Invoice')." {$paper->number}", 'url' => Paper::at($paper),
+            ])->all(),
         ];
     }
 }

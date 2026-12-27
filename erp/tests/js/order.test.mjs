@@ -23,7 +23,7 @@ function open(items, server, phone = false) {
             documentElement: { classList: { contains: () => false } }, cookie: 'other=1; XSRF-TOKEN=mine%3D; XSRF-TOKEN=the-website',
             querySelector: () => null, querySelectorAll: () => [], addEventListener: listen,
         },
-        Alpine: { data: (name, factory) => { if (name === 'erpOrder') make = factory; }, reactive: (it) => it, raw: (it) => it },
+        Alpine: { data: (name, factory) => { if (name === 'erpOrder') make = factory; }, magic: () => {}, reactive: (it) => it, raw: (it) => it },
         Livewire: { dispatch: (name) => told.push(name), hook: (name, act) => { hooks[name] = act; } },
         FilamentNotification: class {
             constructor() { notices.push(this); }

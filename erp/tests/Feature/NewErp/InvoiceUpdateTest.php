@@ -5,6 +5,7 @@ namespace Tests\Feature\NewErp;
 use App\Models\Consignment;
 use App\Models\CustomerInvoice;
 use App\Models\Deal;
+use App\Services\Customers\CustomerAccount;
 use App\Services\Deals\InvoiceWriter;
 use App\Services\Deals\OrderWriter;
 use App\Services\Deals\PaymentWriter;
@@ -181,6 +182,21 @@ class InvoiceUpdateTest extends TestCase
             'subtotal' => 3.3465, 'total' => 3.3465, 'total_base' => 3.3465, 'invoice_date' => '2026-10-02']);
         $invoice->lines()->create(['deal_line_id' => $line->id, 'description' => 'Lamp', 'quantity' => 3, 'unit' => 'pcs', 'unit_price' => 1.1155, 'line_total' => 3.3465]);
         $this->assertFalse($this->differs($invoice));
+    }
+
+    public function test_an_invoice_paid_in_two_goes_can_be_withdrawn(): void
+    {
+        $deal = $this->order();
+        $this->item($deal, ['unit_price' => 100]);
+        $invoice = $this->writer()->make($this->sync($deal));
+        foreach ([30, 20] as $amount) {
+            app(PaymentWriter::class)->receive($this->client(), $amount, 'USD', settle: true);
+        }
+        $this->assertSame('$50.00', $invoice->fresh()->left()->display());
+
+        $this->writer()->withdraw($invoice->fresh());
+
+        $this->assertSame('$50 credit', CustomerAccount::words(app(CustomerAccount::class)->owes($this->client())));
     }
 
     public function test_an_invoice_can_be_withdrawn_with_money_on_it(): void

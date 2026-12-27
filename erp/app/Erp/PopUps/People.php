@@ -9,6 +9,7 @@ use App\Erp\Pages\Suppliers;
 use App\Models\Customer;
 use App\Models\Deal;
 use App\Models\Supplier;
+use App\Services\Customers\ClientDoor;
 use App\Support\Typed;
 use Closure;
 use Filament\Actions\Action;
@@ -42,6 +43,30 @@ trait People
             ToggleButtons::make('default_currency')->label('Pays in')->options(['USD' => 'Dollars', 'IQD' => 'Dinars'])->grouped()->required()->markAsRequired(false),
             self::earlier($client, 'What they still owed you when they were added'),
         ]);
+    }
+
+    /** Their private page. {client, do: on, off or pin} */
+    protected function clientPageAction(): Action
+    {
+        return $this->popUp('clientPage', function (array $data, ?Deal $deal, array $arguments): string|Notification {
+            $client = Customer::query()->findOrFail($arguments['client']);
+            $does = ($arguments['back'] ?? false) ? 'on' : $arguments['do'];
+            match ($does) {
+                'on' => ClientDoor::open($client),
+                'off' => ClientDoor::close($client),
+                'pin' => ClientDoor::newPin($client),
+            };
+
+            return match ($does) {
+                'on' => 'Their page is on',
+                'off' => Notification::make()->success()->title('Their page is off')->actions([self::undo('clientPage', $arguments)]),
+                'pin' => 'New PIN made. Now send it to them',
+            };
+        })
+            ->modalHidden(fn (array $arguments) => $arguments['do'] !== 'pin')
+            ->modalHeading('A new PIN?')
+            ->modalDescription('The old PIN stops working, also on a phone that is in already. You send them the new one.')
+            ->modalSubmitActionLabel('Make a new PIN');
     }
 
     /** {supplier?} */

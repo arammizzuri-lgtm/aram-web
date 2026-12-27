@@ -11,7 +11,7 @@
             <button type="button" class="am-btn am-btn--small" x-data x-on:click="{{ Quick::opens('updateInvoice', ['deal' => $deal, 'invoice' => $changed['id']]) }}">Update the invoice</button></p>
     @endif
 
-    <div class="erp-paper" x-data="erpPaper" data-chat="{{ $chat }}" data-client="{{ $client }}" x-on:erp-paper.window="act(...$event.detail)">
+    <div class="erp-paper" x-data="erpPaper" data-chat="{{ $chat }}" data-client="{{ $client }}" @if ($link) data-link="{{ $link }}" @endif x-on:erp-paper.window="act(...$event.detail)">
         <div class="erp-tools">
             @if (! $replaced)
                 <div class="am-seg" role="group" aria-label="Language of the paper">

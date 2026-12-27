@@ -18,13 +18,14 @@ img { display: block; }
 .stamp { margin-top: 26px; font-size: 17px; font-weight: 600; color: var(--red); }
 
 .for { display: flex; justify-content: space-between; gap: 40px; margin: 34px 0 26px; }
-.for > :last-child { flex: none; text-align: end; }
+.for > :last-child:not(:first-child) { flex: none; text-align: end; }
 .for__what { font-size: 12px; color: var(--sub); }
 .for__name { font-size: 17px; font-weight: 600; }
 .again { margin-bottom: 14px; font-size: 12px; color: var(--sub); }
 
 table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .is-photo { width: 74px; }
+.is-day { width: 96px; }
 .is-quantity { width: 104px; }
 .is-price { width: 112px; }
 col.is-amount { width: 124px; }
@@ -33,6 +34,7 @@ td { padding: 9px 0; border-bottom: 1px solid var(--line); vertical-align: middl
 .is-number { text-align: end; }
 .photo { width: 58px; height: 58px; object-fit: cover; }
 .name { padding-inline-end: 14px; font-weight: 600; }
+.part { padding-top: 22px; font-size: 15px; font-weight: 600; }
 .more { padding-inline-end: 14px; font-size: 12px; color: var(--sub); }
 
 .end { padding-top: 16px; }
@@ -46,8 +48,19 @@ td { padding: 9px 0; border-bottom: 1px solid var(--line); vertical-align: middl
 .notes { max-width: 480px; margin-top: 34px; white-space: pre-line; color: var(--sub); }
 .foot { position: absolute; inset: auto 56px 32px; display: flex; justify-content: space-between; font-size: 11px; color: var(--sub); }
 
+/* opened by a client with their link: what they can do stands above it, as large on a phone as on a laptop */
+.is-alone { margin: 0 auto; background: #EFEBE2; }
+.bar { display: flex; gap: .7em; margin-bottom: 12px; font-size: 16px; }
+.bar > * { padding: .55em 1.1em; border: 1px solid #BDB6AA; border-radius: .6em; background: #fff; font: inherit; font-weight: 600; color: var(--ink); text-decoration: none; cursor: pointer; }
+.bar > :hover { border-color: var(--ink); }
+.bar > :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.bar > :disabled { color: var(--sub); }
+.bar > .bar__yes { margin-inline-start: auto; background: #E8B834; border-color: #E8B834; }
+@media (max-device-width: 700px) { .bar { font-size: 32px; } }
+
 @page { size: A4; margin: 0; }
 @media print {
+    .bar { display: none; }
     html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { width: 793px; padding: 0; }
     .sheet { margin: 0 !important; box-shadow: none; break-after: page; }
