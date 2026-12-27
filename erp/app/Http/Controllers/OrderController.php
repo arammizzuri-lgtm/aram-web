@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Erp\OrderSheet;
 use App\Models\Deal;
 use App\Models\DealLine;
+use App\Models\Unit;
 use App\Services\Deals\CatalogueLookup;
 use App\Services\Deals\ItemSteps;
 use App\Services\Deals\OrderWriter;
+use App\Services\Suppliers\PriceList;
 use App\Support\ItemPhoto;
 use App\Support\Money;
 use App\Support\Pricing;
@@ -119,7 +121,11 @@ class OrderController extends Controller
             return [];
         }
         $before = DealLine::query()->with(['deal', 'supplier'])->whereHas('deal')->whereNull('resent_for_id')->whereNot('description', '')
-            ->where(fn ($query) => $query->where('description', 'like', "%{$typed}%")->orWhere('description_ku', 'like', "%{$typed}%"))
+            ->where(function ($line) use ($typed): void {
+                foreach (preg_split('/\s+/u', $typed) as $word) {
+                    $line->where(fn ($line) => $line->where('description', 'like', "%{$word}%")->orWhere('description_ku', 'like', "%{$word}%"));
+                }
+            })
             ->latest('id')->limit(200)->get()
             ->unique(fn (DealLine $line) => mb_strtolower($line->description).'|'.$line->supplier_id)->take(8);
 
@@ -129,7 +135,10 @@ class OrderController extends Controller
                 'cost' => (float) $line->unit_cost ? Money::of($line->unit_cost, $line->cost_currency)->short() : null,
                 'price' => (float) $line->unit_price ? Money::of($line->unit_price, $line->deal->sell_currency ?: 'USD')->short() : null,
             ]),
-            ...collect($this->lists->search($typed, 4))->take(8)->map(fn (string $label, string $key) => ['key' => $key, 'name' => $label])->values(),
+            ...PriceList::items($typed)->take(8)->map(fn (array $item) => [
+                'key' => $item['key'], 'name' => $item['name'], 'photo' => ItemPhoto::url($item['photo']), 'supplier' => $item['supplier'],
+                'cost' => $item['cost'] === null ? null : Money::of($item['cost'], $item['currency'])->short(),
+            ]),
         ];
     }
 
@@ -147,8 +156,11 @@ class OrderController extends Controller
     /** @return array<string, mixed> the boxes of an item of the price lists, with the price of the client's group */
     private function listed(string $key, Deal $deal): array
     {
-        $found = $this->lists->resolve($key, 1, $deal->customer?->customer_type_id)
+        // the third part is the size of a crystal; in the lists by quantity it is from how many this cost counts
+        [$kind, , $many] = explode(':', $key) + ['', '', '1'];
+        $found = $this->lists->resolve($key, $kind === 'item' ? (float) $many : 1, $deal->customer?->customer_type_id)
             ?? throw new InvalidArgumentException('This is no longer in the price lists');
+        $found['unit'] = (new Unit(['code' => $found['unit']]))->short();
 
         return array_filter(Arr::except($found, ['list_price', 'list_price_currency']))
             + (filled($found['list_price']) ? self::price((string) $found['list_price'], $found['list_price_currency'], $deal) : []);

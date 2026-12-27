@@ -12,6 +12,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use InvalidArgumentException;
@@ -19,9 +20,6 @@ use InvalidArgumentException;
 /** Other costs, of an order or of the business. */
 trait Costs
 {
-    /** What an order can cost besides its goods and its delivery. */
-    private const AT_AN_ORDER = ['CUSTOMS' => 'Customs', 'TRANSPORT' => 'Delivery in Kurdistan', 'TRANSFER' => 'Sending money', 'OTHER' => 'Something else'];
-
     protected function costAction(): Action
     {
         $saved = fn (array $about) => Expense::with('category')->find($about['cost'] ?? null);
@@ -32,10 +30,11 @@ trait Costs
                 return $this->remove($cost, 'Cost');
             }
             (float) $data['amount'] > 0 || throw new InvalidArgumentException('Type the amount');
-            ($cost ?? new Expense(['status' => 'paid', 'created_by' => auth()->id()]))->fill([
+            ($cost ?? new Expense(['created_by' => auth()->id()]))->fill([
+                'status' => 'paid', // a draft of the old ERP too: nobody opens it to leave it out
                 'expense_category_id' => ExpenseCategory::query()->where('code', $data['kind'])->valueOrFail('id'),
                 'deal_id' => array_key_exists('order', $data) ? $data['order'] : ($cost ? $cost->deal_id : $deal?->id),
-                'description' => trim((string) $data['description']) ?: self::kinds()[$data['kind']],
+                'description' => trim((string) $data['description']) ?: self::kinds($cost)[$data['kind']],
                 'amount' => $data['amount'], 'currency' => $data['currency'], 'expense_date' => $data['date'],
                 'exchange_rate' => $data['currency'] === 'USD' ? 1 : ((float) ($data['rate'] ?? 0) ?: throw new InvalidArgumentException('Type the rate')),
             ])->save();
@@ -49,18 +48,19 @@ trait Costs
                 $rate = $cost && $cost->currency !== 'USD' ? $cost->exchange_rate : app(LastRate::class)->of('IQD');
 
                 return [
-                    'kind' => $kind = $cost?->category?->code,
+                    'kind' => $cost?->category?->code,
                     'amount' => $cost ? Typed::shown($cost->amount) : null,
                     'currency' => $cost?->currency ?? 'USD',
                     'rate' => $rate === null ? null : Typed::shown($rate),
                     'order' => $cost ? $cost->deal_id : $arguments['deal'] ?? null,
                     'date' => ($cost?->expense_date ?? Kurdistan::today())->toDateString(),
-                    'description' => $cost && $cost->description !== (self::kinds()[$kind] ?? null) ? $cost->description : null,
+                    'description' => $cost && $cost->description !== $cost->category?->called() ? $cost->description : null,
                 ];
             })
             ->schema(fn (array $arguments) => [
+                Text::make('This was a draft and did not count. Save it, and it counts.')->visible($saved($arguments)?->counts() === false),
                 ToggleButtons::make('kind')->label('What for')->inline()->required()
-                    ->options(isset($arguments['deal']) ? self::AT_AN_ORDER + array_intersect_key(self::kinds(), [$saved($arguments)?->category?->code => true]) : self::kinds()),
+                    ->options(isset($arguments['deal']) ? self::kinds($saved($arguments), ExpenseCategory::AT_AN_ORDER) : self::kinds($saved($arguments))),
                 Box::money('amount', ['USD' => '$', 'IQD' => 'IQD', 'CNY' => '¥'], live: true, switched: fn (Set $set, string $state) => $state === 'USD'
                     || $set('rate', ($rate = app(LastRate::class)->of($state)) === null ? null : Typed::shown($rate))),
                 Box::number('rate')->label(fn (Get $get) => $get('currency') === 'CNY' ? 'Yuan for $1' : 'Dinars for $1')
@@ -71,9 +71,10 @@ trait Costs
             ]);
     }
 
-    /** @return array<string, string> */
-    private static function kinds(): array
+    /** @return array<string, string> all that are in use or only these, and always the one a saved cost has */
+    private static function kinds(?Expense $of = null, ?array $only = null): array
     {
-        return once(fn () => array_replace(ExpenseCategory::query()->where('is_active', true)->orderBy('sort_order')->pluck('name', 'code')->all(), self::AT_AN_ORDER));
+        return ($only ?? array_replace(ExpenseCategory::query()->where('is_active', true)->orderBy('sort_order')->pluck('name', 'code')->all(), ExpenseCategory::AT_AN_ORDER))
+            + ($of?->category ? [$of->category->code => $of->category->called()] : []);
     }
 }

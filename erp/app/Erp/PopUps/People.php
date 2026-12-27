@@ -10,6 +10,7 @@ use App\Models\Customer;
 use App\Models\Deal;
 use App\Models\Supplier;
 use App\Services\Customers\ClientDoor;
+use App\Services\Suppliers\PriceList;
 use App\Support\Typed;
 use Closure;
 use Filament\Actions\Action;
@@ -78,7 +79,7 @@ trait People
             return match (true) {
                 $orders > 0 => "is in {$orders} ".($orders === 1 ? 'order' : 'orders').'. Give its items another supplier first',
                 $supplier->payments()->exists() => 'has a payment. Delete it first',
-                $supplier->products()->exists() || $supplier->crystalProducts()->exists() || $supplier->catalogueItems()->exists() => 'has a price list. Delete that first',
+                PriceList::goods($supplier->id)->isNotEmpty() => 'has a price list. Delete its goods first',
                 default => null,
             };
         }, fn (?Supplier $supplier) => [

@@ -95,7 +95,7 @@ class WhatChanged extends Page
         $costs = fn (Builder $costs) => $costs->with('category')->latest('expense_date')->latest('id')->get()->map(fn (Expense $cost) => [
             'key' => $cost->id,
             'name' => $cost->description,
-            'says' => implode(', ', array_filter([$cost->category?->name, Kurdistan::day($cost->expense_date)])),
+            'says' => implode(', ', array_filter([$cost->category?->called(), Kurdistan::day($cost->expense_date)])),
             'amount' => Pricing::cash(Money::of($cost->amount, $cost->currency))->short(),
             'opens' => ['cost', ['cost' => $cost->id]],
         ])->all();

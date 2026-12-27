@@ -17,6 +17,12 @@ class Unit extends Model
         ];
     }
 
+    /** As on the page of an order. */
+    public function short(): string
+    {
+        return ['M2' => 'm²', 'M3' => 'm³', 'CTN' => 'box'][$this->code] ?? mb_strtolower($this->code);
+    }
+
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);

@@ -118,8 +118,9 @@ final class OrderSheet
     private function totals(): array
     {
         $profit = $this->profit;
-        $rows = fn (array $rows) => collect($rows)->reject(fn (Money $money) => Pricing::isCrumb($money))->map(fn (Money $money, string $name) => [$name, self::cash($money)])->values()->all();
-        $kinds = $this->deal->charges->groupBy('kind')->map(fn (Collection $charges) => Money::sum(...$charges->map(fn (DealCharge $charge) => $this->deal->toBase($charge->money($this->deal->sell_currency)))));
+        ['pays' => $pays, 'costs' => $costs] = self::parts($profit);
+        $rows = fn (array $rows) => collect($rows)->reject(fn (Money $money) => Pricing::isCrumb($money))
+            ->map(fn (Money $money, string $name) => [$name === 'Commission' && $this->deal->commission_hidden ? 'Commission, inside the prices' : $name, self::cash($money)])->values()->all();
 
         return [
             'pays' => self::cash($profit->clientPays),
@@ -130,17 +131,35 @@ final class OrderSheet
             'loss' => $profit->profit->isNegative(),
             'final' => $profit->isFinal(),
             'open' => $profit->open,
-            'payLines' => $rows([
+            'payLines' => $rows($pays),
+            'costLines' => $rows($costs),
+        ];
+    }
+
+    /**
+     * What an order is made of, in dollars, under the words that stand for it everywhere.
+     *
+     * @return array{pays: array<string, Money>, costs: array<string, Money>}
+     */
+    public static function parts(Profit $profit): array
+    {
+        $deal = $profit->deal;
+        $charged = fn (Collection $charges) => Money::sum(Money::zero('USD'), ...$charges->map(fn (DealCharge $charge) => $deal->toBase($charge->money($deal->sell_currency)))->values());
+        // nobody pays for a cancelled order
+        $kinds = $deal->charges->take($deal->status === 'cancelled' ? 0 : null)->groupBy(fn (DealCharge $charge) => in_array($charge->kind, ['delivery', 'handling'], true) ? $charge->kind : 'other');
+
+        return [
+            'pays' => [
                 'Items' => $profit->items,
-                $this->deal->commission_hidden ? 'Commission, inside the prices' : 'Commission' => $profit->commission,
-                'Delivery' => $kinds['delivery'] ?? Money::zero('USD'),
-                'Handling' => $kinds['handling'] ?? Money::zero('USD'),
-                'Other' => Money::sum(Money::zero('USD'), ...$kinds->except(['delivery', 'handling'])->values()),
+                'Commission' => $profit->commission,
+                'Delivery' => $charged($kinds->get('delivery', collect())),
+                'Handling' => $charged($kinds->get('handling', collect())),
+                'Other' => $charged($kinds->get('other', collect())),
                 'Discount' => $profit->discount->negated(),
                 'Back to the client' => $profit->backToClient->negated(),
                 'The dinar rate changed' => $profit->rateDifference,
-            ]),
-            'costLines' => $rows([
+            ],
+            'costs' => [
                 'Goods' => $profit->goods,
                 'Sending the money' => $profit->sending,
                 'Delivery inside China' => $profit->insideChina,
@@ -148,7 +167,7 @@ final class OrderSheet
                 'Other costs' => $profit->other,
                 "Suppliers' discount" => $profit->supplierDiscount->negated(),
                 'Back from suppliers' => $profit->backFromSupplier->negated(),
-            ]),
+            ],
         ];
     }
 

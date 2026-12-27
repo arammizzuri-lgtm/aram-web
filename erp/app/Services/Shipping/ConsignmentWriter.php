@@ -158,6 +158,8 @@ class ConsignmentWriter
      */
     public function settleOrders(Collection $deliveryIds, Collection $dealIds): void
     {
+        $toCount = $dealIds;
+
         foreach (Consignment::query()->with('deals')->findMany($deliveryIds->filter()->unique()) as $delivery) {
             $alone = $delivery->deals->count() === 1;
             $with = DealLine::query()->where('consignment_id', $delivery->id)->whereIn('deal_id', $dealIds)->distinct()->pluck('deal_id');
@@ -176,9 +178,38 @@ class ConsignmentWriter
             }
 
             $this->applyWholeBillToSoleDeal($delivery->refresh());
+            // the part of the others may be another one now, and their price follows it
+            $toCount = $toCount->concat($delivery->deals->modelKeys());
         }
 
-        Deal::query()->findMany($dealIds->unique())->each(fn (Deal $deal) => $this->deals->sync($deal));
+        Deal::query()->findMany($toCount->unique())->each(fn (Deal $deal) => $this->deals->sync($deal));
+    }
+
+    /** An order was deleted: one that is alone on a delivery now has the whole bill. */
+    public function orderGone(Deal $deal): void
+    {
+        DB::transaction(fn () => $this->settleOrders($deal->consignments()->pluck('consignments.id'), collect()));
+    }
+
+    /** It is back, and so is its part of the bill: the one that had the whole bill meanwhile keeps the rest. */
+    public function orderBack(Deal $deal): void
+    {
+        DB::transaction(function () use ($deal) {
+            $deliveries = $deal->consignments()->with('deals')->get();
+
+            foreach ($deliveries->whereNotNull('freight_amount') as $delivery) {
+                $others = $delivery->deals->except($deal->id);
+                if ($others->count() !== 1 || $others->first()->pivot->share_is_manual) {
+                    continue;
+                }
+
+                $typed = (bool) $delivery->deals->find($deal->id)->pivot->share_is_manual;
+                $rest = Money::of($others->first()->pivot->freight_share, $delivery->freight_currency ?: 'USD')->plus($this->leftToDivide($delivery));
+                $this->applySplit($delivery, [$others->first()->id => $typed && $rest->isPositive() ? $rest->amount : 0], $typed);
+            }
+
+            $this->settleOrders($deliveries->pluck('id'), collect([$deal->id]));
+        });
     }
 
     /** What the cargo company asks for all of it. Empty means not known yet. */
@@ -283,7 +314,7 @@ class ConsignmentWriter
                 'delivered_at' => $to >= 3 ? $delivery->delivered_at ?? $on : null,
             ]);
 
-            foreach ($delivery->lines()->get() as $line) {
+            foreach ($delivery->allLines()->get() as $line) {
                 $line->update([
                     'bought_at' => $line->bought_at ?? ($to >= 1 ? $on : null),
                     'in_china_at' => $line->in_china_at ?? ($to >= 1 ? $on : null),

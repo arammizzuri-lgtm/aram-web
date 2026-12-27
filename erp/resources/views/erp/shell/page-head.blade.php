@@ -20,10 +20,9 @@
         @endif
     </div>
     @if ($tabs)
-        <nav class="am-tabs" aria-label="{{ $place }}" x-data x-init="$el.querySelector('.is-on')?.scrollIntoView({ block: 'nearest', inline: 'center' })">
+        <nav class="am-tabs" aria-label="{{ $place }}" x-data x-init="document.fonts.ready.then(() => $el.querySelector('.is-on')?.scrollIntoView({ block: 'nearest', inline: 'center' }))">
             @foreach ($tabs as $tab)
-                {{-- a page of the old ERP has the old look, so it is loaded whole --}}
-                <a {{ \Filament\Support\generate_href_html($tab['url'], shouldOpenInSpaMode: $tab['new']) }} @class(['is-on' => $tab['on']]) @if ($tab['on']) aria-current="page" @endif>{{ $tab['label'] }}</a>
+                <a {{ \Filament\Support\generate_href_html($tab['url']) }} @class(['is-on' => $tab['on']]) @if ($tab['on']) aria-current="page" @endif>{{ $tab['label'] }}</a>
             @endforeach
         </nav>
     @endif

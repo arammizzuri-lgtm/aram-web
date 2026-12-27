@@ -5,8 +5,10 @@ namespace App\Services\Deals;
 use App\Models\CatalogueItem;
 use App\Models\CrystalPrice;
 use App\Models\CrystalProduct;
+use App\Models\CrystalSize;
 use App\Models\Product;
 use App\Models\ProductSize;
+use App\Services\Suppliers\PriceList;
 
 /**
  * The bridge from the price lists to a deal line.
@@ -160,9 +162,9 @@ class CatalogueLookup
         return $this->payload(
             // The trail, because "20mm" on an invoice line is not a description
             // of anything — "Flat Crystal P13 · 20mm" is.
-            description: trim($product->pathLabel(' ').' · '.$size->label),
-            descriptionKu: $product->name_ku,
-            descriptionZh: $product->name_zh,
+            description: self::called($product, $size->label),
+            descriptionKu: blank($product->name_ku) ? null : PriceList::called([], $product->name_ku, $size->label),
+            descriptionZh: blank($product->name_zh) ? null : PriceList::called([], $product->name_zh, $size->label),
             unit: $product->unit?->code,
             supplierId: $product->supplier_id,
             unitCost: $size->cost_price,
@@ -171,7 +173,13 @@ class CatalogueLookup
             listPrice: null,
             listCurrency: null,
             ids: ['product_id' => $product->id, 'product_size_id' => $size->id],
+            photo: $product->photo_path,
         );
+    }
+
+    private static function called(Product $product, string $size = ''): string
+    {
+        return PriceList::called(array_slice($product->pathNames(), 0, -1), $product->name, $size);
     }
 
     /** @return array<string, mixed>|null */
@@ -216,17 +224,18 @@ class CatalogueLookup
         $listCurrency = $sell?->currency ?? ($product->selling_price_currency ?: 'USD');
 
         return $this->payload(
-            description: $product->name,
+            description: self::called($product),
             descriptionKu: $product->name_ku,
             descriptionZh: $product->name_zh,
             unit: $product->unit?->code,
-            supplierId: $source?->supplier_id,
+            supplierId: $source?->supplier_id ?? $product->supplier_id,
             unitCost: $source?->unit_price,
             costCurrency: $source?->currency,
             containsBattery: (bool) $product->contains_battery,
             listPrice: $listPrice,
             listCurrency: $listCurrency,
             ids: ['product_id' => $product->id],
+            photo: $product->photo_path,
         );
     }
 
@@ -269,13 +278,13 @@ class CatalogueLookup
             return null;
         }
 
-        $cost = CrystalPrice::with('size')
+        $cost = CrystalPrice::query()
             ->where('crystal_product_id', $productId)
             ->where('crystal_size_id', $sizeId)
             ->first();
 
         $sell = $crystal->sellPriceFor($sizeId, $customerTypeId);
-        $size = $cost?->size?->label;
+        $size = CrystalSize::find($sizeId)?->label;
 
         $name = trim($crystal->crystal_code.' '.$crystal->crystal_name);
 
@@ -317,6 +326,7 @@ class CatalogueLookup
         mixed $listPrice,
         ?string $listCurrency,
         array $ids,
+        ?string $photo = null,
     ): array {
         return [
             'description' => $description,
@@ -334,6 +344,7 @@ class CatalogueLookup
             'crystal_product_id' => $ids['crystal_product_id'] ?? null,
             'crystal_size_id' => $ids['crystal_size_id'] ?? null,
             'product_size_id' => $ids['product_size_id'] ?? null,
+            'photo_path' => $photo,
         ];
     }
 

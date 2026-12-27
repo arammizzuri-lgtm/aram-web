@@ -199,7 +199,7 @@ trait Buying
     {
         $amounts = array_filter(array_map(Typed::number(...), $typed['amounts'] ?? []), fn (?string $amount) => (float) $amount > 0)
             ?: throw new InvalidArgumentException('Type the amount');
-        $cost = (float) ($number = Typed::number($typed['cost'] ?? null)) > 0 ? $number : null;
+        $cost = (float) ($number = Typed::amount($typed['cost'] ?? null)) > 0 ? $number : null;
         $unit = $typed['cost_in'];
         $what = [
             'currency' => $typed['currency'],
@@ -233,7 +233,7 @@ trait Buying
 
         return once(fn () => $this->tryOut(function () use ($typed, $about, $usual): string {
             $rows = $this->payOut($typed, $about);
-            $sum = fn (string $column) => $rows->reduce(fn (Money $sum, SupplierPayment $row) => $sum->plus(Money::of($row->$column, 'USD')), Money::zero('USD'));
+            $sum = fn (string $column) => $rows->reduce(fn (Money $sum, SupplierPayment $row) => $sum->plus(Money::of($row->$column ?? $row->base_amount, 'USD')), Money::zero('USD'));
             $more = Pricing::cash($sum('actual_cost_base')->minus($sum('base_amount')));
 
             return match (true) {

@@ -58,8 +58,9 @@ class Supplier extends Page
 
     protected function getHeaderActions(): array
     {
-        return [Action::make('payment')->label('+ Payment')->color('gray')->alpineClickHandler(Quick::opens('paid', ['supplier' => $this->supplierId]))
-            ->visible(fn () => $this->purchases()->contains(fn (DealPurchase $purchase) => $purchase->deal->status !== 'cancelled' && $purchase->leftToPay()->isPositive()))];
+        return [Action::make('list')->label('Price list')->color('gray')->url(Goods::getUrl(['supplier' => $this->supplierId], panel: 'new')),
+            Action::make('payment')->label('+ Payment')->color('gray')->alpineClickHandler(Quick::opens('paid', ['supplier' => $this->supplierId]))
+                ->visible(fn () => $this->purchases()->contains(fn (DealPurchase $purchase) => $purchase->deal->status !== 'cancelled' && $purchase->leftToPay()->isPositive()))];
     }
 
     /** @return Collection<int, DealPurchase> the newest order first */

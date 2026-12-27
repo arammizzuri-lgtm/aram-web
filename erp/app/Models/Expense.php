@@ -57,6 +57,12 @@ class Expense extends Model
         return $this->belongsTo(ExpenseCategory::class, 'expense_category_id');
     }
 
+    /** A draft of the business never counted. One of an order always did. */
+    public function counts(): bool
+    {
+        return $this->status !== 'draft' || $this->deal_id !== null;
+    }
+
     /**
      * An expense can be charged to a deal rather than being general overhead.
      *

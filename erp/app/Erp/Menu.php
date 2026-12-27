@@ -4,17 +4,17 @@ namespace App\Erp;
 
 use App\Erp\Pages\Clients;
 use App\Erp\Pages\Deliveries;
+use App\Erp\Pages\Expenses;
 use App\Erp\Pages\Home;
 use App\Erp\Pages\Orders;
 use App\Erp\Pages\Payments;
+use App\Erp\Pages\PriceLists;
+use App\Erp\Pages\Reports;
 use App\Erp\Pages\Suppliers;
 use App\Erp\Pages\WhatChanged;
 use App\Erp\Pages\WhatIOwe;
 use App\Erp\Pages\WhoOwesMe;
 use App\Filament\Pages\CompanyProfile;
-use App\Filament\Pages\ProductPriceList;
-use App\Filament\Pages\ReportsPage;
-use App\Filament\Resources\Expenses\ExpenseResource;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Support\Icons\Heroicon;
@@ -28,8 +28,8 @@ use function Filament\Support\original_request;
 final class Menu
 {
     /**
-     * place => [icon, page => its tab]. A place opens on its first page. Expenses, reports,
-     * price lists and settings are the old ERP's pages until they are built anew.
+     * place => [icon, page => its tab]. A place opens on its first page. Only the
+     * settings are still a page of the old ERP.
      *
      * @return array<string, array{0: Heroicon, 1: array<class-string, string>}>
      */
@@ -43,13 +43,13 @@ final class Menu
                 WhoOwesMe::class => 'Who owes me',
                 WhatIOwe::class => 'What I owe',
                 Payments::class => 'Payments',
-                ExpenseResource::class => 'Expenses',
-                ReportsPage::class => 'Reports',
+                Expenses::class => 'Expenses',
+                Reports::class => 'Reports',
             ]],
             'Lists' => [Heroicon::OutlinedUsers, [
                 Clients::class => 'Clients',
                 Suppliers::class => 'Suppliers',
-                ProductPriceList::class => 'Price lists',
+                PriceLists::class => 'Price lists',
             ]],
         ];
     }
@@ -78,11 +78,11 @@ final class Menu
         WhoOwesMe::class => 'clients debts balance left to pay',
         WhatIOwe::class => 'suppliers debts balance',
         Payments::class => 'received paid money',
-        ExpenseResource::class => 'costs rent travel phone',
-        ReportsPage::class => 'profit export',
+        Expenses::class => 'costs rent travel phone',
+        Reports::class => 'profit month year clients suppliers items excel export',
         Clients::class => 'customers people',
         Suppliers::class => 'china factories shops',
-        ProductPriceList::class => 'products crystals catalogue',
+        PriceLists::class => 'products goods crystals catalogue costs',
         CompanyProfile::class => 'company logo address settings deleted currencies rates users password',
         WhatChanged::class => 'old numbers orders before repair',
     ];
@@ -90,12 +90,7 @@ final class Menu
     /** @param  class-string  $page */
     public static function url(string $page): string
     {
-        return $page::getUrl(panel: self::isNew($page) ? 'new' : 'admin');
-    }
-
-    private static function isNew(string $page): bool
-    {
-        return is_subclass_of($page, Page::class);
+        return $page::getUrl(panel: is_subclass_of($page, Page::class) ? 'new' : 'admin');
     }
 
     /** Whether this page, or a page opened from it (an order from Orders), is the one on screen. */
@@ -123,14 +118,14 @@ final class Menu
      * What stands at the head of a page of the menu: its place's name, and the place's
      * other pages as tabs. A page of one thing (an order, a client) has its own name.
      *
-     * @return array{place: ?string, tabs: list<array{label: string, url: string, on: bool, new: bool}>}
+     * @return array{place: ?string, tabs: list<array{label: string, url: string, on: bool}>}
      */
     public static function head(Page $page): array
     {
         foreach (self::places() as $label => [, $pages]) {
             if (isset($pages[$page::class])) {
                 return ['place' => $label, 'tabs' => count($pages) < 2 ? [] : collect($pages)->map(fn (string $tab, string $class) => [
-                    'label' => $tab, 'url' => self::url($class), 'on' => $class === $page::class, 'new' => self::isNew($class),
+                    'label' => $tab, 'url' => self::url($class), 'on' => $class === $page::class,
                 ])->values()->all()];
             }
         }

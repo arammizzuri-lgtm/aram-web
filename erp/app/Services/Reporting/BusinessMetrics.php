@@ -18,6 +18,7 @@ use App\Services\Deals\DealProgress;
 use App\Services\Deals\Profit;
 use App\Services\Suppliers\SupplierAccount;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -249,14 +250,13 @@ class BusinessMetrics
 
     public function overheads(Carbon $from, Carbon $to): Money
     {
-        return Money::of(
-            Expense::query()
-                ->whereNull('deal_id')          // deal costs are already in cost()
-                ->whereNot('status', 'draft')
-                ->whereBetween('expense_date', [$from, $to])
-                ->sum('base_amount'),
-            'USD',
-        );
+        return Money::of($this->generalExpenses($from, $to)->sum('base_amount'), 'USD');
+    }
+
+    /** What the business itself costs. What an order costs is already in cost(), and a draft does not count. */
+    public function generalExpenses(Carbon $from, Carbon $to): Builder
+    {
+        return Expense::query()->whereNull('deal_id')->whereNot('status', 'draft')->whereBetween('expense_date', [$from, $to]);
     }
 
     // -------------------------------------------------------------- cash flow

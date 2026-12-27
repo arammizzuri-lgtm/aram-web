@@ -6,7 +6,7 @@
     <template x-for="(row, n) in found" :key="row.again ?? row.key">
         <button type="button" role="option" tabindex="-1" :id="`erp-found-${n}`" :aria-selected="(n === at).toString()" @mousedown.prevent @click="addTyped(row)">
             <span class="erp-thumb"><img x-show="row.photo" :src="row.photo" alt="" loading="lazy"></span>
-            <span class="erp-found__text"><b x-text="row.name" dir="auto"></b><small x-text="row.key ? 'from your price lists' : (row.supplier ?? 'no supplier')" dir="auto"></small></span>
+            <span class="erp-found__text"><b x-text="row.name" dir="auto"></b><small x-text="row.supplier ?? 'no supplier'" dir="auto"></small></span>
             <span class="erp-found__sum"><small x-show="row.cost" x-text="`cost ${row.cost}`"></small><small x-show="row.price" x-text="`price ${row.price}`"></small></span>
         </button>
     </template>

@@ -36,10 +36,11 @@ trait PressesPopUps
         return isset($page->effects['redirect']) ? $page->assertNotDispatched('erp-changed') : $page->assertDispatched('erp-changed');
     }
 
-    /** Presses Undo in the notice that was shown last. */
-    protected function pressUndo(): Testable
+    /** Presses Undo in the notice that was shown last, which said this. (assertNotified would take the notice away.) */
+    protected function pressUndo(?string $said = null): Testable
     {
-        ['duration' => $stays, 'actions' => [$undo]] = Arr::last(session('filament.claimed_notifications'));
+        ['title' => $title, 'duration' => $stays, 'actions' => [$undo]] = Arr::last(session('filament.claimed_notifications'));
+        $this->assertSame($said ?? $title, $title);
         $this->assertSame([15000, 'quick'], [$stays, $undo['event']], 'time to see a mistake and to press Undo');
 
         return $this->press($undo['eventData']['name'], $undo['eventData']['arguments']);

@@ -34,6 +34,9 @@ class Consignment extends Model
         'air_battery' => 'Air (with battery)',
     ];
 
+    /** The same in the words of the new ERP. */
+    public const WAYS = ['sea' => 'By sea', 'air_no_battery' => 'By air', 'air_battery' => 'By air with battery'];
+
     public const STATUSES = [
         'awaiting' => 'Awaiting',
         'in_transfer' => 'In transfer',
@@ -81,12 +84,18 @@ class Consignment extends Model
 
     public function lines(): HasMany
     {
-        return $this->hasMany(DealLine::class)->orderBy('deal_id')->orderBy('display_order');
+        return $this->allLines()->whereHas('deal')->orderBy('deal_id')->orderBy('display_order');
+    }
+
+    /** Also the goods of deleted orders: they travel along, so their steps are right when the order comes back. */
+    public function allLines(): HasMany
+    {
+        return $this->hasMany(DealLine::class);
     }
 
     public function charges(): HasMany
     {
-        return $this->hasMany(DealCharge::class);
+        return $this->hasMany(DealCharge::class)->whereHas('deal');
     }
 
     /** What the orders on it carry of its bill, in dollars. */

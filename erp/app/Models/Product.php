@@ -28,7 +28,7 @@ class Product extends Model
         // Lithium goods cannot fly as ordinary cargo. The column and the warning
         // that reads it both existed; this was missing, so nothing could ever
         // set it and the warning could never fire.
-        'contains_battery',
+        'contains_battery', 'photo_path',
     ];
 
     protected function casts(): array
@@ -220,7 +220,7 @@ class Product extends Model
     {
         $names = [];
 
-        for ($node = $this; $node !== null; $node = $node->parent) {
+        for ($node = $this; $node !== null; $node = $node->loadMissing('parent')->parent) {
             array_unshift($names, $node->name);
         }
 

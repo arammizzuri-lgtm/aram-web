@@ -36,7 +36,7 @@ class DealWriter
     public function sync(Deal $deal): Deal
     {
         return DB::transaction(function () use ($deal) {
-            $deal->load(['lines', 'purchases', 'consignments']);
+            $deal->load(['lines', 'consignments']);
 
             $this->freezeBaseAmounts($deal);
             $this->freezeCommission($deal);
@@ -187,6 +187,10 @@ class DealWriter
      * another supplier are removed, but only while still a draft: once ordered
      * or paid, a purchase is a record of something that happened and deleting
      * it would erase money that actually moved.
+     *
+     * A supplier who comes back (Undo, or another item of theirs) gets that same
+     * purchase again, with what was typed on it: the table allows one for each
+     * supplier of a deal, and a removed one still holds the place.
      */
     private function syncPurchases(Deal $deal): void
     {
@@ -196,8 +200,10 @@ class DealWriter
             ->unique()
             ->values();
 
+        $known = $deal->purchases()->withTrashed()->get()->keyBy('supplier_id');
+
         foreach ($supplierIds as $supplierId) {
-            $purchase = $deal->purchases->firstWhere('supplier_id', $supplierId)
+            $purchase = $known->get($supplierId)
                 ?? DealPurchase::create([
                     'deal_id' => $deal->id,
                     'supplier_id' => $supplierId,
@@ -209,6 +215,10 @@ class DealWriter
                     // number you can see rather than a feeling.
                     'bought_at_risk' => ! $deal->isApproved(),
                 ]);
+
+            if ($purchase->trashed()) {
+                $purchase->restore();
+            }
 
             DealLine::query()
                 ->where('deal_id', $deal->id)

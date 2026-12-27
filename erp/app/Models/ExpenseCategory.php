@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ExpenseCategory extends Model
 {
+    /** What an order can cost besides its goods and its delivery, in the words of the new ERP. */
+    public const AT_AN_ORDER = ['CUSTOMS' => 'Customs', 'TRANSPORT' => 'Delivery in Kurdistan', 'TRANSFER' => 'Sending money', 'OTHER' => 'Something else'];
+
     protected $fillable = [
         'name', 'code', 'parent_id', 'type', 'is_shipment_allocatable', 'is_active', 'sort_order',
     ];
@@ -33,5 +36,10 @@ class ExpenseCategory extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
+    }
+
+    public function called(): string
+    {
+        return self::AT_AN_ORDER[$this->code] ?? $this->name;
     }
 }

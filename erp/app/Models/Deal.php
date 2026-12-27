@@ -6,6 +6,7 @@ use App\Models\Concerns\RemembersValues;
 use App\Services\Deals\DealDiscounts;
 use App\Services\Deals\PaperLines;
 use App\Services\Deals\Profit;
+use App\Services\Shipping\ConsignmentWriter;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -73,6 +74,13 @@ class Deal extends Model
             'commission_hidden' => 'boolean',
             'client_discount_percent' => 'decimal:4',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // a delivery it shares has one order less, or one more again
+        static::deleted(fn (self $deal) => app(ConsignmentWriter::class)->orderGone($deal));
+        static::restored(fn (self $deal) => app(ConsignmentWriter::class)->orderBack($deal));
     }
 
     /**

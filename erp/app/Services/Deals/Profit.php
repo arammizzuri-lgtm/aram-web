@@ -8,6 +8,7 @@ use App\Models\DealAdjustment;
 use App\Models\DealCharge;
 use App\Models\DealLine;
 use App\Models\DealPurchase;
+use App\Models\PurchaseCost;
 use App\Models\SupplierPayment;
 use App\Support\Money;
 use App\Support\Pricing;
@@ -89,29 +90,55 @@ final readonly class Profit
     /** @return array<int, Money> the profit of each item, for looking only: with its part of sending the money and of its delivery */
     public function byItem(): array
     {
+        return array_map(fn (array $item) => $item['pays']->minus($item['costs']), $this->shares());
+    }
+
+    /**
+     * What each item brings and what it costs, with its part of sending the money and of its delivery.
+     * What is of the whole order (commission, discounts, other costs) is in none of them.
+     *
+     * @return array<int, array{pays: Money, costs: Money}> by the id of the item
+     */
+    public function shares(): array
+    {
         $deal = $this->deal;
-        $costs = $deal->lines->mapWithKeys(fn (DealLine $line) => [$line->id => $deal->toBase($line->costTotal())])->all();
-        $profits = $deal->lines->mapWithKeys(fn (DealLine $line) => [$line->id => $deal->toBase($line->priceIn($deal->sell_currency))->minus($costs[$line->id])])->all();
-        $share = function (Money $amount, Collection $lines) use ($costs, &$profits): void {
+        $goods = $deal->lines->mapWithKeys(fn (DealLine $line) => [$line->id => $deal->toBase($line->costTotal())])->all();
+        $items = $deal->lines->mapWithKeys(fn (DealLine $line) => [$line->id => ['pays' => $deal->toBase($line->priceIn($deal->sell_currency)), 'costs' => $goods[$line->id]]])->all();
+        $divide = function (string $side, Money $amount, Collection $lines) use ($goods, &$items): void {
             if ($lines->isEmpty() || $amount->isZero()) {
                 return;
             }
 
-            foreach ($amount->allocate($lines->mapWithKeys(fn (DealLine $line) => [$line->id => $costs[$line->id]->amount])->all()) as $id => $part) {
-                $profits[$id] = $profits[$id]->minus($part);
+            foreach ($amount->allocate($lines->mapWithKeys(fn (DealLine $line) => [$line->id => $goods[$line->id]->amount])->all()) as $id => $part) {
+                $items[$id][$side] = $items[$id][$side]->plus($part);
             }
         };
 
         foreach ($deal->purchases as $purchase) {
-            $share(self::sendingOf($deal, $purchase), $purchase->lines);
+            $divide('costs', self::sendingOf($deal, $purchase), $purchase->lines);
         }
 
         foreach ($deal->consignments as $delivery) {
-            $charged = self::sum($deal->charges->where('consignment_id', $delivery->id), fn (DealCharge $charge) => $deal->toBase($charge->money($deal->sell_currency)));
-            $share(self::deliveryCost($delivery)->minus($charged), $deal->lines->where('consignment_id', $delivery->id));
+            $on = $deal->lines->where('consignment_id', $delivery->id);
+            $divide('costs', self::deliveryCost($delivery), $on);
+            $divide('pays', $this->charged($delivery), $on);
         }
 
-        return $profits;
+        return $items;
+    }
+
+    /** What the client pays for a delivery. */
+    public function charged(Consignment $delivery): Money
+    {
+        return self::sum($this->deal->charges->where('consignment_id', $delivery->id), fn (DealCharge $charge) => $this->deal->toBase($charge->money($this->deal->sell_currency)));
+    }
+
+    /** What a supplier costs besides the items: delivery inside China, less the discount and what came back. */
+    public function besideItems(DealPurchase $purchase): Money
+    {
+        return self::insideChina($this->deal, $purchase)
+            ->minus($this->deal->toBase($purchase->discountTotal()))
+            ->minus(self::sum($purchase->adjustments->where('side', 'supplier'), fn (DealAdjustment $a) => $this->deal->toBase($a->money())));
     }
 
     private static function live(Deal $deal): self
@@ -136,7 +163,7 @@ final readonly class Profit
             goods: self::sum($deal->lines, fn (DealLine $line) => $deal->toBase($line->costTotal())),
             sending: self::sum($deal->purchases, fn (DealPurchase $p) => self::sendingOf($deal, $p)),
             delivery: self::sum($deal->consignments, self::deliveryCost(...)),
-            insideChina: self::sum($deal->purchases->flatMap->costs, fn ($cost) => $deal->toBase(Money::of($cost->amount, $cost->currency))),
+            insideChina: self::sum($deal->purchases, fn (DealPurchase $p) => self::insideChina($deal, $p)),
             other: self::otherCosts($deal),
             supplierDiscount: $discounts->supplier,
             backFromSupplier: self::sum($deal->adjustments->where('side', 'supplier'), fn (DealAdjustment $a) => $deal->toBase($a->money())),
@@ -175,13 +202,22 @@ final readonly class Profit
     /** What the money really cost, less what arrived. Not typed yet means no difference. */
     public static function sendingOf(Deal $deal, DealPurchase $purchase): Money
     {
-        return self::sum(
-            $purchase->payments->whereNotNull('actual_cost_base'),
-            fn (SupplierPayment $p) => Money::of($p->actual_cost_base, 'USD')->minus($deal->toBase(Money::of($p->amount, $p->currency))),
-        );
+        return self::sum($purchase->payments->whereNotNull('actual_cost_base'), fn (SupplierPayment $p) => self::sendingCost($deal, $p));
     }
 
-    private static function deliveryCost(Consignment $delivery): Money
+    /** The same for one payment. Null while its real cost is not typed. */
+    public static function sendingCost(Deal $deal, SupplierPayment $payment): ?Money
+    {
+        return $payment->actual_cost_base === null ? null
+            : Money::of($payment->actual_cost_base, 'USD')->minus($deal->toBase(Money::of($payment->amount, $payment->currency)));
+    }
+
+    private static function insideChina(Deal $deal, DealPurchase $purchase): Money
+    {
+        return self::sum($purchase->costs, fn (PurchaseCost $cost) => $deal->toBase(Money::of($cost->amount, $cost->currency)));
+    }
+
+    public static function deliveryCost(Consignment $delivery): Money
     {
         return Money::of($delivery->pivot->freight_share_base ?? 0, 'USD');
     }

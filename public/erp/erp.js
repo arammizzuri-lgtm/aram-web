@@ -180,6 +180,34 @@ document.addEventListener('alpine:init', () => {
     }
     const formOf = (fields) => Object.entries(fields).reduce((form, [name, value]) => { form.append(name, value); return form; }, new FormData());
 
+    /** The cursor goes to this box, and what stands in it is marked as after Tab: typing replaces it. */
+    const goInto = (box) => { box.focus(); box.select?.(); };
+
+    /** A price list: Enter goes down to the same size of the next good, and a photo is chosen, made small and sent. */
+    Alpine.data('erpGoods', (base) => ({
+        of: null, busy: null,
+        next(box) {
+            const all = [...this.$root.querySelectorAll('.erp-cost input')], after = all.slice(all.indexOf(box) + 1);
+            const row = box.closest('.erp-cost'), below = after.filter((other) => other.closest('.erp-cost') !== row);
+            // one cost for all goods is written into the boxes below: from there it goes on to the next size only
+            const to = row.matches('.erp-cost--all') ? after.find((other) => ! below.includes(other))
+                : below.find((other) => other.dataset.size === box.dataset.size) ?? below[0];
+            to ? goInto(to) : box.blur();
+        },
+        choose(id) { this.of = id; this.$refs.photo.click(); },
+        async set(file) {
+            if (! file) return;
+            this.busy = this.of;
+            let words = 'The photo could not be saved. Try once more.';
+            try {
+                const answer = await ask({ base }, 'POST', `goods/${this.of}/photo`, formOf({ photo: await smaller(file) }));
+                words = answer.ok ? '' : { 401: 'You are signed out. Load the page again.', 413: 'This photo is too big.', 422: (await answer.json()).message }[answer.status] ?? words;
+            } catch (error) { if (error.refused) words = error.message; }
+            this.busy = null;
+            words ? notice(words) : this.$wire.$refresh();
+        },
+    }));
+
     const blank = (currency = 'CNY') => ({ description: '', quantity: '', unit_cost: '', cost_currency: currency, markup_percent: '', unit_price: '' });
 
     Alpine.data('erpOrder', (sheet, base, steps) => ({
@@ -227,7 +255,7 @@ document.addEventListener('alpine:init', () => {
             event.preventDefault();
             const all = +box.split('.')[0] ? [...this.$root.querySelectorAll(`[data-box$=".${box.split('.')[1]}"]`)] : [];
             const next = all[all.indexOf(event.target) + 1] ?? (this.wide && all.length ? this.newName() : null);
-            next ? next.focus() : event.target.blur();
+            next ? goInto(next) : event.target.blur();
         },
         status() {
             if (this.line.stuck) return this.line.stuck === 'out' ? 'You are signed out.' : 'Not saved yet. It tries again by itself.';
@@ -251,10 +279,10 @@ document.addEventListener('alpine:init', () => {
             this.newName()?.focus();
         },
         newName() { return this.$root.querySelector('.erp-find input'); },
-        /** After one was picked from the list, only the quantity is left to type. */
+        /** After one was picked from the list, only the quantity is left to type. Not from $root: the row that was pressed has left the page. */
         goTo(id, box = 'quantity') {
             if (! this.wide) this.open = id;
-            this.$nextTick(() => this.$root.querySelector(`[data-box="${id}.${box}"]`)?.focus());
+            this.$nextTick(() => { const to = document.querySelector(`[data-box="${id}.${box}"]`); if (to) goInto(to); });
         },
         /** From "Show them" in a pop-up, once that is closed: the first item without a price. */
         show(ids) { setTimeout(() => this.goTo(ids[0], 'unit_price'), 400); },

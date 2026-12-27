@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\NewErp;
 
+use App\Erp\Report;
 use App\Models\Consignment;
 use App\Models\CustomerInvoice;
 use App\Models\Deal;
@@ -56,9 +57,17 @@ class SameNumberEverywhereTest extends TestCase
         $this->assertSame([534.0], $this->metrics()->thinnestDeals($from, $to)->pluck('profit')->all());
         $this->assertSame([1500.0, 966.0, 534.0], array_slice(app(ReportBuilder::class)->rows('profit_by_deal', $from, $to)->first(), 3, 3));
 
+        $report = Report::of($from, $to);
+        $this->assertSame(['1500.0000', '966.0000', '534.0000'], [$report->sum()['pays']->amount, $report->sum()['costs']->amount, $report->sum()['profit']->amount]);
+        foreach (['months', 'orders', 'clients', 'suppliers', 'items'] as $table) {
+            ['rows' => $rows, 'total' => $total] = $report->table($table);
+            $this->assertSame([$table, '534.0000', 534.0], [$table, $total['cells']['profit']->amount, collect($rows)->sum(fn (array $row) => $row['cells']['profit']->toFloat())]);
+        }
+
         [$november, $end] = $this->month('2026-11-01');
         $this->assertSame([534.0, 0.0], $this->metrics()->profitByMonth($from, $end)->pluck('profit')->all());
         $this->assertSame('0.0000', $this->metrics()->profit($november, $end)->amount);
+        $this->assertSame('0.0000', Report::of($november, $end)->sum()['profit']->amount);
     }
 
     public function test_an_offer_nobody_answered_is_no_profit_and_a_cancelled_order_is_a_loss(): void
@@ -74,6 +83,7 @@ class SameNumberEverywhereTest extends TestCase
         app(OrderWriter::class)->cancel($this->exampleOrder());
         $this->assertSame('-966.0000', $this->metrics()->profit(...$range)->amount);
         $this->assertSame([-966.0], $this->metrics()->profitByDeal(...$range)->pluck('profit')->all());
+        $this->assertSame('-966.0000', Report::of(...$range)->sum()['profit']->amount);
     }
 
     public function test_who_owes_what_is_the_same_on_every_page(): void

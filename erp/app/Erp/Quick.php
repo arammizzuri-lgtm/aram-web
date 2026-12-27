@@ -33,7 +33,7 @@ use function Livewire\store;
 class Quick extends Component implements HasActions, HasSchemas
 {
     use InteractsWithActions, InteractsWithSchemas;
-    use PopUps\Buying, PopUps\ClientPayments, PopUps\Costs, PopUps\Deliveries, PopUps\Orders, PopUps\Papers, PopUps\People, PopUps\Problems;
+    use PopUps\Buying, PopUps\ClientPayments, PopUps\Costs, PopUps\Deliveries, PopUps\Goods, PopUps\Orders, PopUps\Papers, PopUps\People, PopUps\Problems;
 
     #[On('quick')]
     public function open(string $name, array $arguments = []): void
@@ -82,7 +82,7 @@ class Quick extends Component implements HasActions, HasSchemas
     }
 
     /** The button in a notice that takes back what a press just did: the same pop-up, with "back". */
-    private static function undo(string $name, array $arguments): Action
+    public static function undo(string $name, array $arguments): Action
     {
         return Action::make('undo')->label('Undo')->button()->color('gray')->dispatch('quick', ['name' => $name, 'arguments' => ['back' => true] + $arguments])->close();
     }

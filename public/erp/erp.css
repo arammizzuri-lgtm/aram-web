@@ -456,3 +456,61 @@ a.erp-line:hover { background: var(--am-glass-2); }
     .erp-bars { padding-inline: calc(1rem - 2px); }
     .erp-bars small { font-size: .6875rem; }
 }
+
+/* ───────── A price list: each good on a line, a small box for what it costs in each size ───────── */
+.erp-cost { display: flex; align-items: center; gap: .5rem .85rem; padding: .6rem 1.25rem; border-top: 1px solid var(--am-line); font-size: .875rem; color: var(--am-ink); }
+.erp-cost > .erp-line__text { flex: 1 1 8rem; min-width: 0; text-align: left; }
+.erp-cost b { font-weight: 600; overflow-wrap: anywhere; }
+.erp-cost .erp-line__text small { font-size: .8125rem; color: var(--am-sub); }
+button.erp-line__text { border-radius: 4px; cursor: pointer; }
+button.erp-line__text:hover b { text-decoration: underline; text-decoration-color: var(--am-gold); text-underline-offset: 3px; }
+.erp-cost--all { background: var(--am-glass-2); }
+.erp-cost__boxes { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: .45rem .6rem; max-width: 74%; }
+.erp-cost__box { display: grid; align-content: start; gap: .15rem; width: 6.4rem; font-size: .78rem; color: var(--am-sub); }
+.erp-cost__box input { font-variant-numeric: tabular-nums; }
+.erp-cost__box .is-wrong { box-shadow: inset 0 0 0 1.5px var(--am-red); }
+.erp-thumb[aria-busy=true] { opacity: .45; }
+/* ───────── Reports: a time, the sum of it, and one table at a time ───────── */
+.erp-time { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; font-size: .875rem; color: var(--am-sub); }
+.erp-time select.am-field, .erp-tools .erp-sort { width: auto; }
+.erp-time label { display: flex; align-items: center; gap: .5rem; }
+.erp-time input { width: auto; font-variant-numeric: tabular-nums; }
+.erp-sum > .erp-sides { padding: 0 1.25rem .9rem; font-size: .875rem; }
+.erp-sides .is-loss, .erp-report .is-loss { color: var(--am-red); }
+.erp-tools .erp-seg { grid-auto-columns: max-content; }
+.erp-report { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--am-ink); }
+.erp-report :is(th, td) { padding: .6rem .75rem; vertical-align: top; text-align: end; font-weight: 400; white-space: nowrap; }
+.erp-report tr > :first-child { width: 34%; min-width: 10.5rem; padding-inline-start: 1.25rem; text-align: start; white-space: normal; }
+.erp-report tr > :last-child { padding-inline-end: 1.25rem; }
+.erp-report thead th { padding-block: .8rem .5rem; font-size: .78rem; color: var(--am-sub); }
+.erp-report :is(tbody, tfoot) tr { border-top: 1px solid var(--am-line); }
+.erp-report tbody tr:hover { background: var(--am-glass-2); }
+.erp-report b { font-weight: 600; overflow-wrap: anywhere; }
+.erp-report a:hover b { text-decoration: underline; text-decoration-color: var(--am-gold); text-underline-offset: 3px; }
+.erp-report small { display: block; font-size: .78rem; color: var(--am-sub); }
+.erp-report .erp-report__phone { display: none; font-weight: 400; }
+.erp-report td.is-main, .erp-report tfoot :is(th, td) { font-weight: 600; }
+.erp-report i { display: block; height: 3px; margin-top: .4rem; border-radius: 0 2px 2px 0; background: var(--am-chart); }
+.erp-report i.is-loss { background: var(--am-red); }
+.aram-card.is-waiting { opacity: .55; }
+.erp-sides { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .1rem 1.25rem; font-size: .8125rem; color: var(--am-sub); }
+.erp-sides > div { display: flex; gap: .4rem; white-space: nowrap; }
+.erp-sides dd { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--am-ink); }
+@media (max-width: 767.98px) {
+    /* a phone has room for the name and one number: the others stand under the name */
+    .erp-report :is(th, td):not(:first-child, .is-main) { display: none; }
+    .erp-report tr > :first-child { width: 100%; min-width: 0; padding-inline-start: 1rem; }
+    .erp-report tr > .is-main { padding-inline-end: 1rem; }
+    .erp-report .erp-report__phone { display: grid; }
+    .erp-time:has(label) select.am-field { width: 100%; }
+    .erp-time label { flex: 1 1 8rem; display: grid; gap: .2rem; }
+    .erp-time input { width: 100%; }
+    .aram-card__head:has(> .erp-sides) { flex-wrap: wrap; gap: .1rem 1rem; }
+    .erp-sum > .erp-sides { display: grid; padding-inline: 1rem; }
+    .erp-sum > .erp-sides > div { justify-content: space-between; }
+    .erp-tools .erp-sort { width: 100%; }
+    .erp-cost { flex-wrap: wrap; padding-inline: 1rem; }
+    .erp-cost__box { width: 5.6rem; }
+    .erp-cost__boxes:has(> :nth-child(2)) { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); max-width: none; }
+    .erp-cost__boxes:has(> :nth-child(2)) > .erp-cost__box { width: auto; }
+}

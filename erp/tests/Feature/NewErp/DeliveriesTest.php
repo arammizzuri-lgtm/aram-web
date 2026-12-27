@@ -165,6 +165,59 @@ class DeliveriesTest extends TestCase
         $this->assertSame(['typed', '100.0000'], [DealCharge::first()->method, DealCharge::first()->amount]);
     }
 
+    public function test_a_price_that_follows_the_cost_is_right_after_other_goods_joined_and_left(): void
+    {
+        [$a, $b] = [$this->boughtItem('Client A', 'Fabric'), $this->boughtItem('Client B', 'Chairs')];
+        $sea = $this->writer()->put($this->writer()->open(['mode' => 'sea']), collect([$a]));
+        $this->writer()->bill($sea, '80', 'USD');
+        $this->writer()->charge($a->deal()->first(), $sea, 'delivery', 'cost_plus_percent', '25');
+
+        // now the bill has to be divided, nobody knows A's part yet
+        $this->writer()->put($sea->fresh(), collect([$b]));
+        $this->assertSame(['0.0000', '0.0000'], [$this->profit($a)->delivery->amount, DealCharge::sole()->amount]);
+
+        $this->writer()->takeOff(collect([$b]));
+        $this->assertSame(['80.0000', '100.0000'], [$this->profit($a)->delivery->amount, DealCharge::sole()->amount]);
+    }
+
+    public function test_a_deleted_order_leaves_the_bill_to_the_one_that_stays_and_takes_its_part_back_with_undo(): void
+    {
+        [$a, $b] = [$this->boughtItem('Client A', 'Fabric'), $this->boughtItem('Client B', 'Chairs')];
+        $sea = $this->writer()->put($this->writer()->open(['mode' => 'sea']), collect([$a, $b]));
+        $this->writer()->bill($sea, '220', 'USD', real: true);
+        $this->writer()->charge($a->deal()->first(), $sea, 'delivery', 'cost_plus_percent', '20');
+        $ofA = fn (): array => [$this->profit($a)->delivery->amount, DealCharge::sole()->amount, $this->writer()->leftToDivide($sea->fresh())->amount];
+
+        // no part is typed yet
+        ($second = $b->deal()->first())->delete();
+        $this->assertSame(['220.0000', '264.0000', '0.0000'], $ofA());
+        $second->restore();
+        $this->assertSame(['0.0000', '0.0000', '220.0000'], $ofA());
+
+        $this->writer()->part($sea->fresh(), $a->deal()->first(), '90');
+        $this->writer()->part($sea->fresh(), $b->deal()->first(), '130');
+        ($second = $b->deal()->first())->delete();
+        $this->assertSame(['220.0000', '264.0000', '0.0000'], $ofA());
+        $second->restore();
+        $this->assertSame(['90.0000', '108.0000', '0.0000'], $ofA());
+        $this->assertSame('130.0000', $this->profit($b)->delivery->amount);
+    }
+
+    public function test_a_delivery_is_done_without_the_goods_of_a_deleted_order(): void
+    {
+        [$a, $b] = [$this->boughtItem('Client A', 'Fabric'), $this->boughtItem('Client B', 'Chairs')];
+        $sea = $this->writer()->put($this->writer()->open(['mode' => 'sea']), collect([$a, $b]));
+        $this->writer()->move($sea, 'arrived');
+        ($second = $b->deal()->first())->delete();
+
+        ItemSteps::move(collect([$a]), 'handed_over');
+        $this->assertSame('delivered', $sea->fresh()->status);
+
+        // its goods went along, so it is right when the order comes back
+        $second->restore();
+        $this->assertSame('handed_over', ItemSteps::of($b->fresh('consignment')));
+    }
+
     public function test_there_is_one_price_for_each_delivery_and_emptying_it_takes_it_away(): void
     {
         $line = $this->boughtItem('Client A', 'Fabric');

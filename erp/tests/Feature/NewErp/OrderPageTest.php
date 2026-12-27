@@ -3,9 +3,11 @@
 namespace Tests\Feature\NewErp;
 
 use App\Models\Consignment;
+use App\Models\CrystalSize;
 use App\Models\Deal;
 use App\Models\DealLine;
 use App\Models\Product;
+use App\Models\Unit;
 use App\Models\User;
 use App\Services\Deals\InvoiceWriter;
 use App\Services\Deals\OrderWriter;
@@ -19,12 +21,13 @@ use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\NewErp\Concerns\MakesOrders;
+use Tests\Feature\NewErp\Concerns\MakesPriceLists;
 use Tests\TestCase;
 
 /** The order page and the door its boxes save through: one box at a time, and every answer is the whole page. */
 class OrderPageTest extends TestCase
 {
-    use MakesOrders, RefreshDatabase;
+    use MakesOrders, MakesPriceLists, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -304,6 +307,71 @@ class OrderPageTest extends TestCase
         $this->assertSame(['Wall lamp', '12'], array_values(Arr::only($sheet['items'][0]['boxes'], ['description', 'unit_price'])));
     }
 
+    /** Each size is an item of its own, and everything the list knows comes along. */
+    #[Test]
+    public function a_size_of_a_price_list_is_found_by_any_of_its_words(): void
+    {
+        $this->supplier = $this->supplier();
+        $this->good('P13', $this->good('Flat crystal', $this->good('Crystal')), ['10 mm' => 0.9, '20 mm' => 1.1],
+            ['name_ku' => 'کریستاڵ', 'unit_id' => Unit::where('code', 'M')->value('id'), 'photo_path' => 'deal-photos/p13.jpg']);
+        $this->good('Table lamp', $this->good('Lamps'), ['' => 36]);
+        $deal = $this->order();
+
+        $find = fn (string $typed) => self::of($this->getJson("/erp/new/orders/{$deal->id}/find?q=".rawurlencode($typed))->assertOk()->json(), ['name', 'supplier', 'cost']);
+        [$ten, $twenty] = [['Crystal Flat crystal P13 · 10 mm', 'Supplier A, price list', '¥0.90'], ['Crystal Flat crystal P13 · 20 mm', 'Supplier A, price list', '¥1.10']];
+        $this->assertSame([$ten, $twenty], $find('p13'));
+        $this->assertSame([$twenty], $find('20 crystal'));
+        $this->assertSame([$ten, $twenty], $find('کریستاڵ'));
+        // a real name needs no group in front of it, and a group is no item
+        $this->assertSame([['Table lamp', 'Supplier A, price list', '¥36']], $find('lamps'));
+
+        $found = $this->getJson("/erp/new/orders/{$deal->id}/find?q=p13")->json();
+        $this->assertStringEndsWith('/photos/small/p13.jpg', $found[1]['photo']);
+        $sheet = $this->postJson("/erp/new/orders/{$deal->id}/items", ['key' => $found[1]['key'], 'quantity' => '40'])->assertOk()->json();
+        $this->assertSame([['Crystal Flat crystal P13 · 20 mm', 'کریستاڵ · 20 mm', 'Supplier A', '40', 'm', '1.1', '']],
+            self::of($sheet['items'], array_map(fn (string $box) => "boxes.{$box}", ['description', 'description_ku', 'supplier', 'quantity', 'unit', 'unit_cost', 'unit_price'])));
+        $this->assertStringEndsWith('/photos/small/p13.jpg', $sheet['items'][0]['photo']);
+
+        // sold once, it stands on top with its price, whatever the order of the words
+        $this->postJson("/erp/new/items/{$sheet['items'][0]['id']}", ['unit_price' => '0.3'])->assertOk();
+        $this->assertSame([['Crystal Flat crystal P13 · 20 mm', 'Supplier A', '¥1.10'], $twenty], $find('20 crystal'));
+    }
+
+    #[Test]
+    public function crystals_and_goods_by_quantity_are_found_too_also_without_a_price(): void
+    {
+        $this->supplier = $this->supplier();
+        $crystal = $this->crystal();
+        $crystal->prices()->create(['supplier_id' => $this->supplier->id, 'crystal_size_id' => CrystalSize::where('size_mm', 20)->value('id'), 'price' => 0.42, 'currency' => 'CNY']);
+        $this->byQuantity('T-100', 'Jacquard', [1 => 5, 500 => 4]);
+        $deal = $this->order();
+        $find = fn (string $typed) => $this->getJson("/erp/new/orders/{$deal->id}/find?q={$typed}")->assertOk()->json();
+        $add = fn (array $row) => Arr::only(Arr::last($this->postJson("/erp/new/orders/{$deal->id}/items", ['key' => $row['key']])->assertOk()->json('items'))['boxes'], ['description', 'supplier', 'unit_cost']);
+
+        $found = $find('p56');
+        $this->assertSame([['P56 Crystal AB · 10 mm', 'Supplier A, price list', null], ['P56 Crystal AB · 20 mm', 'Supplier A, price list', '¥0.42']], self::of($found, ['name', 'supplier', 'cost']));
+        $this->assertEquals(['description' => 'P56 Crystal AB · 10 mm', 'supplier' => 'Supplier A', 'unit_cost' => ''], $add($found[0]));
+        $this->assertEquals(['description' => 'P56 Crystal AB · 20 mm', 'supplier' => 'Supplier A', 'unit_cost' => '0.42'], $add($found[1]));
+
+        $found = $find('jacquard');
+        $this->assertSame([['T-100 Jacquard', 'Supplier A, price list, from 1', '$5'], ['T-100 Jacquard', 'Supplier A, price list, from 500', '$4']], self::of($found, ['name', 'supplier', 'cost']));
+        $this->assertEquals(['description' => 'T-100 Jacquard', 'supplier' => 'Supplier A', 'unit_cost' => '4'], $add($found[1]));
+    }
+
+    #[Test]
+    public function what_is_no_longer_sold_is_not_offered(): void
+    {
+        $this->supplier = $this->supplier();
+        $this->good('Old lamp', null, ['' => 3], ['is_active' => false]);
+        $this->good('Lamp', null, ['small' => 3, 'big' => 4])->sizes()->where('label', 'big')->update(['is_active' => false]);
+        $deal = $this->order();
+
+        $find = fn () => array_column($this->getJson("/erp/new/orders/{$deal->id}/find?q=lamp")->assertOk()->json(), 'name');
+        $this->assertSame(['Lamp · small'], $find());
+        $this->supplier->delete();
+        $this->assertSame([], $find());
+    }
+
     #[Test]
     public function an_item_goes_away_and_comes_back(): void
     {
@@ -384,8 +452,10 @@ class OrderPageTest extends TestCase
         $this->assertSame('finished', $this->sheet($deal)['state']);
         app(OrderWriter::class)->reopen($deal);
         $this->assertNull($this->sheet($deal)['state']);
+        $deal->charges()->create(['kind' => 'delivery', 'label' => 'Delivery', 'method' => 'typed', 'amount' => 40, 'amount_base' => 40]);
+        $this->assertSame([['Delivery', '$40']], $this->sheet($deal)['payLines']);
         app(OrderWriter::class)->cancel($deal);
-        $this->assertSame('cancelled', $this->sheet($deal)['state']);
+        $this->assertSame(['cancelled', '$0', []], [($sheet = $this->sheet($deal))['state'], $sheet['pays'], $sheet['payLines']]);
     }
 
     #[Test]

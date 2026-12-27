@@ -201,6 +201,8 @@ class QuickMoneyTest extends TestCase
         $page = $this->open('bought', ['deal' => $deal->id, 'line' => $crystals->id])
             ->assertMountedActionModalSee(['Supplier A', 'Beads'])->assertMountedActionModalDontSee('Fabric')
             ->assertSchemaStateSet(["amounts.{$purchase->id}" => '3,625', 'currency' => 'CNY'])
+            ->fillForm(['cost' => '0'])->assertMountedActionModalSee('Sending the money cost nothing')
+            ->fillForm(['cost' => '-3'])->assertMountedActionModalDontSee('Sending the money cost')
             ->fillForm(['cost' => '524.18'])->assertMountedActionModalSee('Sending the money cost $10');
         $this->assertSame(0, SupplierPayment::query()->count());
         $page->callMountedAction()->assertDispatched('erp-changed');

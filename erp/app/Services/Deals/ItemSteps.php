@@ -2,10 +2,13 @@
 
 namespace App\Services\Deals;
 
+use App\Models\Consignment;
 use App\Models\DealLine;
 use App\Services\Shipping\ConsignmentWriter;
 use App\Support\Kurdistan;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -76,6 +79,30 @@ final class ItemSteps
         DB::transaction(fn () => in_array($to, ['on_the_way', 'arrived'], true)
             ? self::moveWithTheirDeliveries($lines, $to === 'arrived' ? 'arrived' : 'in_transfer', $mode, $on)
             : self::moveAlone($lines, $to, $on));
+    }
+
+    /**
+     * Where items and deliveries stand, with their dates: what Undo needs to put them back.
+     *
+     * @param  Collection<int, DealLine>  $lines
+     * @param  Collection<int, Consignment>  $deliveries
+     * @return array{lines: array<int, array<string, ?string>>, deliveries: array<int, array<string, ?string>>}
+     */
+    public static function remember(Collection $lines, Collection $deliveries): array
+    {
+        $dates = fn (Collection $of, array $columns): array => $of->mapWithKeys(fn (Model $one) => [$one->getKey() => Arr::only($one->getAttributes(), $columns)])->all();
+
+        return ['lines' => $dates($lines, ['bought_at', 'in_china_at', 'handed_over_at']), 'deliveries' => $dates($deliveries, ['status', 'shipped_at', 'arrived_at', 'delivered_at'])];
+    }
+
+    /** Going back a step would lose the dates, and move what stood somewhere else before. */
+    public static function putBack(array $was): void
+    {
+        DB::transaction(function () use ($was): void {
+            foreach ([[DealLine::class, $was['lines']], [Consignment::class, $was['deliveries']]] as [$model, $before]) {
+                $model::query()->findMany(array_keys($before))->each(fn (Model $one) => $one->update($before[$one->getKey()]));
+            }
+        });
     }
 
     private static function moveWithTheirDeliveries(Collection $lines, string $status, ?string $mode, CarbonInterface $on): void

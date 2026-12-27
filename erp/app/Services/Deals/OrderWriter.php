@@ -238,13 +238,15 @@ class OrderWriter
         });
     }
 
-    /** Back to one item, at the place where the first of them is. */
+    /** Back to the part it is most like: the same supplier, the same cost, the same delivery. When several are, the first of them. */
     public function join(DealLine $part): DealLine
     {
         return DB::transaction(function () use ($part) {
             $deal = Deal::locked($part->deal_id, ['lines']);
             $part = $deal->lines->findOrFail($part->id);
-            $whole = $deal->lines->first(fn (DealLine $line) => $line->root() === $part->root() && ! $line->is($part))
+            $whole = $deal->lines->filter(fn (DealLine $line) => $line->root() === $part->root() && ! $line->is($part))
+                ->sortByDesc(fn (DealLine $line) => [$line->supplier_id === $part->supplier_id,
+                    [$line->unit_cost, $line->cost_currency] === [$part->unit_cost, $part->cost_currency], $line->consignment_id === $part->consignment_id])->first()
                 ?? throw new InvalidArgumentException('There is nothing to join it with');
 
             $whole->update(['quantity' => bcadd($whole->quantity, $part->quantity, 4)]);
@@ -391,7 +393,8 @@ class OrderWriter
     /** How far it is, read from the facts. */
     private static function statusOf(Deal $deal): string
     {
-        $steps = $deal->lines->map(fn (DealLine $line) => ItemSteps::of($line))->unique()->values();
+        // toBase(): without items it would stay a list of records, and those can't be compared with words
+        $steps = $deal->lines->toBase()->map(fn (DealLine $line) => ItemSteps::of($line))->unique()->values();
 
         return match (true) {
             $steps->all() === ['handed_over'] => 'delivered',

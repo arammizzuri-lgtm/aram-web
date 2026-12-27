@@ -4,6 +4,7 @@ namespace Tests\Feature\NewErp;
 
 use App\Erp\Pages\Home;
 use App\Erp\Pages\Paper;
+use App\Erp\Pages\Reports;
 use App\Erp\Reminders;
 use App\Models\Consignment;
 use App\Models\Deal;
@@ -375,7 +376,7 @@ class HomeTest extends TestCase
             Expense::create(['expense_category_id' => $rent, 'expense_date' => $day, 'description' => 'Rent', 'amount' => $amount, 'currency' => 'USD', 'exchange_rate' => 1, 'deal_id' => $deal, 'status' => 'paid']);
         }
 
-        $months = $this->home()->viewData('months');
+        $months = $this->home()->assertSeeHtml('href="'.Reports::getUrl().'"')->viewData('months');
 
         $this->assertCount(12, $months);
         $this->assertSame(['January 2026', 'December 2026'], [$months[0]['full'], $months[11]['full']]);

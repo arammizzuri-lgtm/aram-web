@@ -14,6 +14,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\FusedGroup;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -75,25 +76,51 @@ final class Box
         return self::pick($name, Customer::class, 'client')->label('Client');
     }
 
+    public static function supplier(string $name = 'supplier'): Select
+    {
+        return self::pick($name, Supplier::class, 'supplier')->label('Supplier');
+    }
+
     /** @param  class-string<Customer>|class-string<Supplier>  $of */
     private static function pick(string $name, string $of, string $called): Select
     {
-        $names = fn (string $typed = '') => $of::foundBy($typed)->orderBy('name')->limit(50)->pluck('name', 'id')->all();
+        return self::orNew(Select::make($name)->placeholder("Type the {$called}'s name"), $called,
+            fn (string $typed) => $of::foundBy($typed)->orderBy('name')->limit(50)->pluck('name', 'id')->all(), fn (mixed $value) => $of::query()->find($value)?->name);
+    }
 
-        return Select::make($name)->searchable()->native(false)->placeholder("Type the {$called}'s name")
-            ->options(fn (): array => $names())
-            ->getSearchResultsUsing(function (string $search) use ($names, $called): array {
+    /**
+     * A list to pick from, where a name it doesn't have can be typed: that comes as "new:" and the name.
+     *
+     * @param  Closure(string, Get): array<int, string>  $names  those with what was typed in them
+     * @param  Closure(mixed): ?string  $name  of the one that is picked
+     */
+    public static function orNew(Select $select, string $called, Closure $names, Closure $name): Select
+    {
+        return $select->searchable()->native(false)
+            ->options(fn (Get $get): array => $names('', $get))
+            ->getSearchResultsUsing(function (string $search, Get $get) use ($names, $called): array {
                 $typed = Str::squish($search);
-                $known = array_any($found = $names($typed), fn (string $name) => mb_strtolower($name) === mb_strtolower($typed));
+                $known = array_any($found = $names($typed, $get), fn (string $name) => mb_strtolower($name) === mb_strtolower($typed));
 
                 return $found + ($known || $typed === '' ? [] : ["new:{$typed}" => "Add “{$typed}” as a new {$called}"]);
             })
-            ->getOptionLabelUsing(fn (mixed $value) => Str::startsWith((string) $value, 'new:') ? Str::after($value, 'new:') : $of::query()->find($value)?->name);
+            ->getOptionLabelUsing(fn (mixed $value) => Str::startsWith((string) $value, 'new:') ? Str::after($value, 'new:') : $name($value));
     }
 
     public static function pickedClient(mixed $picked): Customer
     {
-        return Str::startsWith((string) $picked, 'new:') ? Customer::named(Str::after($picked, 'new:')) : Customer::query()->findOrFail($picked);
+        return self::picked($picked, Customer::class);
+    }
+
+    public static function pickedSupplier(mixed $picked): Supplier
+    {
+        return self::picked($picked, Supplier::class);
+    }
+
+    /** @param  class-string<Customer>|class-string<Supplier>  $of */
+    private static function picked(mixed $picked, string $of): Customer|Supplier
+    {
+        return Str::startsWith((string) $picked, 'new:') ? $of::named(Str::after($picked, 'new:')) : $of::query()->findOrFail($picked);
     }
 
     /** One order, found by its client, number or items. */

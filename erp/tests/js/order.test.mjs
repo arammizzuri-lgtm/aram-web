@@ -16,14 +16,14 @@ const plain = (it) => JSON.parse(JSON.stringify(it));
 /** The page with these items; `server` answers each request, or throws when there is no line. */
 function open(items, server, phone = false) {
     const heard = {}, hooks = {}, asked = [], notices = [], told = [], focused = [];
-    let make;
+    const makes = {};
     const listen = (name, act) => (heard[name] ??= []).push(act);
     const window = {
         document: {
             documentElement: { classList: { contains: () => false } }, cookie: 'other=1; XSRF-TOKEN=mine%3D; XSRF-TOKEN=the-website',
-            querySelector: () => null, querySelectorAll: () => [], addEventListener: listen,
+            querySelector: (what) => what.startsWith('[data-box') ? { focus() { focused.push(what); }, select() { focused.push('marked'); } } : null, querySelectorAll: () => [], addEventListener: listen,
         },
-        Alpine: { data: (name, factory) => { if (name === 'erpOrder') make = factory; }, magic: () => {}, reactive: (it) => it, raw: (it) => it },
+        Alpine: { data: (name, factory) => { makes[name] = factory; }, magic: () => {}, reactive: (it) => it, raw: (it) => it },
         Livewire: { dispatch: (name) => told.push(name), hook: (name, act) => { hooks[name] = act; } },
         FilamentNotification: class {
             constructor() { notices.push(this); }
@@ -46,14 +46,14 @@ function open(items, server, phone = false) {
     window.window = window;
     vm.runInNewContext(code, window);
     heard['alpine:init'].forEach((act) => act());
-    const page = make(sheet(...items), '/erp/new');
+    const page = makes.erpOrder(sheet(...items), '/erp/new');
     const events = [];
     Object.assign(page, { $nextTick: (act) => act(), $refs: {}, $root: { parentElement: { clientWidth: 1200 }, querySelector: (what) => ({ focus() { focused.push(what); }, closest: () => ({ style: {} }) }), querySelectorAll: () => [] }, $dispatch: (name, detail) => events.push([name, detail]) });
     page.init();
 
     const box = (at, value, more) => ({ target: { dataset: { box: at }, tagName: 'INPUT', type: 'text', value, ...more } });
     return {
-        page, asked, notices, events, heard, hooks, told, focused,
+        page, asked, notices, events, heard, hooks, told, focused, makes,
         text: (id, name) => page.text(page.sheet.items.find((row) => row.id === id), name),
         type: (at, value, more) => { page.on(box(at)); page.typed(box(at, value, more)); },
         leave: (at) => page.left(box(at)),
@@ -193,6 +193,41 @@ test('typed items show at once and are added in their order', async () => {
     assert.deepEqual(plain(at.page.line.adding).map((row) => row.name), ['Chairs']);
     assert.deepEqual(at.asked.map((call) => [call[1], call[2].description]), [['orders/7/items', 'Lamps'], ['orders/7/items', 'Chairs']]);
     assert.notEqual(at.asked[0][2].token, at.asked[1][2].token);
+});
+
+test('after one is picked by mouse or finger the cursor goes to its quantity, though the pressed row has left the page', async () => {
+    const at = open([], () => OK({ ...sheet(item(5, { description: 'Lamps' })), added: 5 }));
+    let there = true;
+    const pressed = Object.create(at.page, { $root: { get: () => there ? at.page.$root : undefined } }); // Alpine looks for the page from the row
+    pressed.addTyped({ name: 'Lamps', key: 'size:1' });
+    there = false;
+    await pass();
+    assert.deepEqual(at.focused.slice(-2), ['[data-box="5.quantity"]', 'marked']); // else a 4 typed there makes 14
+});
+
+test('Enter goes down to the same box of the next item and marks what stands in it', () => {
+    const at = open([item(1, {}), item(2, {})]), did = [];
+    const boxes = [1, 2].map((id) => ({ dataset: { box: `${id}.quantity` }, focus: () => did.push(id), select: () => did.push('marked') }));
+    at.page.$root.querySelectorAll = () => boxes;
+    at.page.down({ target: boxes[0], preventDefault() {} });
+    assert.deepEqual(did, [2, 'marked']);
+});
+
+test('a price list: Enter goes down in the same size, in the row for all goods it goes on to the next size', () => {
+    const list = open([]).makes.erpGoods('/erp/new'), did = [];
+    const good = (name, ...sizes) => {
+        const row = { matches: () => name === 'all' };
+        return sizes.map((size) => ({ dataset: { size }, closest: () => row, focus: () => did.push(`${name} ${size}`), select: () => did.push('marked'), blur: () => did.push('left') }));
+    };
+    const boxes = [...good('all', '10', '12'), ...good('A', '10', '12'), ...good('B', '12'), ...good('C', '')];
+    list.$root = { querySelectorAll: () => boxes };
+    const enter = (at) => { did.length = 0; list.next(boxes[at]); return did.join(', '); };
+
+    assert.equal(enter(0), 'all 12, marked');
+    assert.equal(enter(1), 'left'); // the answer writes into the boxes below: nobody should be typing there
+    assert.equal(enter(3), 'B 12, marked');
+    assert.equal(enter(2), 'B 12, marked');
+    assert.equal(enter(5), 'left');
 });
 
 test('an item that is refused goes back into the boxes', async () => {

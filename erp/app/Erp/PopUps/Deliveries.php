@@ -235,7 +235,7 @@ trait Deliveries
                 Box::note(),
             ] : [
                 ToggleButtons::make('mode')->label('How it goes')->inline()->required()->markAsRequired(false)->live()
-                    ->options(['sea' => 'By sea', 'air_no_battery' => 'By air', 'air_battery' => 'By air with battery'])
+                    ->options(Consignment::WAYS)
                     ->afterStateUpdated(fn (Set $set, string $state) => isset($arguments['delivery']) || $set('days', self::usualDays("new:{$state}"))),
                 Box::number('days')->label('Days it takes')->helperText('Only for you: Home tells you when they have passed'),
                 DatePicker::make('left')->label('Left China')->required()->markAsRequired(false)
@@ -281,33 +281,33 @@ trait Deliveries
             ]));
     }
 
-    /** {delivery, to} or {lines, to}: one press to the next step. Asks nothing, and Undo takes back only what the press did. */
+    /** {delivery, to} or {lines, to}: one press to the next step. Asks nothing, and Undo ({…, was}) takes back only what the press did. */
     protected function stepAction(): Action
     {
         return $this->popUp('step', function (array $data, ?Deal $deal, array $arguments): Notification {
-            $to = $arguments['to'];
-            if (isset($arguments['delivery'])) {
-                $delivery = Consignment::findOrFail($arguments['delivery']);
-                [$from, $theirs] = [$delivery->status, $delivery->arranged_by === 'client'];
-                $waiting = $delivery->lines()->whereNull('handed_over_at')->pluck('id')->all();
-                app(ConsignmentWriter::class)->move($delivery, $to);
-                // what was collected before this press stays collected
-                $back = $to === 'delivered' && $waiting !== [] && ($from === 'arrived' || $theirs)
-                    ? ['lines' => $waiting, 'to' => 'arrived'] : ['delivery' => $delivery->id, 'to' => $from];
-                $says = match ($to) {
+            $delivery = isset($arguments['delivery']) ? Consignment::findOrFail($arguments['delivery']) : null;
+            $lines = ($delivery?->allLines() ?? DealLine::query()->whereKey($arguments['lines']))->with('consignment')->get();
+            $was = ItemSteps::remember($lines, $delivery ? collect([$delivery]) : $lines->pluck('consignment')->filter()->unique('id'));
+
+            match (true) {
+                isset($arguments['was']) => ItemSteps::putBack($arguments['was']),
+                $delivery !== null => app(ConsignmentWriter::class)->move($delivery, $arguments['to']),
+                default => ItemSteps::move($lines, $arguments['to']),
+            };
+
+            if ($delivery !== null) {
+                $says = match ($delivery->refresh()->status) {
                     'awaiting' => "{$delivery->name()} is collecting in China",
                     'in_transfer' => "{$delivery->name()} is on the way",
                     'arrived' => "{$delivery->name()} arrived",
-                    'delivered' => $theirs ? 'Given to '.($delivery->cargo_name ?: 'their cargo') : "{$delivery->name()} is handed over",
+                    'delivered' => $delivery->arranged_by === 'client' ? 'Given to '.($delivery->cargo_name ?: 'their cargo') : "{$delivery->name()} is handed over",
                 };
             } else {
-                $lines = DealLine::query()->with('consignment')->findMany($arguments['lines']);
-                $back = ['lines' => $lines->modelKeys(), 'to' => ItemSteps::of($lines->firstOrFail())];
-                ItemSteps::move($lines, $to);
-                $says = ($lines->count() === 1 ? $lines->first()->label() : "{$lines->count()} items").': '.lcfirst(ItemSteps::name($lines->first()->fresh('consignment')));
+                $steps = $lines->fresh('consignment')->toBase()->map(fn (DealLine $line) => lcfirst(ItemSteps::name($line)))->unique();
+                $says = ($lines->count() === 1 ? $lines->first()->label() : "{$lines->count()} items").': '.(isset($arguments['was']) && $steps->count() > 1 ? 'as before' : $steps->first());
             }
 
-            return Notification::make()->success()->title($says)->actions([self::undo('step', $back)]);
+            return Notification::make()->success()->title($says)->actions([self::undo('step', ['was' => $was] + $arguments)]);
         })->modalHidden();
     }
 

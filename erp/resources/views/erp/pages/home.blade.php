@@ -1,5 +1,6 @@
 {{-- Home: what waits for the owner, each line with the button that solves it, and the numbers they look at every day. --}}
 @use('App\Erp\Pages\Deliveries')
+@use('App\Erp\Pages\Reports')
 @use('App\Erp\Pages\WhatChanged')
 @use('App\Erp\Pages\WhoOwesMe')
 @use('App\Erp\Quick')
@@ -40,7 +41,7 @@
 
             {{-- the bars are the switch: the month under the mouse, else the one that was pressed, stands above them --}}
             <section class="aram-card" aria-labelledby="erp-profit" x-data="{ at: 11, over: null }">
-                <header class="aram-card__head"><h2 class="aram-card__title" id="erp-profit">My profit</h2></header>
+                <header class="aram-card__head"><h2 class="aram-card__title" id="erp-profit">My profit</h2><a class="aram-card__link" {{ generate_href_html(Reports::getUrl()) }}>All reports</a></header>
                 <div class="erp-months" aria-live="polite">
                     @foreach ($months as $i => $month)
                         <div @class(['erp-month', 'is-on' => $loop->last]) x-bind:class="{ 'is-on': (over ?? at) === {{ $i }} }">

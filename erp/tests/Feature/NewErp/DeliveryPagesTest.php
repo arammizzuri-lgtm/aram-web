@@ -72,6 +72,21 @@ class DeliveryPagesTest extends TestCase
     }
 
     #[Test]
+    public function an_order_that_was_deleted_no_longer_counts_on_its_delivery(): void
+    {
+        $air = $this->delivery(['mode' => 'air_no_battery']);
+        foreach (['Client A' => ['Fabric', false, '100'], 'Client B' => ['Drill', true, '200']] as $client => [$item, $battery, $price]) {
+            $line = $this->on($air, $client, $item, ['contains_battery' => $battery]);
+            app(ConsignmentWriter::class)->charge($line->deal()->first(), $air, 'delivery', 'typed', $price);
+        }
+        $this->assertSame(['Drill has a battery. Ordinary air cargo may refuse it.', '$300'], [$this->page($air)->viewData('battery'), $this->page($air)->viewData('pays')]);
+
+        $this->press('deleteOrder', ['deal' => $line->deal_id]);
+        $this->assertSame([null, '$100'], [$this->page($air)->viewData('battery'), $this->page($air)->viewData('pays')]);
+        $this->assertSame('1 order, 1 item', Livewire::test(Deliveries::class)->viewData('columns')[0]['cards'][0]['goods']);
+    }
+
+    #[Test]
     public function the_button_at_the_top_opens_its_pop_up(): void
     {
         foreach ([[Deliveries::class, [], 'New delivery', 'delivery'], [Orders::class, [], 'New order', 'order'], [Delivery::class, ['delivery' => $this->delivery()], 'Add goods', 'addGoods']] as [$page, $with, $button, $opens]) {
@@ -160,6 +175,42 @@ class DeliveryPagesTest extends TestCase
         $this->assertSame(['handed_over', 'delivered'], [$this->step($chair), $sea->fresh()->status]);
         $this->pressUndo();
         $this->assertSame(['handed_over', 'arrived', 'arrived'], [$this->step($lamp), $this->step($chair), $sea->fresh()->status]);
+    }
+
+    /** Undo after a delivery left by mistake: what was not bought is not bought again, and every date is the one from before. */
+    #[Test]
+    public function undo_puts_back_the_step_and_the_dates_of_every_item(): void
+    {
+        $sea = $this->delivery();
+        $this->on($sea, 'Client A', 'Lamp', ['bought_at' => null, 'in_china_at' => null]);
+        $this->on($sea, 'Client A', 'Chair', ['in_china_at' => null]);
+        $this->on($sea, 'Client B', 'Desk');
+        $this->on($away = $this->delivery([], 'in_transfer'), 'Client C', 'Bed', ['handed_over_at' => '2026-12-01']);
+        $this->on($away, 'Client C', 'Sofa');
+        app(ConsignmentWriter::class)->move($there = $this->delivery([], 'in_transfer'), 'arrived', CarbonImmutable::parse('2026-12-02'));
+        $dates = fn (): array => [
+            DealLine::query()->orderBy('id')->get()->map->only(['description', 'bought_at', 'in_china_at', 'handed_over_at'])->toArray(),
+            Consignment::query()->orderBy('id')->get()->map->only(['status', 'shipped_at', 'arrived_at', 'delivered_at'])->toArray(),
+        ];
+        $before = $dates();
+
+        foreach ([[$sea, 'in_transfer', 'Sea 1 is collecting in China'], [$sea, 'delivered', 'Sea 1 is collecting in China'], [$away, 'arrived', 'Sea 2 is on the way'], [$there, 'awaiting', 'Sea 3 arrived']] as [$delivery, $to, $says]) {
+            $this->press('step', ['delivery' => $delivery->id, 'to' => $to]);
+            $this->assertNotEquals($before, $dates());
+            $this->pressUndo()->assertNotified($says);
+            $this->assertEquals($before, $dates(), "{$delivery->name()} {$to}");
+        }
+
+        // several items at once, of which one was bought and one not
+        $this->press('step', ['lines' => DealLine::query()->whereIn('description', ['Lamp', 'Chair'])->pluck('id')->all(), 'to' => 'in_china']);
+        $this->pressUndo('2 items: collecting in China')->assertNotified('2 items: as before');
+        $this->assertEquals($before, $dates());
+
+        // the last one of a delivery takes its delivery along, there and back
+        $this->press('step', ['lines' => DealLine::query()->where('description', 'Sofa')->pluck('id')->all(), 'to' => 'handed_over']);
+        $this->assertSame('delivered', $away->fresh()->status);
+        $this->pressUndo('Sofa: handed over')->assertNotified('Sofa: on the way');
+        $this->assertEquals($before, $dates());
     }
 
     // ------------------------------------------------- the page of one delivery

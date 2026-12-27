@@ -7,6 +7,7 @@ use App\Models\Currency;
 use App\Models\Customer;
 use App\Models\Deal;
 use App\Models\DealLine;
+use App\Models\DealPurchase;
 use App\Models\ExchangeRate;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
@@ -203,6 +204,22 @@ class OrderWriterTest extends TestCase
         $this->orders()->split($line->fresh(), '100');
     }
 
+    public function test_a_part_is_joined_with_the_one_it_is_most_like(): void
+    {
+        $first = $this->exampleOrder()->lines()->first();
+        $second = $this->orders()->saveItem($this->orders()->split($first, '40'), ['supplier' => 'Another one', 'unit_cost' => '99']);
+        $third = $this->orders()->split($second, '10');
+
+        $this->assertSame($second->id, $this->orders()->join($third)->id, 'the pieces of one supplier never go to another');
+        $this->assertSame(['60.0000', '40.0000'], [$first->fresh()->quantity, $second->fresh()->quantity]);
+
+        $third = $this->orders()->split($first->fresh(), '10');
+        DealLine::whereKey([$second->id, $third->id])->update(['supplier_id' => $first->supplier_id, 'unit_cost' => $first->unit_cost, 'consignment_id' => null]);
+        $this->assertSame($second->id, $this->orders()->join($third)->id, 'nor to another delivery');
+        $this->assertSame($first->id, $this->orders()->join($second)->id);
+        $this->assertSame('100.0000', $first->fresh()->quantity);
+    }
+
     public function test_an_item_is_taken_out_and_brought_back_with_its_delivery(): void
     {
         $deal = $this->exampleOrder();
@@ -216,6 +233,40 @@ class OrderWriterTest extends TestCase
         $this->orders()->restore($line);
         $this->assertSame([2, 2], [$deal->lines()->count(), $deal->consignments()->count()]);
         $this->assertSame('150.0000', Profit::of($deal->fresh())->delivery->amount);
+    }
+
+    public function test_a_supplier_who_left_the_order_comes_back_with_what_was_typed_for_them(): void
+    {
+        $deal = $this->order();
+        [$a, $b] = [$this->supplier('Supplier A')->id, $this->supplier('Supplier B')->id];
+        $line = $this->orders()->add($deal, $lamp = ['description' => 'Lamp', 'unit_cost' => '70.5', 'unit_price' => '20', 'supplier_id' => $a]);
+        $this->orders()->savePurchase($deal->purchases()->sole(), ['discount' => '10%', 'inside_china' => '14.10', 'currency' => 'CNY']);
+
+        $now = fn (): array => [$deal->purchases()->pluck('supplier_id')->all(), Profit::of($deal->fresh())->cost->amount];
+        $this->assertSame([[$a], '11.0000'], $now());
+
+        // another supplier by mistake
+        $this->orders()->saveItem($line, ['supplier_id' => $b]);
+        $this->assertSame([[$b], '10.0000'], $now());
+        $this->orders()->saveItem($line, ['supplier_id' => $a]);
+        $this->assertSame([[$a], '11.0000'], $now());
+
+        // taken away, then Undo
+        $this->orders()->remove($line);
+        $this->assertSame([[], '0.0000'], $now());
+        $this->orders()->restore($line);
+        $this->assertSame([[$a], '11.0000'], $now());
+
+        // taken away, then another item of theirs
+        $this->orders()->remove($line);
+        $this->orders()->add($deal, $lamp);
+        $this->assertSame([[$a], '11.0000'], $now());
+        $this->assertSame(1, DealPurchase::withTrashed()->where('supplier_id', $a)->count());
+    }
+
+    public function test_an_order_without_items_can_be_cancelled_and_opened_again(): void
+    {
+        $this->assertSame('draft', $this->orders()->reopen($this->orders()->cancel($this->order()))->status);
     }
 
     public function test_cancel_gives_the_money_back_as_credit_and_reopen_undoes_it(): void
