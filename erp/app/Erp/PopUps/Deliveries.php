@@ -13,6 +13,7 @@ use App\Services\Shipping\ConsignmentWriter;
 use App\Support\Money;
 use App\Support\Pricing;
 use App\Support\Typed;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -24,8 +25,10 @@ use Filament\Schemas\Components\FusedGroup;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /** Which item goes with which delivery, what that costs, and what the client pays for it. */
 trait Deliveries
@@ -38,11 +41,20 @@ trait Deliveries
 
         return $this->popUp('putOn', function (array $data, Deal $deal): string {
             $writer = app(ConsignmentWriter::class);
-            $delivery = is_numeric($data['delivery']) ? Consignment::findOrFail($data['delivery'])
-                : $writer->open(['mode' => Str::after($data['delivery'], 'new:'), 'expected_days' => $data['days'] ?? null]);
+            $number = $data['tracking_number'] ?? null;
+            if (is_numeric($data['delivery'])) {
+                $delivery = Consignment::findOrFail($data['delivery']);
+                $delivery = blank($number) ? $delivery : $writer->named($delivery, $number);
+            } else {
+                $delivery = Consignment::ofNumber($number)
+                    ?? $writer->open(['mode' => Str::after($data['delivery'], 'new:'), 'expected_days' => $data['days'] ?? null, 'tracking_number' => $number]);
+            }
+            if ($delivery->status === 'delivered') {
+                throw new InvalidArgumentException("{$delivery->name()} is handed over already");
+            }
             $where = $data['where'] ?? 'same';
             $delivery = $writer->put($delivery, $deal->lines()->findMany($data['items']), inChina: $where !== 'same');
-            $where === 'left' && $writer->move($delivery, 'in_transfer');
+            $where === 'left' && $delivery->status === 'awaiting' && $writer->move($delivery, 'in_transfer');
 
             return "On {$delivery->name()}";
         })
@@ -74,11 +86,13 @@ trait Deliveries
                     return Consignment::batteries(is_numeric($delivery) ? (string) $this->openDeliveries()->find($delivery)?->mode : Str::after((string) $delivery, 'new:'),
                         $deal($arguments)->lines->whereIn('id', $get('items')));
                 })->color('warning'),
+                self::batch()->visible(fn (Get $get) => ! is_numeric($get('delivery')) || $this->openDeliveries()->find($get('delivery'))?->typedNumber() === null),
+                self::joins('The goods join it', fn (Get $get) => is_numeric($get('delivery')) ? (int) $get('delivery') : null),
                 Box::number('days')->label('Days it takes')->helperText('Only for you: Home tells you when they have passed')
-                    ->visible(fn (Get $get) => ! is_numeric($get('delivery'))),
+                    ->visible(fn (Get $get) => ! is_numeric($get('delivery')) && Consignment::ofNumber($get('tracking_number')) === null),
                 ToggleButtons::make('where')->label('Where the goods are')->inline()->required()->markAsRequired(false)
                     ->options(['same' => 'Still coming from the supplier', 'in_china' => 'At the cargo company in China', 'left' => 'On the way already'])
-                    ->visible(fn (Get $get) => ! is_numeric($get('delivery')) || $this->openDeliveries()->find($get('delivery'))?->status === 'awaiting'),
+                    ->visible(fn (Get $get) => (is_numeric($get('delivery')) ? $this->openDeliveries()->find($get('delivery')) : Consignment::ofNumber($get('tracking_number')))?->status !== 'in_transfer'),
             ]);
     }
 
@@ -164,7 +178,11 @@ trait Deliveries
                         Box::number('price')->label('Amount')->hiddenLabel()->live()
                             ->disabled(fn (Get $get) => $get('method') === 'exact')->placeholder(fn (Get $get) => $get('method') === 'exact' ? 'The same as' : null),
                         Select::make('method')->label('How it is counted')->hiddenLabel()->selectablePlaceholder(false)->required()->markAsRequired(false)->live()
-                            ->afterStateUpdated(fn (Set $set, string $state) => $state === 'exact' && $set('price', null))
+                            ->afterStateUpdated(function (Set $set, string $state) use ($order, $delivery): void {
+                                $state === 'exact' && $set('price', null);
+                                $size = in_array($state, ['per_kg', 'per_cbm'], true) ? $order->consignments->find($delivery->id)?->pivot->{Str::after($state, 'per_')} : null;
+                                $size === null || $set('quantity', Typed::shown($size));
+                            })
                             ->options(['typed' => "{$sign} in all", 'cost_plus_percent' => '% on my cost', 'cost_plus_amount' => "{$sign} on my cost",
                                 'per_kg' => "{$sign} for 1 kg", 'per_cbm' => "{$sign} for 1 CBM", 'exact' => 'My cost']),
                     ])->label('The client pays')->columns(['default' => 2]),
@@ -206,13 +224,19 @@ trait Deliveries
             }
 
             $facts = [];
-            foreach (['mode' => 'mode', 'tracking_number' => 'tracking_number', 'days' => 'expected_days', 'left' => 'shipped_at', 'arrived' => 'arrived_at', 'cargo_name' => 'cargo_name', 'notes' => 'notes'] as $box => $fact) {
+            foreach (['mode' => 'mode', 'tracking_number' => 'tracking_number', 'days' => 'expected_days', 'due' => 'due_at', 'left' => 'shipped_at', 'arrived' => 'arrived_at', 'cargo_name' => 'cargo_name', 'notes' => 'notes'] as $box => $fact) {
                 array_key_exists($box, $data) && $facts[$fact] = $data[$box];
             }
             if ($delivery !== null) {
-                app(ConsignmentWriter::class)->save($delivery, $facts);
+                $writer = app(ConsignmentWriter::class);
+                $writer->save($delivery, Arr::except($facts, 'tracking_number'));
+                $now = array_key_exists('tracking_number', $facts) ? $writer->named($delivery, $facts['tracking_number']) : $delivery;
+                if ($now->is($delivery)) {
+                    return 'Saved';
+                }
+                $this->redirect(DeliveryPage::getUrl(['delivery' => $now->id], panel: 'new'), navigate: true);
 
-                return 'Saved';
+                return "Its goods are on {$now->name()} now";
             }
             $delivery = app(ConsignmentWriter::class)->open($facts);
             $this->redirect(DeliveryPage::getUrl(['delivery' => $delivery->id], panel: 'new'), navigate: true);
@@ -226,7 +250,7 @@ trait Deliveries
                 $delivery = $known($arguments);
 
                 return $delivery === null ? ['mode' => 'sea', 'tracking_number' => null, 'days' => self::usualDays('new:sea')] : [
-                    'mode' => $delivery->mode, 'days' => $delivery->expected_days, 'tracking_number' => $delivery->typedNumber(), 'cargo_name' => $delivery->cargo_name,
+                    'mode' => $delivery->mode, 'days' => $delivery->expected_days, 'due' => $delivery->due_at?->toDateString(), 'tracking_number' => $delivery->typedNumber(), 'cargo_name' => $delivery->cargo_name,
                     'left' => $delivery->shipped_at?->toDateString(), 'arrived' => $delivery->arrived_at?->toDateString(), 'notes' => $delivery->notes,
                 ];
             })
@@ -237,14 +261,97 @@ trait Deliveries
                 ToggleButtons::make('mode')->label('How it goes')->inline()->required()->markAsRequired(false)->live()
                     ->options(Consignment::WAYS)
                     ->afterStateUpdated(fn (Set $set, string $state) => isset($arguments['delivery']) || $set('days', self::usualDays("new:{$state}"))),
+                self::batch(),
+                isset($arguments['delivery']) ? self::joins('Saving puts the goods of this one on it', fn () => $arguments['delivery'])
+                    : self::joins('Open it instead of starting a new one', fn () => null),
                 Box::number('days')->label('Days it takes')->helperText('Only for you: Home tells you when they have passed'),
+                self::due()->visible(! in_array($known($arguments)?->status, ['arrived', 'delivered'], true)),
                 DatePicker::make('left')->label('Left China')->required()->markAsRequired(false)
                     ->visible(in_array($known($arguments)?->status, ['in_transfer', 'arrived', 'delivered'], true)),
                 DatePicker::make('arrived')->label('Arrived')->required()->markAsRequired(false)
                     ->visible(in_array($known($arguments)?->status, ['arrived', 'delivered'], true)),
-                TextInput::make('tracking_number')->label('Number from the cargo company')->maxLength(100)->placeholder('Leave it empty and the ERP gives it a name')->autocomplete(false),
                 Box::note()->visible(isset($arguments['delivery'])),
             ]);
+    }
+
+    /** {delivery, to?, here?}: what its card in the app of the cargo company says. "to" is the step that was pressed, "here" the page of this delivery. */
+    protected function cargoAction(): Action
+    {
+        $delivery = fn (array $about): Consignment => Consignment::findOrFail($about['delivery']);
+
+        return $this->popUp('cargo', function (array $data, ?Deal $deal, array $arguments) use ($delivery): string|Notification {
+            $writer = app(ConsignmentWriter::class);
+            $was = $delivery($arguments);
+            $before = ItemSteps::remember($was->allLines()->get(), collect([$was]));
+            $moves = $data['where'] !== $was->step();
+            $moves && $writer->move($was, $data['where']);
+            array_key_exists('due', $data) && $writer->save($was, ['due_at' => $data['due']]);
+            $now = $writer->named($was, $data['tracking_number']);
+
+            if (! $now->is($was)) {
+                ($arguments['here'] ?? false) && $this->redirect(DeliveryPage::getUrl(['delivery' => $now->id], panel: 'new'), navigate: true);
+
+                return "Its goods are on {$now->name()} now";
+            }
+
+            return $moves ? Notification::make()->success()->title(self::saysWhere($now))
+                ->actions([self::undo('step', ['was' => $before, 'delivery' => $now->id, 'to' => $data['where']])]) : 'Saved';
+        })
+            ->modalHeading(fn (array $arguments) => $delivery($arguments)->name())
+            ->modalDescription('What does the cargo app say about it?')
+            ->fillForm(fn (array $arguments): array => [
+                'tracking_number' => $delivery($arguments)->typedNumber(),
+                'where' => $arguments['to'] ?? $delivery($arguments)->step(),
+                'due' => $delivery($arguments)->due_at?->toDateString(),
+            ])
+            ->schema(fn (array $arguments) => [
+                self::batch(),
+                self::joins('Saving puts the goods of this one on it', fn () => $arguments['delivery']),
+                ToggleButtons::make('where')->label('Where it is')->inline()->required()->markAsRequired(false)->live()
+                    ->options(Arr::except(Consignment::STEPS, array_filter(['delivered', $delivery($arguments)->status === 'awaiting' && ! isset($arguments['to']) ? null : 'awaiting']))),
+                self::due()->visible(fn (Get $get) => $get('where') !== 'arrived'),
+            ]);
+    }
+
+    /** What a button "It left China" and the like does: one press, or the pop-up when the batch number is still to be typed. */
+    public static function moves(Consignment $delivery, string $to, bool $here = false): string
+    {
+        $about = ['delivery' => $delivery->id, 'to' => $to];
+
+        return in_array($to, ['in_transfer', 'customs'], true) && $delivery->status === 'awaiting' && $delivery->typedNumber() === null
+            ? self::opens('cargo', $about + ($here ? ['here' => true] : [])) : self::opens('step', $about);
+    }
+
+    private static function batch(): TextInput
+    {
+        return TextInput::make('tracking_number')->label('Batch number')->placeholder('Like 1894, from the cargo app')
+            ->helperText('You can leave it empty and type it later')->maxLength(100)->autocomplete(false)->live(onBlur: true);
+    }
+
+    private static function due(): DatePicker
+    {
+        return DatePicker::make('due')->label('It arrives on')->helperText('The date in the cargo app. Change it here when it moves');
+    }
+
+    /** The number belongs to a batch that is there already: what happens then. @param Closure(Get): ?int $but the delivery itself */
+    private static function joins(string $then, Closure $but): Text
+    {
+        return Box::says(function (Get $get) use ($then, $but): ?string {
+            $batch = Consignment::ofNumber($get('tracking_number'));
+
+            return $batch === null || $batch->id === $but($get) ? null : "{$batch->name()} is there already, ".lcfirst($batch->stateWords()).". {$then}.";
+        });
+    }
+
+    private static function saysWhere(Consignment $delivery): string
+    {
+        return match ($delivery->step()) {
+            'awaiting' => "{$delivery->name()} is collecting in China",
+            'in_transfer' => "{$delivery->name()} is on the way",
+            'customs' => "{$delivery->name()} is at customs",
+            'arrived' => "{$delivery->name()} arrived",
+            'delivered' => $delivery->arranged_by === 'client' ? 'Given to '.($delivery->cargo_name ?: 'their cargo') : "{$delivery->name()} is handed over",
+        };
     }
 
     /** {delivery}: the goods of every open order that are on no delivery yet, to tick in one list; what waits in China first. */
@@ -296,12 +403,7 @@ trait Deliveries
             };
 
             if ($delivery !== null) {
-                $says = match ($delivery->refresh()->status) {
-                    'awaiting' => "{$delivery->name()} is collecting in China",
-                    'in_transfer' => "{$delivery->name()} is on the way",
-                    'arrived' => "{$delivery->name()} arrived",
-                    'delivered' => $delivery->arranged_by === 'client' ? 'Given to '.($delivery->cargo_name ?: 'their cargo') : "{$delivery->name()} is handed over",
-                };
+                $says = self::saysWhere($delivery->refresh());
             } else {
                 $steps = $lines->fresh('consignment')->toBase()->map(fn (DealLine $line) => lcfirst(ItemSteps::name($line)))->unique();
                 $says = ($lines->count() === 1 ? $lines->first()->label() : "{$lines->count()} items").': '.(isset($arguments['was']) && $steps->count() > 1 ? 'as before' : $steps->first());

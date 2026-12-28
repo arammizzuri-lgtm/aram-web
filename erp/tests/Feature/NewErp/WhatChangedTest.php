@@ -128,12 +128,12 @@ class WhatChangedTest extends TestCase
         $order = ['deal' => $this->id['two ways']];
         $asks = 'Which items went on which delivery?';
 
-        $this->page()->assertSeeTextInOrder([$asks, 'Sea Sea-2', 'Kawa', $this->number('two ways'), 'Tick its items', 'Air Air-3', 'Kawa', $this->number('two ways'), 'Tick its items', 'My profit on old orders'])
+        $this->page()->assertSeeTextInOrder([$asks, 'Sea-2', 'Kawa', $this->number('two ways'), 'Tick its items', 'Air-3', 'Kawa', $this->number('two ways'), 'Tick its items', 'My profit on old orders'])
             ->assertSee("/deliveries/{$this->id['Sea-2']}\"", false);
 
-        $this->open('itsItems', $order + ['delivery' => $this->id['Sea-2']])->assertMountedActionModalSee(['What went on Sea Sea-2?', 'Lamps', 'Mirrors'])->assertSchemaStateSet(['items' => []]);
+        $this->open('itsItems', $order + ['delivery' => $this->id['Sea-2']])->assertMountedActionModalSee(['What went on Sea-2?', 'Lamps', 'Mirrors'])->assertSchemaStateSet(['items' => []]);
         $this->press('itsItems', $order + ['delivery' => $this->id['Sea-2']], ['items' => [$this->id['Lamps']]]);
-        $this->page()->assertSeeText($asks)->assertDontSeeText('Sea Sea-2')->assertSeeText('Air Air-3');
+        $this->page()->assertSeeText($asks)->assertDontSeeText('Sea-2')->assertSeeText('Air-3');
 
         // for the last delivery the rest is ticked already
         $this->open('itsItems', $order + ['delivery' => $this->id['Air-3']])->assertMountedActionModalDontSee('Lamps')->assertSchemaStateSet(['items' => [$this->id['Mirrors']]]);

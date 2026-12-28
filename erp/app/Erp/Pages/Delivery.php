@@ -59,20 +59,29 @@ class Delivery extends Page
         $delivery = $this->delivery();
         $on = fn (string $what, ?string $day) => $day === null ? null : "{$what} {$day}";
 
-        return ['opens' => 'delivery', 'with' => ['delivery' => $delivery->id], 'title' => 'Change how it goes, its days or its number', 'says' => array_filter($delivery->arranged_by === 'client' ? [
+        return ['opens' => 'delivery', 'with' => ['delivery' => $delivery->id], 'title' => 'Change its batch number, its date or how it goes', 'says' => array_filter($delivery->arranged_by === 'client' ? [
             "The client's own cargo", $on('given', Kurdistan::day($delivery->delivered_at)), $delivery->notes,
         ] : [
             ['sea' => 'By sea', 'air_battery' => 'By air with battery'][$delivery->mode] ?? 'By air',
             $on('left China', Kurdistan::day($delivery->shipped_at)),
             $on('arrived', Kurdistan::day($delivery->arrived_at)),
-            $delivery->days() ?? ($delivery->expected_days ? "{$delivery->expected_days} days" : 'days not typed'),
+            $delivery->days() ?? match (true) {
+                $delivery->arrived_at !== null => null,
+                $delivery->due_at !== null => $on('arrives', Kurdistan::day($delivery->due_at)),
+                default => $delivery->expected_days ? "{$delivery->expected_days} days" : 'days not typed',
+            },
             $delivery->notes,
         ])];
     }
 
     protected function getHeaderActions(): array
     {
-        return [Action::make('goods')->label('Add goods')->color('gray')->alpineClickHandler(Quick::opens('addGoods', ['delivery' => $this->deliveryId]))];
+        return [
+            Action::make('cargo')->label('Update')->tooltip('What the cargo app says: batch number, where it is, its date')->color('gray')
+                ->visible(fn () => $this->delivery()->arranged_by !== 'client' && in_array($this->delivery()->status, ['awaiting', 'in_transfer'], true))
+                ->alpineClickHandler(Quick::opens('cargo', ['delivery' => $this->deliveryId, 'here' => true])),
+            Action::make('goods')->label('Add goods')->color('gray')->alpineClickHandler(Quick::opens('addGoods', ['delivery' => $this->deliveryId])),
+        ];
     }
 
     private function delivery(): Consignment
@@ -101,6 +110,8 @@ class Delivery extends Page
                 'real' => $writer->bill($delivery, $delivery->freight_amount ?? self::parts($delivery), $currency, $typed === 'real'),
                 'cost' => $writer->part($delivery, $deal(), Typed::amount($typed)),
                 'price' => $writer->charge($deal(), $delivery, $delivery->arranged_by === 'client' ? 'handling' : 'delivery', 'typed', Typed::amount($typed)),
+                'cartons', 'kg', 'cbm' => $writer->size($delivery, $deal(), $box, Typed::amount($typed)),
+                'divide' => $writer->divide($delivery, $typed === 'kg' ? 'kg' : 'cbm'),
                 default => abort(404),
             });
         } catch (InvalidArgumentException|RuntimeException $refused) {
@@ -137,10 +148,13 @@ class Delivery extends Page
         return [
             'id' => $delivery->id,
             'own' => $own,
-            'status' => $delivery->status,
+            'status' => $delivery->step(),
             'steps' => $own ? ['awaiting' => 'Collecting in China', 'delivered' => 'Given to their cargo']
-                : ['awaiting' => 'Collecting in China', 'in_transfer' => 'On the way', 'arrived' => 'Arrived', 'delivered' => 'Handed over'],
-            'late' => $delivery->isLate() ? $delivery->daysGone() - $delivery->expected_days : null,
+                : Consignment::STEPS,
+            'press' => collect(Consignment::STEPS)->map(fn (string $name, string $step) => Quick::moves($delivery, $step, here: true))->all(),
+            'late' => $delivery->daysLate() ?: null,
+            'size' => self::size($delivery),
+            'divides' => $own || $deals->count() < 2 || $delivery->freight_amount === null ? [] : ($delivery->isAir() ? ['kg' => 'kg', 'cbm' => 'CBM'] : ['cbm' => 'CBM', 'kg' => 'kg']),
             'battery' => Consignment::batteries($delivery->mode, $delivery->lines),
             'shared' => $deals->count() > 1,
             'bill' => [
@@ -155,6 +169,14 @@ class Delivery extends Page
             'earns' => $own || $pays->isZero() || $delivery->freight_amount === null || $left->isPositive() ? null : self::cash($pays->minus($cost)),
             'orders' => $deals->map(fn (Deal $deal) => self::order($deal, $delivery))->all(),
         ];
+    }
+
+    /** "59 cartons, 1,867 kg, 7.14 CBM": the same sum as in the app of the cargo company. */
+    private static function size(Consignment $delivery): string
+    {
+        return collect(['cartons' => 'cartons', 'kg' => 'kg', 'cbm' => 'CBM'])
+            ->map(fn (string $unit, string $of) => ($sum = round($delivery->deals->sum(fn (Deal $deal) => (float) $deal->pivot->$of), 4)) > 0 ? Typed::shown($sum)." {$unit}" : null)
+            ->filter()->implode(', ');
     }
 
     /** @return array<string, mixed> one order on this delivery */
@@ -173,6 +195,7 @@ class Delivery extends Page
             'number' => $deal->number,
             'items' => $lines->count() > 3 ? $lines->count().' items' : $lines->map->label()->implode(', '),
             'cost' => $deal->pivot->share_is_manual || (float) $deal->pivot->freight_share ? Typed::shown($deal->pivot->freight_share) : '',
+            ...collect(['cartons', 'kg', 'cbm'])->mapWithKeys(fn (string $of) => [$of => $deal->pivot->$of === null ? '' : Typed::shown($deal->pivot->$of)])->all(),
             'sign' => $deal->sell_currency === 'IQD' ? 'IQD' : '$',
             'price' => $charge ? Typed::shown($charge->amount) : '',
             'how' => self::how($charge, $deal->sell_currency ?: 'USD'),

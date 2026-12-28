@@ -130,9 +130,9 @@ class HomeTest extends TestCase
     public function a_delivery_that_is_late(): void
     {
         $delivery = $this->delivery('in_transfer', '2026-10-24', [], $this->lampOrder(), $this->lampOrder(client: 'Client B'));
-        $line = $this->assertLine('delivery-late', $delivery->name(), '1 day late', 'Client A, Client B', 'It arrived');
+        $line = $this->assertLine('delivery-late', $delivery->name(), '1 day late', 'Client A, Client B, look in the cargo app', 'Update');
         $this->assertStringEndsWith("/deliveries/{$delivery->id}", $line['url']);
-        $this->solve('delivery-late');
+        $this->solve('delivery-late', ['where' => 'arrived']);
 
         $this->delivery('in_transfer', '2026-10-25', [], $this->lampOrder());
         $this->assertNull($this->line('delivery-late'));

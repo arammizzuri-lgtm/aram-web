@@ -24,7 +24,7 @@ class ConsignmentDeal extends Pivot
 
     protected $fillable = [
         'consignment_id', 'deal_id',
-        'freight_share', 'freight_share_base', 'share_is_manual',
+        'freight_share', 'freight_share_base', 'share_is_manual', 'cartons', 'kg', 'cbm',
     ];
 
     protected function casts(): array
@@ -33,6 +33,9 @@ class ConsignmentDeal extends Pivot
             'freight_share' => 'decimal:4',
             'freight_share_base' => 'decimal:4',
             'share_is_manual' => 'boolean',
+            'cartons' => 'integer',
+            'kg' => 'decimal:4',
+            'cbm' => 'decimal:4',
         ];
     }
 

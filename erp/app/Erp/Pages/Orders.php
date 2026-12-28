@@ -4,6 +4,7 @@ namespace App\Erp\Pages;
 
 use App\Erp\Page;
 use App\Erp\Quick;
+use App\Models\Consignment;
 use App\Models\CustomerInvoice;
 use App\Models\Deal;
 use App\Models\DealLine;
@@ -100,6 +101,7 @@ class Orders extends Page
                 default => null,
             },
             'goods' => collect(ItemSteps::NAMES)->intersectByKeys($steps)->map(fn (string $name, string $step) => [$step, "{$steps[$step]} ".lcfirst($name)])->values()->all(),
+            'batches' => $finished ? [] : $deal->lines->pluck('consignment')->filter()->unique('id')->map(fn (Consignment $delivery) => $delivery->name())->values()->all(),
             'left' => match (true) {
                 $left === [] && $billed => 'Paid',
                 $left === [] => $deal->status === 'cancelled' ? '' : 'No invoice yet',

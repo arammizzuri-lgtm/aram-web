@@ -376,6 +376,7 @@ document.addEventListener('alpine:init', () => {
             this.menu = null;
             if (item.step === 'to_buy' && to === 'bought') return this.pop('bought', { line: item.id });
             if (item.step === 'in_china' && to === 'on_the_way' && ! item.delivery) return this.pop('putOn', { line: item.id, left: true });
+            if (item.step === 'in_china' && to === 'on_the_way' && item.unnamed) return this.pop('cargo', { delivery: item.deliveryId, to: 'in_transfer' });
             push(this.line, { method: 'POST', url: `items/${item.id}/step`, body: { to } });
         },
 

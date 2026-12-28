@@ -286,6 +286,8 @@ test('one press moves an item on; buying and putting on a delivery ask first', a
     assert.deepEqual(at.events.map((event) => event[1].name), ['bought', 'putOn']);
     at.page.step({ ...item(3, {}), step: 'in_china', delivery: 'Sea 7' }, 'on_the_way');
     at.page.step({ ...item(4, {}), step: 'in_china' }, 'bought'); await pass();
+    at.page.step({ ...item(5, {}), step: 'in_china', delivery: 'Sea 8', deliveryId: 8, unnamed: true }, 'on_the_way'); await pass();
+    assert.deepEqual(plain(at.events.at(-1)), ['quick', { name: 'cargo', arguments: { deal: 7, delivery: 8, to: 'in_transfer' } }]);
     assert.deepEqual(at.calls(), [['POST', 'items/3/step', { to: 'on_the_way' }], ['POST', 'items/4/step', { to: 'bought' }]]);
 });
 

@@ -222,6 +222,9 @@ final class OrderSheet
             'next' => ItemSteps::next($line),
             'steps' => ($steps = ItemSteps::for($line)) === ItemSteps::NAMES ? null : $steps,   // the page knows the usual ones
             'delivery' => $line->consignment?->name(),
+            'deliveryId' => $line->consignment?->id,
+            // leaving China asks for the batch number while there is none
+            'unnamed' => $line->consignment !== null && $line->consignment->arranged_by !== 'client' && $line->consignment->typedNumber() === null,
             'part' => $this->parts[$line->root()] > 1,
         ];
     }

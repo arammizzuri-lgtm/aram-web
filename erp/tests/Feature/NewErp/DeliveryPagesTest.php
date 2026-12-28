@@ -343,7 +343,7 @@ class DeliveryPagesTest extends TestCase
 
         $this->assertRefused($this->open('delivery', $about)->fillForm(['left' => '2026-11-20']), "It can't arrive before it leaves");
         $this->delivery(['tracking_number' => 'AWB 8']);
-        $this->assertRefused($this->open('delivery', $about)->fillForm(['tracking_number' => 'AWB 8']), 'There is a delivery with this number already');
+        $this->assertRefused($this->open('delivery')->fillForm(['tracking_number' => 'AWB 8']), 'There is a delivery with this number already');
 
         $this->press('delivery', $about, ['tracking_number' => '']);
         $this->assertSame('Air 1', $sea->fresh()->name());

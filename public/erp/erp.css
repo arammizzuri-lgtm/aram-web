@@ -134,7 +134,9 @@ button.erp-thumb:hover { box-shadow: 0 0 0 2px var(--am-gold); }
 .erp-items__empty { padding-top: .8rem; }
 
 /* where an item is, and one press to the next step */
-.erp-step { position: relative; display: inline-flex; gap: 2px; max-width: 100%; }
+.erp-step { position: relative; display: inline-flex; flex-wrap: wrap; gap: 2px; max-width: 100%; }
+.erp-step__batch { order: 1; flex: 1 0 100%; padding: .15rem .6rem 0; font-size: .8125rem; color: var(--am-sub); overflow-wrap: anywhere; }
+.erp-step__batch:hover { color: var(--am-accent); }
 .erp-step__name { --c: var(--am-blue); min-width: 0; min-height: 2.15rem; padding: .25rem .6rem; border-radius: 7px; background: color-mix(in srgb, var(--c) 11%, transparent); font-size: .8125rem; font-weight: 600; line-height: 1.2; text-align: start; color: var(--c); }
 .erp-step__name[data-step="to_buy"] { --c: var(--am-amber); }
 .erp-step__name[data-step="arrived"] { --c: var(--am-green); }
@@ -315,7 +317,7 @@ a.erp-row:hover { background: var(--am-glass-2); }
 .erp-load:has(.erp-load__name:focus-visible) { outline: 2px solid var(--am-accent); outline-offset: -2px; }
 .erp-load__days { grid-area: days; justify-self: end; }
 .erp-load__text { grid-area: text; display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
-.erp-load > .am-btn { grid-area: next; position: relative; }
+.erp-load__do { grid-area: next; position: relative; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; }
 /* the way from China as a line, cut where it is today */
 .erp-way { grid-area: way; padding-block: .15rem .2rem; }
 .erp-way i { --c: var(--am-blue); }
@@ -346,6 +348,9 @@ a.erp-row:hover { background: var(--am-glass-2); }
 .erp-share__who:hover b { color: var(--am-accent); }
 .erp-share__who b { font-weight: 600; }
 .erp-share__how { display: block; padding-top: .3rem; }
+.erp-share__size { grid-column: 2 / 4; grid-row: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.erp-share.is-alone .erp-share__size { grid-column: 1 / 3; max-width: 22rem; }
+.erp-divide { display: flex; flex-wrap: wrap; gap: .4rem; }
 .erp-share__do { display: grid; justify-items: start; gap: .5rem; padding-top: 1.75rem; }
 .erp-share__do .aram-card__link { text-align: start; }
 .erp-left--sums { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
@@ -366,7 +371,7 @@ a.erp-row:hover { background: var(--am-glass-2); }
 .erp-tick { display: flex; align-items: center; gap: .5rem; min-height: 2.25rem; padding-inline: .3rem; font-size: .8125rem; cursor: pointer; }
 @media (max-width: 767.98px) {
     .erp-share, .erp-share.is-alone { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 1rem; }
-    .erp-share > :is(.erp-share__who, .erp-share__do) { grid-column: 1 / -1; }
+    .erp-share > :is(.erp-share__who, .erp-share__do), .erp-share .erp-share__size, .erp-share.is-alone .erp-share__size { grid-column: 1 / -1; grid-row: auto; max-width: none; }
     .erp-share__do { display: flex; flex-wrap: wrap; align-items: center; padding-top: .1rem; }
     .erp-goods__head, .erp-good { padding-inline: 1rem; }
     .erp-goods > .erp-note, .erp-pin + .erp-note { margin-inline: 1rem; }

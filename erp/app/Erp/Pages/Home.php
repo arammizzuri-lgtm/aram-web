@@ -135,7 +135,7 @@ class Home extends Page
     private static function onTheWay(): array
     {
         return Consignment::query()->with('deals.customer')->where('status', 'in_transfer')->get()
-            ->sortBy(fn (Consignment $delivery) => $delivery->expected_days ? $delivery->expected_days - $delivery->daysGone() : PHP_INT_MAX)
+            ->sortBy(fn (Consignment $delivery) => $delivery->dueOrder())
             ->map(function (Consignment $delivery): array {
                 $clients = $delivery->deals->map(fn (Deal $deal) => $deal->customer->name ?? 'Client deleted')->unique();
 
@@ -143,7 +143,7 @@ class Home extends Page
                     'key' => $delivery->id,
                     'name' => $delivery->name(),
                     'says' => $clients->count() > 1 ? "{$clients->count()} clients" : (string) $clients->first(),
-                    'amount' => $delivery->days() ?? 'On the way',
+                    'amount' => $delivery->step() === 'customs' ? 'Customs checking' : $delivery->days() ?? 'On the way',
                     'late' => $delivery->isLate(),
                     'url' => Delivery::getUrl(['delivery' => $delivery->id]),
                 ];

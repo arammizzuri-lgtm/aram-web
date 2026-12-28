@@ -10,6 +10,7 @@
             <span class="erp-step__name" data-step="handed_over">{{ $row['state'] }}</span>
         @else
             @forelse ($row['goods'] as [$step, $words])<span class="erp-step__name" data-step="{{ $step }}">{{ $words }}</span>@empty<small>No items yet</small>@endforelse
+            @if ($row['batches'])<small dir="auto">{{ implode(', ', $row['batches']) }}</small>@endif
         @endif
     </span>
     <span @class(['erp-row__left', 'is-owed' => $row['owes']])><span class="am-phone">Left to pay</span> {{ $row['left'] }}</span>

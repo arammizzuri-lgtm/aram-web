@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Models\Concerns\RemembersValues;
 use App\Support\Kurdistan;
 use App\Support\Money;
+use App\Support\Typed;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,6 +39,9 @@ class Consignment extends Model
     /** The same in the words of the new ERP. */
     public const WAYS = ['sea' => 'By sea', 'air_no_battery' => 'By air', 'air_battery' => 'By air with battery'];
 
+    /** Where it can be, in the words of the new ERP. */
+    public const STEPS = ['awaiting' => 'Collecting in China', 'in_transfer' => 'On the way', 'customs' => 'Customs checking', 'arrived' => 'Arrived', 'delivered' => 'Handed over'];
+
     public const STATUSES = [
         'awaiting' => 'Awaiting',
         'in_transfer' => 'In transfer',
@@ -49,7 +54,7 @@ class Consignment extends Model
         'boxes', 'gross_weight_kg', 'cbm', 'status',
         'freight_amount', 'freight_currency', 'freight_base', 'exchange_rate',
         'shipped_at', 'arrived_at', 'delivered_at', 'notes',
-        'arranged_by', 'cargo_name', 'is_real_cost', 'expected_days',
+        'arranged_by', 'cargo_name', 'is_real_cost', 'expected_days', 'due_at', 'customs_at',
     ];
 
     protected function casts(): array
@@ -66,6 +71,8 @@ class Consignment extends Model
             'delivered_at' => 'date',
             'is_real_cost' => 'boolean',
             'expected_days' => 'integer',
+            'due_at' => 'date',
+            'customs_at' => 'date',
         ];
     }
 
@@ -78,7 +85,7 @@ class Consignment extends Model
     {
         return $this->belongsToMany(Deal::class)
             ->using(ConsignmentDeal::class)
-            ->withPivot(['freight_share', 'freight_share_base', 'share_is_manual'])
+            ->withPivot(['freight_share', 'freight_share_base', 'share_is_manual', 'cartons', 'kg', 'cbm'])
             ->withTimestamps();
     }
 
@@ -104,7 +111,7 @@ class Consignment extends Model
         return Money::of($this->deals->sum('pivot.freight_share_base'), 'USD');
     }
 
-    /** "Sea 7", from Sea-2026-0007. A number typed by hand stays as it was typed. */
+    /** "Sea 7", from Sea-2026-0007. A batch number typed by hand stays as it was typed: "Sea 1894", and "177-Air", which says its way itself. */
     public function name(): string
     {
         if ($this->arranged_by === 'client') {
@@ -114,25 +121,69 @@ class Consignment extends Model
         $way = $this->isAir() ? 'Air' : 'Sea';
         $number = trim((string) $this->tracking_number);
 
-        return preg_match('/^(?:sea|air)-\d{4}-0*(\d+)$/i', $number, $part) ? "{$way} {$part[1]}" : trim("{$way} {$number}");
+        return match (true) {
+            (bool) preg_match('/^(?:sea|air)-\d{4}-0*(\d+)$/i', $number, $part) => "{$way} {$part[1]}",
+            stripos($number, $way) !== false => $number,
+            default => trim("{$way} {$number}"),
+        };
+    }
+
+    /** The batch with this number, whichever way it goes. */
+    public static function ofNumber(?string $typed): ?self
+    {
+        $number = mb_strtolower(Typed::digits(trim((string) $typed)));
+
+        return $number === '' ? null : self::query()->where('arranged_by', '!=', 'client')->whereRaw('lower(tracking_number) = ?', [$number])->first();
+    }
+
+    /** Its status, and "customs" while it is checked there: for the rest of the ERP it is still on the way then. */
+    public function step(): string
+    {
+        return $this->status === 'in_transfer' && $this->customs_at !== null ? 'customs' : (string) $this->status;
     }
 
     /** Where it is, in words: "On the way, day 31 of 45". The days are only for the owner. */
     public function stateWords(): string
     {
-        if ($this->status !== 'in_transfer') {
-            return ['awaiting' => 'Collecting in China', 'arrived' => 'Arrived', 'delivered' => $this->arranged_by === 'client' ? 'Given to their cargo' : 'Handed over'][$this->status] ?? 'Collecting in China';
-        }
+        $where = $this->status === 'delivered' && $this->arranged_by === 'client' ? 'Given to their cargo' : self::STEPS[$this->step()] ?? self::STEPS['awaiting'];
 
-        return 'On the way'.($this->days() === null ? '' : ", {$this->days()}");
+        return $where.($this->days() === null ? '' : ", {$this->days()}");
     }
 
-    /** "day 31 of 45", only while it is on the way. */
+    /** "arrives 28 Dec" when the date is known, else "day 31 of 45". Only while it is on the way. */
     public function days(): ?string
     {
         $gone = $this->daysGone();
 
-        return $gone === null ? null : "day {$gone}".($this->expected_days ? " of {$this->expected_days}" : '');
+        return match (true) {
+            $gone === null => null,
+            $this->due_at !== null => ($this->isLate() ? 'was due ' : 'arrives ').$this->due_at->format('j M'),
+            default => "day {$gone}".($this->expected_days ? " of {$this->expected_days}" : ''),
+        };
+    }
+
+    /** The day it should arrive: the date in the app of the cargo company, else the days it usually takes. */
+    public function dueOn(): ?CarbonInterface
+    {
+        return $this->due_at ?? ($this->shipped_at && $this->expected_days ? $this->shipped_at->copy()->addDays($this->expected_days) : null);
+    }
+
+    /** In what order they arrive: what is due first stands first, what nobody knows last. */
+    public function dueOrder(): int
+    {
+        return $this->dueOn()?->getTimestamp() ?? PHP_INT_MAX;
+    }
+
+    /** How much of its way is behind it, in percent. */
+    public function wayGone(): ?float
+    {
+        $due = $this->dueOn();
+        if ($due === null || $this->daysGone() === null) {
+            return null;
+        }
+        $all = $this->shipped_at->diffInDays($due);
+
+        return $all <= 0 ? 100 : min(100, round($this->daysGone() / $all * 100));
     }
 
     public function daysGone(): ?int
@@ -140,10 +191,17 @@ class Consignment extends Model
         return $this->status === 'in_transfer' && $this->shipped_at !== null ? (int) $this->shipped_at->diffInDays(Kurdistan::today()) : null;
     }
 
-    /** The days it was given have passed and it has not arrived. */
+    /** The day it should arrive has passed and it has not. */
     public function isLate(): bool
     {
-        return $this->expected_days && $this->daysGone() > $this->expected_days;
+        return $this->daysLate() > 0;
+    }
+
+    public function daysLate(): int
+    {
+        $due = $this->status === 'in_transfer' ? $this->dueOn() : null;
+
+        return $due === null ? 0 : max(0, (int) $due->diffInDays(Kurdistan::today()));
     }
 
     /** The number somebody typed; null when it is only the name the ERP gave it. */

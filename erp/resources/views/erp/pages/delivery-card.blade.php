@@ -6,9 +6,13 @@
     <span class="erp-load__text">
         @if ($card['clients'])<span dir="auto">{{ $card['clients'] }}</span>@endif
         <small>{{ $card['goods'] }}</small>
+        @if ($card['customs'])<small>Customs checking</small>@endif
         @if ($card['missing'])<small class="is-open">{{ $card['missing'] }}</small>@endif
     </span>
     @if ($card['next'])
-        <button type="button" class="am-btn am-btn--small" x-on:click="{{ \App\Erp\Quick::opens('step', ['delivery' => $card['id'], 'to' => $card['next'][0]]) }}">{{ $card['next'][1] }}</button>
+        <span class="erp-load__do">
+            @if ($card['update'])<button type="button" class="am-btn am-btn--small" x-on:click="{{ $card['update'] }}" aria-label="Update {{ $card['name'] }} from the cargo app">Update</button>@endif
+            <button type="button" class="am-btn am-btn--small" x-on:click="{{ $card['press'] }}">{{ $card['next'] }}</button>
+        </span>
     @endif
 </li>

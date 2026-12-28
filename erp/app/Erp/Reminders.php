@@ -28,7 +28,7 @@ use Illuminate\Support\Collection;
 final class Reminders
 {
     /** How they stand under what is late: money first, then the rest. */
-    private const KINDS = ['accepted', 'changed', 'unsent', 'unbilled', 'cost', 'divide', 'owed', 'loose', 'collect', 'to-buy'];
+    private const KINDS = ['accepted', 'changed', 'unsent', 'unbilled', 'cost', 'divide', 'owed', 'loose', 'collect', 'to-buy', 'cargo'];
 
     /**
      * `opens` is the pop-up of the button, `leads` the page it goes to instead.
@@ -77,18 +77,29 @@ final class Reminders
     {
         $deals = $delivery->deals->where('status', '!=', 'cancelled');
         $clients = [self::few($deals->map(fn (Deal $deal) => $deal->customer->name ?? 'Client deleted'))];
-        $late = $delivery->isLate() ? $delivery->daysGone() - $delivery->expected_days : 0;
+        $late = $delivery->daysLate();
+        $app = ['cargo', ['delivery' => $delivery->id]];
         $page = DeliveryPage::getUrl(['delivery' => $delivery->id]);
         $left = $delivery->deals->count() > 1 ? app(ConsignmentWriter::class)->leftToDivide($delivery) : Money::zero('USD');
 
         return [
-            $late ? self::line('delivery-late', $delivery, $delivery->name(), self::days($late).' late', 'It arrived', ['step', ['delivery' => $delivery->id, 'to' => 'arrived']], $clients, $late) : null,
+            $late ? self::line('delivery-late', $delivery, $delivery->name(), self::days($late).' late', 'Update', $app, [...$clients, 'look in the cargo app'], $late)
+                : self::fromTheApp($delivery, $app, $clients),
             $delivery->is_real_cost || ! in_array($delivery->status, ['arrived', 'delivered'], true) ? null
                 : self::line('cost', $delivery, $delivery->name(), 'arrived, its cost is '.((float) $delivery->freight_amount ? 'still a guess' : 'not typed yet'), 'Type real cost',
                     $delivery->deals->count() > 1 ? $page : ['deliveryMoney', ['deal' => $deals->first()->id, 'delivery' => $delivery->id, 'real' => true]], $clients),
             Pricing::isCrumb($left) ? null : self::line('divide', $delivery, $delivery->name(),
                 $left->isPositive() ? self::cash($left).' of the bill is not divided' : 'the parts are '.self::cash($left->absolute()).' more than the bill', 'Divide', $page, $clients),
         ];
+    }
+
+    /** On the way, but its batch number or its day is not known. Of old orders nobody marked as arrived it is not asked. */
+    private static function fromTheApp(Consignment $delivery, array $app, array $clients): ?array
+    {
+        $missing = array_filter([$delivery->typedNumber() === null ? 'batch number' : null, $delivery->dueOn() === null ? 'arrival date' : null]);
+
+        return $missing === [] || $delivery->status !== 'in_transfer' || $delivery->daysGone() === null || $delivery->daysGone() > 90 ? null
+            : self::line('cargo', $delivery, $delivery->name(), 'has no '.implode(' or ', $missing).' yet', 'Type it', $app, $clients);
     }
 
     /** @param  Collection<int, DealLine>  $bought */

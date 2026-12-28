@@ -53,7 +53,9 @@ final class ItemSteps
 
     public static function name(DealLine $line): string
     {
-        return self::for($line)[self::of($line)];
+        $step = self::of($line);
+
+        return $step === 'on_the_way' && $line->consignment?->step() === 'customs' ? Consignment::STEPS['customs'] : self::for($line)[$step];
     }
 
     public static function next(DealLine $line): ?string
@@ -92,7 +94,7 @@ final class ItemSteps
     {
         $dates = fn (Collection $of, array $columns): array => $of->mapWithKeys(fn (Model $one) => [$one->getKey() => Arr::only($one->getAttributes(), $columns)])->all();
 
-        return ['lines' => $dates($lines, ['bought_at', 'in_china_at', 'handed_over_at']), 'deliveries' => $dates($deliveries, ['status', 'shipped_at', 'arrived_at', 'delivered_at'])];
+        return ['lines' => $dates($lines, ['bought_at', 'in_china_at', 'handed_over_at']), 'deliveries' => $dates($deliveries, ['status', 'shipped_at', 'customs_at', 'arrived_at', 'delivered_at'])];
     }
 
     /** Going back a step would lose the dates, and move what stood somewhere else before. */

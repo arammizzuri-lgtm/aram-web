@@ -7,7 +7,7 @@
     <div class="erp-tools">
         <div class="am-seg" role="group" aria-label="Where it is">
             @foreach ($steps as $step => $name)
-                <button type="button" aria-pressed="{{ $status === $step ? 'true' : 'false' }}" @if ($status !== $step) x-on:click="{{ Quick::opens('step', ['delivery' => $id, 'to' => $step]) }}" @endif>@if ($step === 'awaiting')<span class="am-phone">In China</span><span class="am-wide">{{ $name }}</span>@else{{ $name }}@endif</button>
+                <button type="button" aria-pressed="{{ $status === $step ? 'true' : 'false' }}" @if ($status !== $step) x-on:click="{{ $press[$step] }}" @endif>@if ($step === 'awaiting')<span class="am-phone">In China</span><span class="am-wide">{{ $name }}</span>@else{{ $name }}@endif</button>
             @endforeach
         </div>
         <p class="erp-saying" role="status"><span wire:loading.delay>Saving…</span></p>
@@ -30,6 +30,12 @@
                         <button type="button" aria-pressed="{{ $bill['real'] ? 'false' : 'true' }}" wire:click="save('real', 'guess')">A guess</button>
                         <button type="button" aria-pressed="{{ $bill['real'] ? 'true' : 'false' }}" wire:click="save('real', 'real')">The real cost</button>
                     </div>
+                    @if ($divides)
+                        <div class="erp-divide" role="group" aria-label="Divide the bill between the clients">
+                            @foreach ($divides as $by => $name)<button type="button" class="am-btn am-btn--small" wire:click="save('divide', '{{ $by }}')">Divide by {{ $name }}</button>@endforeach
+                        </div>
+                    @endif
+                    @isset($wrong['divide'])<p class="erp-wrong" role="alert">{{ $wrong['divide'] }}</p>@endisset
                     @isset($wrong['real'])<p class="erp-wrong" role="alert">{{ $wrong['real'] }}</p>@endisset
                 </div>
             @endunless
@@ -43,6 +49,11 @@
                             <x-erp.box box="price" :label="$own ? 'Your fee for handling' : 'The client pays'" :of="$order['id']" :value="$order['price']" :sign="$order['sign']" :wrong="$wrong" />
                             @if ($order['how'])<small class="erp-share__how">{{ $order['how'] }}</small>@endif
                         </div>
+                        @unless ($own)
+                            <div class="erp-share__size">
+                                @foreach (['cartons' => 'Cartons', 'kg' => 'kg', 'cbm' => 'CBM'] as $of => $name)<x-erp.box :box="$of" :label="$name" :of="$order['id']" :value="$order[$of]" :wrong="$wrong" />@endforeach
+                            </div>
+                        @endunless
                         <div class="erp-share__do">
                             @if ($order['billed'])<small>On invoice {{ $order['billed'] }}</small>@endif
                             @if ($order['canBill'])<button type="button" class="am-btn am-btn--small" x-on:click="{{ Quick::opens('invoice', ['deal' => $order['id'], 'charge' => $order['charge']]) }}">Make invoice</button>@endif
@@ -52,8 +63,9 @@
                 @endforeach
             </ul>
 
-            @if ($left || $over || $pays)
+            @if ($left || $over || $pays || $size)
                 <dl class="erp-left erp-left--sums">
+                    @if ($size)<div><dt>Together</dt><dd>{{ $size }}</dd></div>@endif
                     @if ($left)<div class="is-open"><dt>Still to divide</dt><dd>{{ $left }}</dd></div>@endif
                     @if ($over)<div class="is-open"><dt>The parts are</dt><dd>{{ $over }} more than the bill</dd></div>@endif
                     @if ($pays)<div><dt>{{ $shared ? 'Clients pay' : 'The client pays' }}</dt><dd>{{ $pays }}</dd></div>@endif

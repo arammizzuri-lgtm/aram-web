@@ -58,7 +58,7 @@
                     <li :class="{ 'is-open': open === item.id }">
                         <button type="button" class="erp-card" @click="open = open === item.id ? null : item.id" :aria-expanded="(open === item.id).toString()">
                             <span class="erp-thumb" :data-photo="item.id"><img x-show="photoOf(item)" :src="photoOf(item)" alt="" loading="lazy"></span>
-                            <span class="erp-card__text"><b x-text="item.label" dir="auto"></b><small x-text="item.says"></small></span>
+                            <span class="erp-card__text"><b x-text="item.label" dir="auto"></b><small x-text="item.says"></small><template x-if="item.delivery"><small x-text="item.delivery" dir="auto"></small></template></span>
                             <span class="erp-card__end"><span class="erp-step__name" :data-step="item.step" x-text="item.stepName"></span><b x-text="item.total"></b></span>
                         </button>
                         <template x-if="wrong(item.id)"><p class="erp-wrong" role="alert" x-text="wrong(item.id)"></p></template>

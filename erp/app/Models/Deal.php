@@ -115,7 +115,10 @@ class Deal extends Model
                 ->where('number', 'like', "%{$word}%")
                 ->orWhereHas('customer', fn ($client) => $client->where('name', 'like', "%{$word}%"))
                 ->orWhereHas('invoices', fn ($invoice) => $invoice->where('number', 'like', "%{$word}%"))
-                ->orWhereHas('lines', fn ($line) => $line->whereAny(['description', 'description_ku'], 'like', "%{$word}%")));
+                ->orWhereHas('lines', fn ($line) => $line->whereAny(['description', 'description_ku'], 'like', "%{$word}%"))
+                // its batch number, not the names the ERP gives: "sea" would find them all
+                ->orWhereHas('consignments', fn ($delivery) => $delivery->where('tracking_number', 'like', "%{$word}%")
+                    ->whereNot(fn ($named) => $named->where('tracking_number', 'like', 'Sea-20%')->orWhere('tracking_number', 'like', 'Air-20%')->orWhere('tracking_number', 'like', 'Cargo-20%'))));
         }
     }
 
@@ -155,7 +158,7 @@ class Deal extends Model
     {
         return $this->belongsToMany(Consignment::class)
             ->using(ConsignmentDeal::class)
-            ->withPivot(['freight_share', 'freight_share_base', 'share_is_manual'])
+            ->withPivot(['freight_share', 'freight_share_base', 'share_is_manual', 'cartons', 'kg', 'cbm'])
             ->withTimestamps();
     }
 
