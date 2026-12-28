@@ -83,6 +83,25 @@ class ErpPanelProvider extends PanelProvider
             ->globalSearchFieldSuffix('Ctrl K')
             ->discoverPages(in: app_path('Erp/Pages'), for: 'App\Erp\Pages')
             ->livewireComponents([Quick::class, Charts::class])
+            // an app on the phone's home screen: the phone fetches this without signing in
+            ->routes(fn () => Route::get('app.webmanifest', function () {
+                $home = '/'.trim(filament()->getPanel('new')->getPath(), '/');
+
+                return response()->json([
+                    'name' => 'Aram Mizuri ERP',
+                    'short_name' => 'ERP',
+                    'id' => $home,
+                    'start_url' => $home,
+                    'scope' => $home,
+                    'display' => 'standalone',
+                    'background_color' => '#F4F1EB',
+                    'theme_color' => '#F4F1EB',
+                    'icons' => [
+                        ['src' => asset('icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png'],
+                        ['src' => asset('icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'],
+                    ],
+                ], 200, ['Content-Type' => 'application/manifest+json']);
+            })->name('app-manifest'))
             ->authenticatedRoutes(fn () => Route::group([], function (): void {
                 Route::get('photos/{size}/{name}', PhotoController::class)->whereIn('size', array_keys(ItemPhoto::SIZES))->where('name', '[\w.-]+')->name('photo');
                 Route::post('goods/{product}/photo', [PhotoController::class, 'good']);

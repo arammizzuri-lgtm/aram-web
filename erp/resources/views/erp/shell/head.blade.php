@@ -7,5 +7,11 @@
 <link rel="modulepreload" href="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc($part, 'filament/forms') }}">
 @endforeach
 <meta name="robots" content="noindex">
+{{-- an app on a phone's home screen --}}
+<link rel="manifest" href="{{ route('filament.new.app-manifest', absolute: false) }}">
+<link rel="apple-touch-icon" href="{{ asset('icon-180.png') }}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ERP">
 <meta name="theme-color" content="#F4F1EB">
 <script src="{{ asset('erp.js') }}?v={{ filemtime(public_path('erp.js')) }}" data-navigate-track></script>

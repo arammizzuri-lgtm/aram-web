@@ -56,6 +56,19 @@ class PanelTest extends TestCase
         $this->get('/erp/deals/5/edit')->assertRedirect('/erp/orders/5');
     }
 
+    /** The phone reads it without signing in, and "/erp" without a slash is inside its scope. */
+    #[Test]
+    public function a_phone_can_keep_the_erp_as_an_app(): void
+    {
+        auth()->logout();
+        $app = $this->get('/erp/app.webmanifest')->assertOk()->assertHeader('Content-Type', 'application/manifest+json');
+        $app->assertJson(['id' => '/erp', 'start_url' => '/erp', 'scope' => '/erp', 'display' => 'standalone']);
+        foreach ($app->json('icons') as $icon) {
+            $this->assertSame($icon['sizes'], implode('x', array_slice(getimagesize(public_path(basename($icon['src']))), 0, 2)));
+        }
+        $this->get('/erp/login')->assertOk()->assertSee('/erp/app.webmanifest"', false)->assertSee('icon-180.png', false);
+    }
+
     #[Test]
     public function signed_out_every_page_leads_to_the_sign_in(): void
     {
