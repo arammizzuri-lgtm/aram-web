@@ -112,6 +112,22 @@ class BalanceTest extends TestCase
     }
 
     #[Test]
+    public function an_order_opens_its_invoices_as_a_pdf(): void
+    {
+        $deal = $this->exampleOrder();
+        $this->assertSame([], $this->page()->assertDontSee('PDF')->viewData('orders')[0]['pdfs'], 'no invoice yet');
+
+        $gone = app(InvoiceWriter::class)->make($deal);
+        app(InvoiceWriter::class)->withdraw($gone, 'Wrong');
+        $invoice = app(InvoiceWriter::class)->make($deal->fresh());
+
+        $address = "/erp/papers/invoice/{$invoice->id}?pdf=1";
+        $this->assertSame([['name' => 'Invoice PDF', 'number' => $invoice->number, 'url' => $address]], $this->page()->viewData('orders')[0]['pdfs'], 'not the withdrawn one');
+        $this->page()->assertSeeHtml('href="'.$address.'" target="_blank"');
+        $this->get($address)->assertOk();
+    }
+
+    #[Test]
     public function the_list_of_clients_starts_with_who_orders_and_who_earns_most(): void
     {
         $this->exampleOrder(['customer_id' => $this->client('Big')->id]);

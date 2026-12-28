@@ -631,3 +631,14 @@ button.erp-line__text:hover b { text-decoration: underline; text-decoration-colo
     .erp-charts__head .am-seg button { padding-inline: .4rem; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .erp-chart i, .erp-bars--two i, .erp-goal__ring circle, .erp-curve svg { animation: none !important; } }
+
+/* An order with the PDFs of its invoices beside it: the buttons stand in a column of their own */
+.erp-list--pdf > li { display: flex; align-items: center; }
+.erp-list--pdf .erp-row { flex: 1 1 0; min-width: 0; }
+.erp-row__pdfs { flex: none; display: grid; gap: .4rem; width: 8rem; padding-inline-end: 1.25rem; }
+.erp-list--pdf > li:not(:has(.erp-row__pdfs)) { padding-inline-end: 8rem; }
+@media (max-width: 767.98px) {
+    .erp-list--pdf > li { display: block; }
+    .erp-list--pdf > li:not(:has(.erp-row__pdfs)) { padding-inline-end: 0; }
+    .erp-row__pdfs { display: flex; flex-wrap: wrap; width: auto; padding: 0 1rem .85rem 4.6rem; }
+}

@@ -138,6 +138,13 @@
     const ready = Promise.all([laid, new Promise((go) => addEventListener('load', go, { once: true }))])
         .then(() => Promise.all([...document.images].map((photo) => photo.decode().catch(() => photo.remove()))));
     if (/[?&]print\b/.test(location.search)) ready.then(() => print());
+    // the PDF itself in this tab. A phone shows one only by itself, not in a frame; when it can't be made, the paper stays
+    if (/[?&]pdf\b/.test(location.search)) files('pdf').then(([file]) => {
+        const src = URL.createObjectURL(file);
+        if (matchMedia('(pointer: coarse)').matches || ! navigator.pdfViewerEnabled) return location.replace(src);
+        document.documentElement.style.overflow = 'hidden';
+        document.body.replaceChildren(Object.assign(document.createElement('iframe'), { src, title: document.title, style: 'position: fixed; inset: 0; width: 100%; height: 100%; border: 0' }));
+    });
 
     window.paper = { split, pdf, ready, files };
 })();

@@ -1,4 +1,4 @@
-{{-- One order in a list: photos, whose it is or its number, where the goods are, what is left to pay and the profit. --}}
+{{-- One order in a list: photos, whose it is or its number, where the goods are, what is left to pay and the profit. With $pdfs: a button for each invoice, beside it. --}}
 @use('Filament\Support\Icons\Heroicon')
 <li wire:key="order-{{ $row['id'] }}"><a class="erp-row" {{ \Filament\Support\generate_href_html($row['url']) }}>
     <span class="erp-row__photos" data-photos="{{ count($row['photos']) }}">
@@ -14,4 +14,8 @@
     </span>
     <span @class(['erp-row__left', 'is-owed' => $row['owes']])><span class="am-phone">Left to pay</span> {{ $row['left'] }}</span>
     <span class="erp-row__profit"><b @class(['is-loss' => $row['loss']])>{{ $row['profit'] }}</b>@unless ($row['final'])<small>expected</small>@endunless</span>
-</a></li>
+</a>
+    @if (($pdfs ?? false) && $row['pdfs'])
+        <span class="erp-row__pdfs">@foreach ($row['pdfs'] as $pdf)<a class="am-btn am-btn--small" href="{{ $pdf['url'] }}" target="_blank" title="{{ $pdf['number'] }}" aria-label="{{ $pdf['name'] }} {{ $pdf['number'] }}, opens in a new tab">{{ $pdf['name'] }}</a>@endforeach</span>
+    @endif
+</li>

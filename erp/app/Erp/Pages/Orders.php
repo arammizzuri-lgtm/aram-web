@@ -4,6 +4,7 @@ namespace App\Erp\Pages;
 
 use App\Erp\Page;
 use App\Erp\Quick;
+use App\Models\CustomerInvoice;
 use App\Models\Deal;
 use App\Models\DealLine;
 use App\Services\Customers\CustomerAccount;
@@ -109,6 +110,11 @@ class Orders extends Page
             'profit' => Pricing::cash($profit->profit)->short(),
             'loss' => $profit->profit->isNegative(),
             'final' => $profit->isFinal(),
+            'pdfs' => $deal->invoices->where('status', '!=', 'cancelled')->sortBy('id')->map(fn (CustomerInvoice $invoice) => [
+                'name' => $invoice->type === 'shipping' ? 'Delivery PDF' : 'Invoice PDF',
+                'number' => $invoice->number,
+                'url' => route('filament.new.paper', ['invoice', $invoice->id, 'pdf' => 1], false),
+            ])->values()->all(),
         ];
     }
 }

@@ -51,7 +51,7 @@
     <section class="aram-card erp-list" aria-labelledby="erp-orders">
         <header class="aram-card__head"><h2 class="aram-card__title" id="erp-orders">Orders</h2>@if ($allOrders)<a class="aram-card__link" {{ generate_href_html($allOrders) }}>All orders</a>@endif</header>
         @if ($orders)
-            <ul>@foreach ($orders as $row)@include('erp.pages.order-row', ['name' => $row['number'], 'says' => [$row['date']]])@endforeach</ul>
+            <ul class="erp-list--pdf">@foreach ($orders as $row)@include('erp.pages.order-row', ['pdfs' => true, 'name' => $row['number'], 'says' => [$row['date']]])@endforeach</ul>
         @else
             <p class="aram-msg__empty">No orders yet. Press New order to start one for them.</p>
         @endif
