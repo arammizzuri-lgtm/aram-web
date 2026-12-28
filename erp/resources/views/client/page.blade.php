@@ -3,7 +3,7 @@
 @use('App\Support\PaperWords')
 @php
     $word = fn (string $word, array $with = []) => strtr(PaperWords::get($word, $language), $with);
-    $begun = $left || $credit || $offers || $orders || $earlier || $payments;
+    $begun = $left || $credit || $offers || $orders || $earlier || $services || $payments;
     // "Invoice CI-2026-0001": a number never breaks in two
     $named = fn (string $name) => new \Illuminate\Support\HtmlString(preg_replace('/\S+$/u', '<span class="whole">$0</span>', e($name)));
 @endphp
@@ -23,16 +23,19 @@
         @if ($left)
             <p>{{ $word('left') }}</p>
             <p class="left__sum">{{ implode(' + ', $left) }}</p>
+        @elseif ($credit)
+            <p>{{ $word('credit') }}</p>
+            <p class="left__sum">{{ implode(' + ', $credit) }}</p>
         @elseif ($begun)
             <p>{{ $word('nothing_left') }}</p>
         @else
             <p>{{ $word('nothing_yet') }}</p>
         @endif
-        @if ($credit)<p>{{ $word('credit') }}: <b>{{ implode(' + ', $credit) }}</b></p>@endif
+        @if ($credit && $left)<p>{{ $word('credit') }}: <b>{{ implode(' + ', $credit) }}</b></p>@endif
         @if ($before)<p class="sub">{{ $word('before') }}: {{ $before }}</p>@endif
     </section>
 
-    @if ($offers || $orders || $earlier)
+    @if ($offers || $orders || $earlier || $services)
         <div class="orders">
             @if ($offers)
                 <section id="offer">
@@ -63,6 +66,19 @@
             @foreach ($orders as $order)
                 @include('client.order')
             @endforeach
+
+            @if ($services)
+                <section>
+                    <h2>{{ $word('services') }}</h2>
+                    <div class="card">
+                        <ul class="papers">
+                            @foreach ($services as $service)
+                                <li><a href="{{ $service['url'] }}"><span><bdi>{{ $service['name'] }}</bdi></span><b>{{ $service['total'] }}</b><small>{{ $service['date'] }}</small><small>{{ $service['says'] }}</small></a></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </section>
+            @endif
 
             @if ($earlier)
                 <details class="earlier">

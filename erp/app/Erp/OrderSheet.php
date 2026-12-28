@@ -146,7 +146,7 @@ final class OrderSheet
         $deal = $profit->deal;
         $charged = fn (Collection $charges) => Money::sum(Money::zero('USD'), ...$charges->map(fn (DealCharge $charge) => $deal->toBase($charge->money($deal->sell_currency)))->values());
         // nobody pays for a cancelled order
-        $kinds = $deal->charges->take($deal->status === 'cancelled' ? 0 : null)->groupBy(fn (DealCharge $charge) => in_array($charge->kind, ['delivery', 'handling'], true) ? $charge->kind : 'other');
+        $kinds = $deal->charges->take($deal->status === 'cancelled' ? 0 : null)->groupBy(fn (DealCharge $charge) => in_array($charge->kind, ['delivery', 'handling', 'service'], true) ? $charge->kind : 'other');
 
         return [
             'pays' => [
@@ -154,6 +154,7 @@ final class OrderSheet
                 'Commission' => $profit->commission,
                 'Delivery' => $charged($kinds->get('delivery', collect())),
                 'Handling' => $charged($kinds->get('handling', collect())),
+                'Services' => $charged($kinds->get('service', collect())),
                 'Other' => $charged($kinds->get('other', collect())),
                 'Discount' => $profit->discount->negated(),
                 'Back to the client' => $profit->backToClient->negated(),

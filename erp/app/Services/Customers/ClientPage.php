@@ -38,7 +38,8 @@ final class ClientPage
     {
         $invoices = CustomerInvoice::query()->whereBelongsTo($client)->whereHas('deal')->whereNotIn('status', ['draft', 'cancelled'])
             // changed after it went out, it is "not sent" until it goes out again; they had it all the same
-            ->where(fn ($sent) => $sent->whereNotNull('sent_at')->orWhere('version', '>', 1))
+            // and a service is known to them from the moment it is charged: it is in their balance
+            ->where(fn ($sent) => $sent->whereNotNull('sent_at')->orWhere('version', '>', 1)->orWhere('type', 'service'))
             ->with(['lines', 'allocations'])->oldest('id')->get();
         $offers = Quotation::query()->whereHas('deal', fn ($deal) => $deal->whereBelongsTo($client)->whereNot('status', 'cancelled'))
             ->whereIn('status', ['sent', 'approved'])->whereNotNull('sent_at')->with(['deal', 'lines'])->oldest('id')->get();
@@ -54,7 +55,7 @@ final class ClientPage
     public static function unsent(Customer $client): Collection
     {
         $invoices = CustomerInvoice::query()->whereBelongsTo($client)->whereHas('deal')->whereNotIn('status', ['draft', 'cancelled'])
-            ->whereNull('sent_at')->where('version', 1)->oldest('id')->get();
+            ->whereNull('sent_at')->where('version', 1)->whereNot('type', 'service')->oldest('id')->get();
         $offers = Quotation::query()->where('status', 'draft')->whereHas('deal', fn ($deal) => $deal->whereBelongsTo($client)->whereNot('status', 'cancelled')
             ->whereDoesntHave('invoices', fn ($invoice) => $invoice->where('type', 'goods')->whereNot('status', 'cancelled')))->oldest('id')->get();
 
@@ -66,14 +67,15 @@ final class ClientPage
     {
         $account = app(CustomerAccount::class);
         ['offers' => $offers, 'invoices' => $invoices] = self::papers($client);
+        [$services, $ofOrders] = $invoices->partition('type', 'service');
         [$accepted, $open] = $offers->partition->isApproved();
         $movements = $account->movements($client, $invoices);
         [$left, $credit] = collect($account->owes($client, $invoices))->partition->isPositive();
         $say = fn (Money $money) => PaperWords::money(Pricing::cash($money), $language, short: true);
 
-        [$earlier, $orders] = Deal::query()->whereKey($invoices->concat($accepted)->pluck('deal_id')->unique())->with('lines.consignment')
+        [$earlier, $orders] = Deal::query()->whereKey($ofOrders->concat($accepted)->pluck('deal_id')->unique())->with('lines.consignment')
             ->latest('deal_date')->latest('id')->get()
-            ->map(fn (Deal $deal) => self::order($client, $deal, $invoices->where('deal_id', $deal->id), $accepted->where('deal_id', $deal->id), $language, $say))
+            ->map(fn (Deal $deal) => self::order($client, $deal, $ofOrders->where('deal_id', $deal->id), $accepted->where('deal_id', $deal->id), $language, $say))
             ->partition(fn (array $order) => $order['done'] && ! $open->contains('deal_id', $order['id']));
         $shown = fn (Collection $orders) => $orders->map(fn (array $order) => array_diff_key($order, ['done' => 1, 'id' => 1]))->values()->all();
 
@@ -91,6 +93,8 @@ final class ClientPage
             ])->values()->all(),
             'orders' => $shown($orders),
             'earlier' => $shown($earlier),
+            'services' => $services->reverse()->map(fn (CustomerInvoice $invoice) => ['name' => ($line = $invoice->lines->first()) === null ? PaperWords::get('invoice', $language)
+                : (($language === 'ckb' ? $line->description_ku : null) ?: $line->description)] + self::row($client, 'invoice', $invoice, $language, $say, self::isLeft($invoice, $language, $say)))->values()->all(),
             'payments' => $movements->whereIn('kind', ['payment', 'back'])->reverse()->map(fn (array $line) => [
                 'date' => PaperWords::day($line['date'], $language),
                 'amount' => $say($line['amount']),
@@ -122,7 +126,7 @@ final class ClientPage
             'papers' => [
                 ...$accepted->map(fn (Quotation $offer) => self::row($client, 'offer', $offer, $language, $say, $word('accepted'))),
                 ...$invoices->map(fn (CustomerInvoice $invoice) => self::row($client, $invoice->type === 'shipping' ? 'delivery_invoice' : 'invoice', $invoice, $language, $say,
-                    $invoice->isPaid() ? $word('paid') : $word('left').' '.$say($invoice->left()))),
+                    self::isLeft($invoice, $language, $say))),
             ],
         ];
     }
@@ -163,6 +167,12 @@ final class ClientPage
             'at' => array_search($step, $steps, true),
             'of' => count($steps) - 1,
         ];
+    }
+
+    /** "Paid", or "Left to pay $80". */
+    private static function isLeft(CustomerInvoice $invoice, string $language, callable $say): string
+    {
+        return $invoice->isPaid() ? PaperWords::get('paid', $language) : PaperWords::get('left', $language).' '.$say($invoice->left());
     }
 
     /** @return array<string, ?string> */

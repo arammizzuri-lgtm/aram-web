@@ -61,6 +61,9 @@ class Paper extends Sheet
     public function back(): array
     {
         $deal = $this->paper()->deal;
+        if ($deal->is_service) {
+            return ['label' => $deal->customer->name ?? 'Client deleted', 'url' => Client::getUrl(['customer' => $deal->customer_id], panel: 'new')];
+        }
 
         return ['label' => implode(', ', array_filter([$deal->customer?->name, $deal->number])), 'url' => Order::getUrl(['deal' => $deal->id], panel: 'new')];
     }
@@ -95,16 +98,26 @@ class Paper extends Sheet
 
     protected function more(): array
     {
-        $is = fn (string ...$states) => fn (): bool => $this->version === null && in_array($this->paper()->status, $states, true);
+        $is = fn (string ...$states) => fn (): bool => $this->version === null && $this->charge() === null && in_array($this->paper()->status, $states, true);
         $opens = fn (string $name, string $what, bool $back = false) => Quick::opens($name, ['deal' => $this->paper()->deal_id, $what => $this->paperId] + ($back ? ['back' => true] : [])).'; close()';
 
         return $this->kind === 'offer' ? [
             Action::make('accepted')->label('They said yes')->icon(Heroicon::OutlinedHandThumbUp)->visible($is('draft', 'sent'))->alpineClickHandler($opens('accepted', 'offer')),
             Action::make('notAccepted')->label('They did not say yes')->icon(Heroicon::OutlinedArrowUturnLeft)->visible($is('approved'))->alpineClickHandler($opens('accepted', 'offer', back: true)),
         ] : [
+            Action::make('charge')->label('Change the charge')->icon(Heroicon::OutlinedPencilSquare)->visible(fn (): bool => $this->version === null && $this->charge() !== null && $this->paper()->status !== 'cancelled')
+                ->alpineClickHandler(Quick::opens('charge', ['charge' => $this->charge()]).'; close()'),
             Action::make('withdraw')->label('Withdraw this invoice')->icon(Heroicon::OutlinedNoSymbol)->visible($is('draft', 'issued'))->alpineClickHandler($opens('withdraw', 'invoice')),
             Action::make('putBack')->label('Make it count again')->icon(Heroicon::OutlinedArrowUturnLeft)->visible($is('cancelled'))->alpineClickHandler($opens('withdraw', 'invoice', back: true)),
         ];
+    }
+
+    /** The service this invoice was made for: it is changed or deleted there, and the invoice follows. */
+    private function charge(): ?int
+    {
+        $paper = $this->paper();
+
+        return $paper instanceof CustomerInvoice && $paper->type === 'service' ? $paper->lines->first()?->deal_charge_id : null;
     }
 
     public function language(string $language): void

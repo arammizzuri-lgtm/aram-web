@@ -75,7 +75,11 @@ class InvoiceWriter
             return $charges->isEmpty()
                 ? $deal->invoices->where('status', '!=', 'cancelled')->first(fn (CustomerInvoice $invoice) => $invoice->lines->whereIn('deal_charge_id', $chargeIds)->isNotEmpty())
                     ?? throw new RuntimeException('There is nothing to put on an invoice')
-                : $this->open($deal, $charges->contains('kind', 'delivery') ? 'shipping' : 'other', PaperLines::rows($deal, false, $charges));
+                : $this->open($deal, match (true) {
+                    $charges->contains('kind', 'delivery') => 'shipping',
+                    $charges->every('kind', 'service') => 'service',
+                    default => 'other',
+                }, PaperLines::rows($deal, false, $charges));
         });
     }
 

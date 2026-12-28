@@ -1346,7 +1346,7 @@ class DealResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with([
+            ->modifyQueryUsing(fn (Builder $query) => $query->orders()->with([
                 'customer', ...Profit::WITH,
                 // For the permanent-delete guard, which otherwise asks the
                 // database once per row whether that deal has been billed.

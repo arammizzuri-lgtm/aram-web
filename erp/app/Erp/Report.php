@@ -17,6 +17,7 @@ use App\Models\SupplierPayment;
 use App\Services\Deals\Profit;
 use App\Services\Deals\SupplierPaymentWriter;
 use App\Services\Reporting\BusinessMetrics;
+use App\Support\Kurdistan;
 use App\Support\Money;
 use App\Support\Pricing;
 use App\Support\Typed;
@@ -67,6 +68,17 @@ final class Report
         private readonly Collection $general,
     ) {}
 
+    /** @return array{Carbon, Carbon} from the first order or expense to the last one, and today at least */
+    public static function always(): array
+    {
+        $today = Carbon::instance(Kurdistan::today());
+
+        return [
+            Carbon::parse(min(array_filter([Deal::min('deal_date'), Expense::min('expense_date'), $today])))->startOfDay(),
+            Carbon::parse(max(Deal::max('deal_date'), Expense::max('expense_date'), $today))->endOfDay(),
+        ];
+    }
+
     public static function of(Carbon $from, Carbon $to): self
     {
         $metrics = app(BusinessMetrics::class);
@@ -74,6 +86,28 @@ final class Report
         Models::make($orders->map(fn (Profit $order) => $order->deal))->loadMissing('expenses.category');
 
         return new self($from, $to, $orders, $metrics->generalExpenses($from, $to)->with('category')->get());
+    }
+
+    /** The same for a part of its time, without reading it again. */
+    public function within(Carbon $from, Carbon $to): self
+    {
+        return new self($from, $to, $this->orders->filter(fn (Profit $order) => $order->deal->deal_date->betweenIncluded($from, $to)),
+            $this->general->filter(fn (Expense $cost) => $cost->expense_date->betweenIncluded($from, $to)));
+    }
+
+    /** @return array<string, float> what is left for the owner of each day on which something counts, the first day first */
+    public function byDay(): array
+    {
+        $days = [];
+        foreach ($this->orders as $order) {
+            $days[$day = $order->deal->deal_date->toDateString()] = ($days[$day] ?? 0) + $order->profit->toFloat();
+        }
+        foreach ($this->general as $cost) {
+            $days[$day = $cost->expense_date->toDateString()] = ($days[$day] ?? 0) - (float) $cost->base_amount;
+        }
+        ksort($days);
+
+        return $days;
     }
 
     /** @return array{orders: int, open: int, expected: Money, general: Money, left: Money, pays: Money, costs: Money, profit: Money, percent: ?float, parts: array{pays: array<string, Money>, costs: array<string, Money>}} */
@@ -136,6 +170,7 @@ final class Report
         return $this->earned(self::EARNED, $sort, $this->whole(fn (Deal $deal) => $deal->id), fn (Deal $deal) => [
             'name' => self::client($deal),
             'facts' => ['Order' => $deal->number, 'Date' => $deal->deal_date, 'State' => match (true) {
+                (bool) $deal->is_service => lcfirst($deal->charges->first()?->name() ?? 'service'),
                 $deal->status === 'cancelled' => 'cancelled',
                 $this->orders[$deal->id]->isFinal() => null,
                 default => 'expected',
@@ -320,7 +355,7 @@ final class Report
         $by = $sort === 'percent' ? fn (array $row) => $row['cells']['percent'] ?? -INF : fn (array $row) => -$row['cells']['profit']->toFloat();
         $rows = $parts->groupBy('key')->map(fn (Collection $of, int|string $key) => $about($of->last()['of'], (string) $key) + [
             'key' => (string) $key,
-            'cells' => self::cells($of->pluck('order')->unique()->count(), $of->pluck('pays'), $of->pluck('costs')),
+            'cells' => self::cells($of->pluck('order')->unique()->reject(fn (int $id) => self::isService($this->orders[$id]))->count(), $of->pluck('pays'), $of->pluck('costs')),
         ])->sortBy($by)->values();
         $total = self::month($this->orders, $this->general);
         $left = self::cells(0, [$total['pays'], self::added($parts->pluck('pays'))->negated()], [$total['costs'], self::added($parts->pluck('costs'))->negated()]);
@@ -366,7 +401,7 @@ final class Report
      */
     private static function month(Collection $orders, Collection $general): array
     {
-        $cells = self::cells($orders->count(), $orders->map(fn (Profit $order) => $order->income), $orders->map(fn (Profit $order) => $order->cost));
+        $cells = self::cells($orders->reject(self::isService(...))->count(), $orders->map(fn (Profit $order) => $order->income), $orders->map(fn (Profit $order) => $order->cost));
 
         return $cells + ['general' => $spent = self::spent($general), 'left' => $cells['profit']->minus($spent)];
     }
@@ -394,6 +429,12 @@ final class Report
             ->avg(fn (Consignment $delivery) => $delivery->shipped_at->diffInDays($delivery->arrived_at));
 
         return $days === null ? null : (int) round($days);
+    }
+
+    /** Work without an order: it earns, and is no order. */
+    private static function isService(Profit $order): bool
+    {
+        return (bool) $order->deal->is_service;
     }
 
     private static function client(Deal $deal): string

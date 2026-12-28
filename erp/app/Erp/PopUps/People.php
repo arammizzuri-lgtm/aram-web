@@ -8,6 +8,7 @@ use App\Erp\Pages\Supplier as SupplierPage;
 use App\Erp\Pages\Suppliers;
 use App\Models\Customer;
 use App\Models\Deal;
+use App\Models\DealCharge;
 use App\Models\Supplier;
 use App\Services\Customers\ClientDoor;
 use App\Services\Suppliers\PriceList;
@@ -28,11 +29,13 @@ trait People
     protected function clientAction(): Action
     {
         return $this->person('client', Customer::class, Clients::class, fn (int $id) => Client::getUrl(['customer' => $id], panel: 'new'), function (Customer $client): ?string {
-            [$orders, $payments] = [$client->deals()->count(), $client->payments()->count()];
+            [$orders, $payments] = [$client->deals()->orders()->count(), $client->payments()->count()];
+            $services = DealCharge::query()->where('kind', 'service')->whereRelation('deal', 'customer_id', $client->id)->count();
 
             return match (true) {
                 $orders === 1 => 'has 1 order. Give it to another client or delete it first',
                 $orders > 1 => "has {$orders} orders. Give them to another client or delete them first",
+                $services > 0 => 'has '.($services === 1 ? '1 charge for a service. Delete it' : "{$services} charges for services. Delete them").' first',
                 $payments === 1 => 'has 1 payment. Delete it first',
                 $payments > 1 => "has {$payments} payments. Delete them first",
                 default => null,

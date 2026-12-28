@@ -10,6 +10,7 @@ use App\Models\CustomerInvoice;
 use App\Models\CustomerPayment;
 use App\Models\Deal;
 use App\Models\DealAdjustment;
+use App\Models\DealCharge;
 use App\Models\DealLine;
 use App\Models\Expense;
 use App\Models\Product;
@@ -38,6 +39,7 @@ class Deleted extends Page
         'received' => [CustomerPayment::class, PaymentRow::FROM_CLIENT],
         'paid' => [SupplierPayment::class, PaymentRow::TO_SUPPLIER],
         'cost' => [Expense::class, ['category', 'deal.customer']],
+        'service' => [DealCharge::class, ['deal.customer']],
         'moneyBack' => [DealAdjustment::class, ['deal.customer', 'purchase.supplier']],
     ];
 
@@ -78,7 +80,10 @@ class Deleted extends Page
         [$model, $with] = self::KINDS[$what];
 
         return $model::onlyTrashed()->with($with)
-            ->when(in_array($what, ['item', 'invoice', 'moneyBack'], true), fn (Builder $gone) => $gone->whereHas('deal'))
+            ->when(in_array($what, ['item', 'invoice', 'service', 'moneyBack'], true), fn (Builder $gone) => $gone->whereHas('deal'))
+            ->when($what === 'service', fn (Builder $gone) => $gone->where('kind', 'service'))
+            // what a deleted service cost comes back with it
+            ->when($what === 'cost', fn (Builder $gone) => $gone->whereNotIn('id', DealCharge::onlyTrashed()->whereNotNull('expense_id')->select('expense_id')))
             // a line that was added by mistake and taken off again was nothing
             ->when($what === 'item', fn (Builder $gone) => $gone->where(fn (Builder $any) => $any
                 ->whereNot('description', '')->orWhereNotNull('photo_path')->orWhere('unit_cost', '>', 0)->orWhere('unit_price', '>', 0)));
@@ -104,6 +109,7 @@ class Deleted extends Page
             'invoice' => $line("Invoice {$record->number}", [$record->customer->name ?? 'Client deleted', $record->deal->number], Money::of($record->total, $record->currency)),
             'received', 'paid' => self::part(PaymentRow::newest(collect([$record]), 1)[0], 'Payment'),
             'cost' => self::part(Expenses::row($record), 'Expense'),
+            'service' => $line($record->name(), ['Service', $client($record->deal), $record->deal->is_service ? null : $record->deal->number], $record->money($record->deal->sell_currency)),
             'moneyBack' => $line($record->side === 'client' ? 'Money back to '.$client($record->deal) : 'Money back from '.($record->purchase->supplier->name ?? 'a supplier'),
                 [$record->reason, $record->deal->number], $record->money()),
         };

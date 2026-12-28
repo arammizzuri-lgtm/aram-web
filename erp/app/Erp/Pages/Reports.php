@@ -4,8 +4,6 @@ namespace App\Erp\Pages;
 
 use App\Erp\Page;
 use App\Erp\Report;
-use App\Models\Deal;
-use App\Models\Expense;
 use App\Support\Kurdistan;
 use App\Support\Money;
 use App\Support\Pricing;
@@ -120,10 +118,7 @@ class Reports extends Page
             'month' => [$today->copy()->startOfMonth(), $today->copy()->endOfMonth()],
             'last-month' => [$today->copy()->subMonthNoOverflow()->startOfMonth(), $today->copy()->subMonthNoOverflow()->endOfMonth()],
             'last-year' => [$today->copy()->subYear()->startOfYear(), $today->copy()->subYear()->endOfYear()],
-            'all' => [
-                Carbon::parse(min(array_filter([Deal::min('deal_date'), Expense::min('expense_date'), $today]))),
-                Carbon::parse(max(Deal::max('deal_date'), Expense::max('expense_date'), $today)),
-            ],
+            'all' => Report::always(),
             'days' => [$typed($this->from) ?? $today->copy()->startOfYear(), $typed($this->to) ?? $today->copy()->endOfYear()],
             default => [$today->copy()->startOfYear(), $today->copy()->endOfYear()],
         };

@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Erp\Account;
+use App\Erp\Charts;
 use App\Erp\Initials;
 use App\Erp\Menu;
 use App\Erp\Quick;
@@ -81,7 +82,7 @@ class ErpPanelProvider extends PanelProvider
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->globalSearchFieldSuffix('Ctrl K')
             ->discoverPages(in: app_path('Erp/Pages'), for: 'App\Erp\Pages')
-            ->livewireComponents([Quick::class])
+            ->livewireComponents([Quick::class, Charts::class])
             ->authenticatedRoutes(fn () => Route::group([], function (): void {
                 Route::get('photos/{size}/{name}', PhotoController::class)->whereIn('size', array_keys(ItemPhoto::SIZES))->where('name', '[\w.-]+')->name('photo');
                 Route::post('goods/{product}/photo', [PhotoController::class, 'good']);

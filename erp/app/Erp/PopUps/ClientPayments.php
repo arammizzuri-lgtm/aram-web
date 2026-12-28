@@ -106,7 +106,7 @@ trait ClientPayments
         $payment = CustomerPayment::find($about['payment'] ?? null);
         $client = (Deal::find($about['deal'] ?? null) ?? $payment)->customer_id ?? (is_numeric($client) ? $client : null);
 
-        return $client === null ? [] : once(fn () => Deal::query()->where('customer_id', $client)
+        return $client === null ? [] : once(fn () => Deal::query()->orders()->where('customer_id', $client)
             ->where(fn ($open) => $open->where(fn ($open) => $open->whereNull('closed_at')->whereNot('status', 'cancelled'))
                 ->orWhereIn('id', [$payment?->deal_id, $about['deal'] ?? null]))
             ->with(['invoices.allocations', 'payments.allocations'])->latest('deal_date')->latest('id')->limit(50)->get()

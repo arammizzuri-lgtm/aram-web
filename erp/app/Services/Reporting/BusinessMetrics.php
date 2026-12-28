@@ -416,6 +416,7 @@ class BusinessMetrics
     public function pipeline(): Collection
     {
         $deals = Deal::query()
+            ->orders()
             ->open()
             ->with(Profit::WITH)
             ->get()
@@ -442,6 +443,7 @@ class BusinessMetrics
     public function dealsInProgress(int $limit = 10): Collection
     {
         return Deal::query()
+            ->orders()
             ->open()
             ->with(['customer', ...Profit::WITH])
             ->orderByDesc('deal_date')

@@ -49,7 +49,7 @@ class Deal extends Model
         'pass_supplier_discount_on', 'profit_discount_percent', 'profit_discount_amount',
         'supplier_discount_base', 'customer_discount', 'customer_discount_base',
         'customer_notes', 'internal_notes', 'created_by', 'approved_at', 'closed_at',
-        'commission_percent', 'commission_hidden', 'client_discount_percent',
+        'commission_percent', 'commission_hidden', 'client_discount_percent', 'is_service',
     ];
 
     protected function casts(): array
@@ -73,6 +73,7 @@ class Deal extends Model
             'commission_percent' => 'decimal:4',
             'commission_hidden' => 'boolean',
             'client_discount_percent' => 'decimal:4',
+            'is_service' => 'boolean',
         ];
     }
 
@@ -98,9 +99,17 @@ class Deal extends Model
         return static::query()->with($with)->findOrFail($id);
     }
 
+    /** Without what only carries a service (ServiceWriter): nobody ordered that. */
+    public function scopeOrders(Builder $query): void
+    {
+        $query->where(fn (Builder $deal) => $deal->whereNull('is_service')->orWhere('is_service', false));
+    }
+
     /** Every word that was typed is in the client's name, a number or an item. */
     public function scopeFoundBy(Builder $query, string $typed): void
     {
+        $query->orders();
+
         foreach (preg_split('/\s+/u', trim($typed), flags: PREG_SPLIT_NO_EMPTY) as $word) {
             $query->where(fn (Builder $deal) => $deal
                 ->where('number', 'like', "%{$word}%")

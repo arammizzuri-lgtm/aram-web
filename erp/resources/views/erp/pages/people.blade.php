@@ -8,6 +8,17 @@
         </label>
     </div>
 
+    @if ($top ?? [])
+        <div class="am-two">
+            @foreach ($top as $title => $best)
+                <section class="aram-card" aria-label="{{ $title }}">
+                    <header class="aram-card__head"><h2 class="aram-card__title">{{ $title }}</h2><span class="aram-card__note">All the time</span></header>
+                    <x-erp.bars :rows="$best" />
+                </section>
+            @endforeach
+        </div>
+    @endif
+
     <section class="aram-card" aria-label="{{ ucfirst($kind) }}s">
         @if ($rows)
             <x-erp.lines :rows="$rows" />

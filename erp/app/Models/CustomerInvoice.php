@@ -32,6 +32,7 @@ class CustomerInvoice extends Model
         'goods' => 'Goods',
         'shipping' => 'Shipping',
         'other' => 'Other',
+        'service' => 'Service',
     ];
 
     protected $fillable = [

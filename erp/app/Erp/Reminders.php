@@ -37,7 +37,7 @@ final class Reminders
      */
     public static function all(): Collection
     {
-        $orders = Deal::query()->whereNot('status', 'cancelled')->whereKeyNot(Finished::ids())->with(Finished::WITH)->get()
+        $orders = Deal::query()->orders()->whereNot('status', 'cancelled')->whereKeyNot(Finished::ids())->with(Finished::WITH)->get()
             ->flatMap(fn (Deal $deal) => array_filter(self::ofOrder($deal)));
         $deliveries = Consignment::query()->whereNot('arranged_by', 'client')
             ->whereHas('deals', fn ($deal) => $deal->whereNot('status', 'cancelled')->whereNull('closed_at'))
@@ -61,7 +61,8 @@ final class Reminders
             $deal->approved_at === null || $invoices->contains('type', 'goods') ? null
                 : self::line('accepted', $deal, $order[0], 'accepted the offer', 'Make invoice', ['invoice', ['deal' => $deal->id]], [$deal->number, self::cash(Profit::of($deal)->clientPays)]),
             self::changed($deal, $invoices, $order),
-            ($unsent = $invoices->firstWhere('sent_at', null)) === null ? null
+            // that of a service is sent or left, as the owner likes
+            ($unsent = $invoices->where('type', '!=', 'service')->firstWhere('sent_at', null)) === null ? null
                 : self::line('unsent', $deal, "Invoice {$unsent->number}", 'not sent yet', 'Send', PaperPage::at($unsent), [...$order, self::cash(Money::of($unsent->total, $unsent->currency))]),
             self::unbilled($deal, $invoices, $order),
             self::owed($deal, $order),

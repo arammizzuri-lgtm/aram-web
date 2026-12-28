@@ -11,13 +11,14 @@ class Company extends Model
     protected $fillable = [
         'name', 'legal_name', 'tax_number', 'registration_number', 'address', 'city',
         'country', 'phone', 'email', 'website', 'logo_path', 'stamp_path',
-        'base_currency', 'fiscal_year_start_month', 'settings',
+        'base_currency', 'fiscal_year_start_month', 'settings', 'profit_goal',
     ];
 
     protected function casts(): array
     {
         return [
             'settings' => 'array',
+            'profit_goal' => 'decimal:4',
             'fiscal_year_start_month' => 'integer',
         ];
     }

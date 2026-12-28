@@ -8,11 +8,13 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
 use App\Models\Deal;
+use App\Models\DealCharge;
 use App\Models\ExchangeRate;
 use App\Models\ExpenseCategory;
 use App\Models\Supplier;
 use App\Services\Currency\LastRate;
 use App\Services\Deals\PaymentWriter;
+use App\Services\Deals\ServiceWriter;
 use App\Services\Suppliers\PriceListWriter;
 use App\Support\Kurdistan;
 use App\Support\Typed;
@@ -41,6 +43,20 @@ trait Settings
                 TextInput::make('phone')->label('Phone')->maxLength(64)->autocomplete(false),
                 Textarea::make('address')->label('Address')->helperText('On the papers just as you write it here, line by line.')->rows(3)->autosize()->maxLength(500),
             ]);
+    }
+
+    /** The profit the owner wants in a year. Emptied, there is none. */
+    protected function goalAction(): Action
+    {
+        return $this->popUp('goal', function (array $data): string {
+            $goal = (float) $data['amount'] > 0 ? $data['amount'] : null;
+            (Company::current() ?? new Company)->fill(['profit_goal' => $goal])->save();
+
+            return $goal === null ? 'No goal any more' : 'Goal saved';
+        })
+            ->modalHeading('My goal for a year')
+            ->fillForm(fn (): array => ['amount' => (float) Company::current()?->profit_goal ? Typed::shown(Company::current()->profit_goal) : null])
+            ->schema([Box::number('amount')->label('Profit I want in a year')->prefix('$')->helperText('What is left for you, after general expenses. Empty it to have no goal.')]);
     }
 
     /** What one dollar is today. {currency: IQD or CNY} */
@@ -118,8 +134,8 @@ trait Settings
             if (($record instanceof Customer || $record instanceof Supplier) && $record::query()->whereRaw('lower(name) = lower(?)', [$record->name])->exists()) {
                 throw new InvalidArgumentException("There is a {$what} with this name already");
             }
-            self::ownerBack($record);
-            UndoDelete::bringBack($record);
+            self::ownerBack($record instanceof DealCharge ? $record->deal : $record);
+            $record instanceof DealCharge ? app(ServiceWriter::class)->bringBack($record) : UndoDelete::bringBack($record);
             // money that was away while the client got an invoice
             $record instanceof CustomerPayment && app(PaymentWriter::class)->settle($record->fresh());
 

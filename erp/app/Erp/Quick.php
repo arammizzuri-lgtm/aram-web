@@ -33,7 +33,7 @@ use function Livewire\store;
 class Quick extends Component implements HasActions, HasSchemas
 {
     use InteractsWithActions, InteractsWithSchemas;
-    use PopUps\Buying, PopUps\ClientPayments, PopUps\Costs, PopUps\Deliveries, PopUps\Goods, PopUps\Orders, PopUps\Papers, PopUps\People, PopUps\Problems, PopUps\Settings;
+    use PopUps\Buying, PopUps\ClientPayments, PopUps\Costs, PopUps\Deliveries, PopUps\Goods, PopUps\Orders, PopUps\Papers, PopUps\People, PopUps\Problems, PopUps\Services, PopUps\Settings;
 
     #[On('quick')]
     public function open(string $name, array $arguments = []): void

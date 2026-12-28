@@ -87,4 +87,5 @@
             </section>
         </div>
     </div>
+    @if ($charts)@livewire(\App\Erp\Charts::class, [], key('charts'))@endif
 </x-filament-panels::page>

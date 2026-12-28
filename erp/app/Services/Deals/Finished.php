@@ -33,7 +33,7 @@ final class Finished
      */
     public static function ids(): Collection
     {
-        $pressed = Deal::query()->whereNot('status', 'cancelled')->whereNotNull('closed_at')->pluck('id');
+        $pressed = Deal::query()->orders()->whereNot('status', 'cancelled')->whereNotNull('closed_at')->pluck('id');
         $looksDone = fn () => Deal::query()->whereNot('status', 'cancelled')->whereNull('closed_at')
             ->whereHas('lines')->whereDoesntHave('lines', fn ($line) => $line->whereNull('handed_over_at'))
             ->whereHas('invoices', fn ($invoice) => $invoice->where('type', 'goods')->whereNot('status', 'cancelled'))

@@ -16,6 +16,7 @@ use App\Services\Deals\OrderWriter;
 use App\Services\Deals\PaymentWriter;
 use App\Services\Deals\ProblemWriter;
 use App\Services\Deals\QuotationWriter;
+use App\Services\Deals\ServiceWriter;
 use App\Services\Shipping\ConsignmentWriter;
 use App\Support\ItemPhoto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -120,6 +121,22 @@ class ClientPageTest extends TestCase
         $this->assertCount(1, $this->page()['orders']);
         app(InvoiceWriter::class)->withdraw($invoice);
         $this->assertSame([[], []], [$this->page()['orders'], $this->page()['left']], 'withdrawn');
+    }
+
+    /** What is charged is in their balance at once, so the page says what for, never what it cost. */
+    #[Test]
+    public function a_service_stands_there_as_soon_as_it_is_charged(): void
+    {
+        $this->signIn();
+        $this->pays('250');
+        app(ServiceWriter::class)->save($this->client(), ['service' => 'design', 'amount' => '100', 'currency' => 'USD', 'cost' => '33', 'cost_currency' => 'USD', 'date' => '2026-11-12']);
+
+        $page = $this->page();
+        $this->assertSame([[], ['$150'], []], [$page['left'], $page['credit'], $page['orders']]);
+        $this->assertSame([['Design work', '$100', '12 Nov 2026', 'Paid']], array_map(fn (array $row) => [$row['name'], $row['total'], $row['date'], $row['says']], $page['services']));
+        $this->assertSame('کاری دیزاین', $this->page(language: 'ckb')['services'][0]['name']);
+        $this->assertStringNotContainsString('33', json_encode(array_diff_key($page['services'][0], ['url' => 1])));
+        $this->assertCount(0, ClientPage::unsent($this->client()));
     }
 
     /** It loses its "sent" until it goes out again, but they had it, and they should not see it disappear. */
@@ -375,7 +392,7 @@ class ClientPageTest extends TestCase
         $this->pays('100');
 
         $page = $this->page();
-        $this->assertEqualsCanonicalizing(['name', 'left', 'credit', 'before', 'offers', 'orders', 'earlier', 'payments'], array_keys($page));
+        $this->assertEqualsCanonicalizing(['name', 'left', 'credit', 'before', 'offers', 'orders', 'services', 'earlier', 'payments'], array_keys($page));
         array_walk_recursive($page, fn (mixed $word, string|int $key) => $this->assertTrue($word === null || is_scalar($word), (string) $key));
         // whoever adds something to an item asks first whether a client may see it
         $this->assertEqualsCanonicalizing(['name', 'quantity', 'photo', 'again', 'step', 'at', 'of'], array_keys($page['orders'][0]['items'][0]));

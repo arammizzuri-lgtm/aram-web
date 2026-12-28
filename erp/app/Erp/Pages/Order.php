@@ -31,6 +31,11 @@ class Order extends Page
     public function mount(Deal $deal): void
     {
         $this->dealId = $deal->id;
+
+        if ($deal->is_service) {
+            $invoice = $deal->invoices()->latest('id')->first();
+            $this->redirect($invoice ? Paper::at($invoice) : Client::getUrl(['customer' => $deal->customer_id], panel: 'new'));
+        }
     }
 
     public function getTitle(): string

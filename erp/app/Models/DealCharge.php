@@ -36,7 +36,7 @@ class DealCharge extends Model
     }
 
     protected $fillable = [
-        'deal_id', 'consignment_id', 'kind', 'label', 'label_ku', 'method', 'method_value', 'method_quantity', 'amount', 'amount_base',
+        'deal_id', 'consignment_id', 'kind', 'label', 'label_ku', 'method', 'method_value', 'method_quantity', 'amount', 'amount_base', 'expense_id',
     ];
 
     protected function casts(): array
@@ -52,6 +52,12 @@ class DealCharge extends Model
     public function consignment(): BelongsTo
     {
         return $this->belongsTo(Consignment::class);
+    }
+
+    /** What a service costs the owner. */
+    public function expense(): BelongsTo
+    {
+        return $this->belongsTo(Expense::class);
     }
 
     public function invoiceLines(): HasMany

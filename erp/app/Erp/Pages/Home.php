@@ -63,7 +63,8 @@ class Home extends Page
             'lines' => ($this->everyLine ? $lines : $lines->take(self::LINES))->values()->all(),
             'count' => $lines->count(),
             'hidden' => $hidden->count(),
-            'noOrders' => Deal::query()->doesntExist(),
+            'noOrders' => Deal::query()->orders()->doesntExist(),
+            'charts' => Deal::query()->exists(),
             'changed' => WhatChanged::waits(),
             'months' => self::months(),
             'owed' => $total,
@@ -98,7 +99,7 @@ class Home extends Page
             return [
                 'name' => $month->format('M'),
                 'full' => $month->format('F Y'),
-                'orders' => ['No orders', '1 order'][$of->count()] ?? "{$of->count()} orders",
+                'orders' => self::many($of),
                 'earned' => self::cash($earned),
                 'general' => $general->isZero() ? null : self::cash($general->negated()),
                 'left' => self::cash($left = $earned->minus($general)),
@@ -112,6 +113,22 @@ class Home extends Page
             'up' => round(max(0, $month['amount']) / $height * 100, 1),
             'down' => round(max(0, -$month['amount']) / $height * 100, 1),
         ])->all();
+    }
+
+    /** "2 orders, 1 service" @param  Collection<int, Profit>  $of */
+    private static function many(Collection $of): string
+    {
+        [$services, $orders] = $of->partition(fn (Profit $order) => $order->deal->is_service);
+        [$services, $orders] = [$services->count(), $orders->count()];
+
+        return implode(', ', array_filter([
+            match (true) {
+                $orders > 1 => "{$orders} orders", $orders === 1 => '1 order', default => $services ? null : 'No orders'
+            },
+            match ($services) {
+                0 => null, 1 => '1 service', default => "{$services} services"
+            },
+        ]));
     }
 
     /** @return list<array<string, mixed>> what is due first stands first */

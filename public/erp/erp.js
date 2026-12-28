@@ -183,6 +183,35 @@ document.addEventListener('alpine:init', () => {
     /** The cursor goes to this box, and what stands in it is marked as after Tab: typing replaces it. */
     const goInto = (box) => { box.focus(); box.select?.(); };
 
+    // a number that counts up to itself: "$1,300", "−$80", "148,000 IQD", "42%". What stands there is right from the start.
+    const atPart = (text, part) => text.replace(/\d[\d,]*(\.\d+)?/, (number, rest = '') => (Number(number.replaceAll(',', '')) * part)
+        .toLocaleString('en-US', { minimumFractionDigits: Math.max(0, rest.length - 1), maximumFractionDigits: Math.max(0, rest.length - 1) }));
+    Alpine.data('erpCount', () => ({
+        atPart,
+        init() {
+            const el = this.$el, text = el.textContent, takes = 900;
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            let from, wrote = text;
+            const next = (now) => {
+                if (! el.isConnected || el.textContent !== wrote) return;   // a newer number stands there
+                const part = Math.min(1, (now - (from ??= now)) / takes);
+                el.textContent = wrote = part < 1 ? atPart(text, 1 - (1 - part) ** 3) : text;
+                if (part < 1) requestAnimationFrame(next);
+            };
+            requestAnimationFrame(next);
+        },
+    }));
+
+    // a line over time: which of its points is looked at
+    Alpine.data('erpCurve', (points) => ({
+        points, at: null,
+        look(event) {
+            const box = event.currentTarget.getBoundingClientRect(), x = (event.clientX - box.left) / box.width * 100;
+            this.at = points.reduce((best, point, i) => Math.abs(point.x - x) < Math.abs(points[best].x - x) ? i : best, 0);
+        },
+        step(by) { this.at = Math.min(points.length - 1, Math.max(0, (this.at ?? (by > 0 ? -1 : points.length)) + by)); },
+    }));
+
     /** A price list: Enter goes down to the same size of the next good, and a photo is chosen, made small and sent. */
     Alpine.data('erpGoods', (base) => ({
         of: null, busy: null,

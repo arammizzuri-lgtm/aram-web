@@ -109,6 +109,27 @@ class CustomerAccount
             ->when(! $earlier->isZero(), fn (Collection $lines) => $lines->prepend($line('earlier', null, $earlier, [$earlier])))->values();
     }
 
+    /**
+     * What came in and what was billed, by currency, as movements() counts it: paid less invoiced less earlier is the balance.
+     *
+     * @return array<string, array{balance: Money, paid: Money, invoiced: Money, earlier: Money}> below zero they owe
+     */
+    public function sides(Customer $customer): array
+    {
+        $sides = [];
+        foreach ($this->movements($customer) as ['kind' => $kind, 'counts' => $counts]) {
+            $side = ['invoice' => 'invoiced', 'earlier' => 'earlier'][$kind] ?? 'paid';
+            foreach ($counts as $currency => $money) {
+                $sides[$currency] ??= array_fill_keys(['balance', 'paid', 'invoiced', 'earlier'], Money::zero($currency));
+                $sides[$currency]['balance'] = $sides[$currency]['balance']->minus($money);
+                $sides[$currency][$side] = $side === 'paid' ? $sides[$currency]['paid']->minus($money) : $sides[$currency][$side]->plus($money);
+            }
+        }
+        krsort($sides); // dollars first
+
+        return $sides;
+    }
+
     /** With what counts, freshly read. With only some of the invoices it is a copy, so nobody else gets half an account. */
     private static function loaded(Customer $customer, ?Collection $invoices = null): Customer
     {

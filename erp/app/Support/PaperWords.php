@@ -88,6 +88,7 @@ final class PaperWords
         'accept_yes' => ['Yes, I accept', 'بەڵێ، قبوڵی دەکەم'],
         'accept_done' => ['Thank you. You accepted the offer.', 'سوپاس. پێشنیارەکەت قبوڵ کرد.'],
         'not_valid' => ['That is not valid any more. What counts now is on this page.', 'ئەوە چیتر کارپێکراو نییە. ئەوەی ئێستا دروستە لەم پەڕەیەدایە.'],
+        'services' => ['Services', 'خزمەتگوزارییەکان'],
         'earlier_orders' => ['Earlier orders', 'داواکارییەکانی پێشوو'],
         'payments' => ['Payments', 'پارەدانەکان'],
         'counted' => ['counted as {amount}', 'بە {amount} هەژمارکرا'],

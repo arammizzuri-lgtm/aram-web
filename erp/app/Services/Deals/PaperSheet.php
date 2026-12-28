@@ -99,7 +99,7 @@ final class PaperSheet
             },
             'from' => Company::sender(),
             'for' => ['name' => ($language === 'ckb' ? $client?->name_ku : null) ?: $client?->name, 'lines' => array_filter([$client?->phone, $client?->billing_address])],
-            'order' => $deal->number,
+            'order' => $deal->is_service ? null : $deal->number,
             'hasPhotos' => $has = $rows->contains(fn (array $row) => $row['photo'] !== null),
             'photos' => $has && ($paper->show_photos ?? true),
             'quantities' => $rows->contains(fn (array $row) => $row['quantity'] !== null),

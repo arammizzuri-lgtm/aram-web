@@ -278,6 +278,7 @@ a.erp-row:hover { background: var(--am-glass-2); }
 .erp-row__left.is-owed { font-weight: 600; color: var(--am-ink); }
 .erp-row__profit > * { display: block; }
 .erp-row .is-loss { color: var(--am-red); }
+@media (max-width: 1180px) { .erp-row { grid-template-columns: 5.2rem minmax(6.5rem, 1.1fr) minmax(8rem, 1.7fr) minmax(6.5rem, .9fr) 5.5rem; gap: .25rem .8rem; } }   /* a tablet, or beside the menu: the profit was cut off */
 @media (max-width: 767.98px) {
     .erp-tools .am-find__box { flex-basis: 100%; max-width: none; }
     .erp-tools .am-seg { width: 100%; }
@@ -544,3 +545,89 @@ button.erp-line__text:hover b { text-decoration: underline; text-decoration-colo
     .erp-cost__boxes:has(> :nth-child(2)) { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); max-width: none; }
     .erp-cost__boxes:has(> :nth-child(2)) > .erp-cost__box { width: auto; }
 }
+
+/* ───────── Bars with their amount beside them, the balance, and the charts on Home ───────── */
+.erp-chart { padding-bottom: .55rem; font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--am-ink); }
+.erp-chart__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 1rem; width: 100%; padding: .45rem 1.25rem; text-align: start; }
+:is(a, button).erp-chart__row:hover { background: var(--am-glass-2); }
+.fi-body :is(a, button).erp-chart__row:focus-visible { outline: 2px solid var(--am-accent); outline-offset: -2px; }
+.erp-chart b { font-weight: 500; overflow-wrap: anywhere; }
+.erp-chart small { font-size: .8125rem; color: var(--am-sub); }
+.erp-chart__sum { font-weight: 600; text-align: end; }
+.erp-chart__sum.is-loss, .erp-owed .is-loss, .erp-goal .is-loss { color: var(--am-red); }
+.erp-chart__track { grid-column: 1 / -1; height: 8px; border-radius: 0 4px 4px 0; background: var(--am-line); }
+.erp-chart__track i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--am-chart); transform-origin: 0 50%; animation: erp-grow .7s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(var(--i) * 45ms); }
+:root { --erp-other: #2A6FB8; }   /* the second colour of a chart: checked beside the gold on both grounds, also for colour-blind eyes */
+.dark { --erp-other: #4C93DC; }
+.erp-chart i.is-other, .erp-key.is-other, .erp-bars i.is-other { background: var(--erp-other); }
+.erp-chart i.is-loss { background: var(--am-red); }
+.erp-chart--slim .erp-chart__row { padding-block: .3rem; }
+@keyframes erp-grow { from { transform: scaleX(0); } }
+@keyframes erp-rise { from { transform: scaleY(0); } }
+@keyframes erp-draw { from { stroke-dashoffset: var(--long, 1); } }
+
+.erp-owed p span { font-size: 1rem; font-weight: 500; color: var(--am-sub); }
+.erp-column-of { display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
+.erp-balance__one + .erp-balance__one { margin-top: .35rem; padding-top: .8rem; border-top: 1px solid var(--am-line); }
+.erp-balance__one > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .8rem; padding: 0 1.25rem .55rem; font-size: .875rem; color: var(--am-sub); }
+.erp-balance__one > p b { font-size: 2.5rem; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--am-ink); }
+.erp-balance__one.is-credit > p b { color: var(--am-green); }
+.erp-balance__one.is-owed > p b { color: var(--am-red); }
+
+.erp-charts { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: dense; gap: 1.25rem; margin-top: 1.5rem; }
+.erp-charts--soon { min-height: 40rem; }
+.erp-charts.is-waiting { opacity: .55; }
+.erp-charts__head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
+.erp-charts__head h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; color: var(--am-ink); }
+/* six cards and three wide ones: no hole with two columns, nor with three */
+@media (min-width: 768px) { .erp-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .erp-charts > .erp-wide { grid-column: span 2; } .erp-rates { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); } }
+@media (min-width: 1480px) { .erp-charts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.erp-key { display: inline-block; width: .65rem; height: .65rem; margin-inline-end: .45rem; border-radius: 3px; background: var(--am-chart); }
+.erp-keys { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; padding: 0 1.25rem .4rem; font-size: .8125rem; color: var(--am-sub); }
+
+.erp-goal { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; padding: .3rem 1.25rem 1.25rem; font-size: .875rem; }
+.erp-goal__ring { position: relative; flex: none; width: 8.5rem; margin-inline: auto; }
+.erp-goal__ring circle { fill: none; stroke: var(--am-line); stroke-width: 11; }
+.erp-goal__ring circle.is-made { --long: var(--made); stroke: var(--am-chart); stroke-dasharray: var(--made) 200; transform: rotate(-90deg); transform-origin: 50% 50%; animation: erp-draw 1.1s cubic-bezier(.2, .7, .2, 1) backwards; }
+.erp-goal__ring b { position: absolute; inset: 0; display: grid; place-content: center; font-size: 1.6rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--am-ink); }
+.erp-goal dl { flex: 1 1 10rem; }
+.erp-goal dl > div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .25rem; color: var(--am-sub); }
+.erp-goal dd { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--am-ink); }
+
+.erp-month h4 { font-size: .8125rem; color: var(--am-sub); }
+.erp-month--two dl { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+.erp-month--two dl > div, .erp-month--two dl > :last-child { gap: .6rem; margin: 0; padding: .1rem 0; border: 0; font-weight: 400; }
+.erp-month--two dl dd, .erp-month--two dl > :last-child dd { font-size: 1.15rem; font-weight: 600; }
+.erp-bars--two i { inset-inline: 50% auto; width: min(calc(50% - 1px), 14px); margin-inline: 1px 0; transform-origin: 50% 100%; animation: erp-rise .7s cubic-bezier(.2, .7, .2, 1) backwards; }
+.erp-bars--two i.is-other { inset-inline: auto 50%; margin-inline: 0 1px; }
+.erp-bars--two i.is-below { transform-origin: 50% 0; }
+
+.erp-curve { padding: .2rem 1.25rem 1.1rem; font-size: .75rem; color: var(--am-sub); }
+.erp-curve small { font-size: .75rem; }
+.erp-curve__ends { display: flex; flex-direction: column; justify-content: space-between; grid-area: 1 / 1; text-align: end; font-variant-numeric: tabular-nums; }
+.erp-curve { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem .7rem; }
+.erp-curve__plot { position: relative; height: 5rem; border-block: 1px solid var(--am-line); touch-action: pan-y; cursor: crosshair; }
+.erp-curve--tall .erp-curve__plot { height: 11rem; }
+.fi-body .erp-curve__plot:focus-visible { outline: 2px solid var(--am-accent); outline-offset: 3px; }
+.erp-curve svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.erp-curve polyline { fill: none; stroke: var(--am-chart); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.erp-curve .is-zero { stroke: var(--am-field); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.erp-curve svg { animation: erp-open 1.1s cubic-bezier(.3, .6, .2, 1) backwards; }   /* a line that keeps its width can not be dashed by its length */
+@keyframes erp-open { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px 0 -10px 0); } }
+.erp-curve__days { grid-column: 2; display: flex; justify-content: space-between; }
+.erp-curve__at { position: absolute; inset-block: 0; width: 1px; background: var(--am-field); pointer-events: none; }
+.erp-curve__at > i { position: absolute; left: -4.5px; width: 10px; height: 10px; margin-bottom: -5px; border: 2px solid var(--am-solid); border-radius: 50%; background: var(--am-chart); }
+.erp-curve__at > span { position: absolute; top: .3rem; left: .5rem; z-index: 1; padding: .25rem .55rem; border-radius: 6px; background: var(--am-solid); box-shadow: 0 0 0 1px var(--am-edge), var(--am-shadow); white-space: nowrap; }
+.erp-curve__at > .is-left { left: auto; right: .5rem; }
+.erp-curve__at b { font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--am-ink); }
+.erp-rate { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .2rem 1.25rem .35rem; font-size: .875rem; color: var(--am-sub); }
+.erp-rate b { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--am-ink); }
+@media (max-width: 767.98px) {
+    .erp-chart__row, .erp-balance__one > p, .erp-keys, .erp-goal, .erp-curve, .erp-rate { padding-inline: 1rem; }
+    .erp-charts .aram-card__head { flex-wrap: wrap; gap: .1rem 1rem; }
+    .erp-column-of { display: contents; }
+    .erp-column-of > [aria-labelledby="erp-paid"] { order: 1; }   /* the profit before the long list of payments */
+    .erp-charts__head .am-seg { width: 100%; }
+    .erp-charts__head .am-seg button { padding-inline: .4rem; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .erp-chart i, .erp-bars--two i, .erp-goal__ring circle, .erp-curve svg { animation: none !important; } }

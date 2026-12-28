@@ -343,3 +343,18 @@ test('dropped photos become items; only one photo on the photo square of an item
     drop(photos('d.jpg'), '1'); await pass();
     assert.deepEqual(at.calls().map((call) => [call[1], call[2].photo.name]), [['orders/7/items', 'a.jpg'], ['orders/7/items', 'b.jpg'], ['orders/7/items', 'c.jpg'], ['items/1/photo', 'd.jpg']]);
 });
+
+test('a number counts up in its own way of writing', () => {
+    const { makes } = open([], () => OK({}));
+    const { atPart } = makes.erpCount();
+    assert.deepEqual([atPart('$1,300', .5), atPart('−$80', .25), atPart('148,000 IQD', .01), atPart('42%', 0), atPart('$10.50', .5), atPart('$1,300', 1)], ['$650', '−$20', '1,480 IQD', '0%', '$5.25', '$1,300']);
+});
+
+test('the arrow keys walk along the points of a line', () => {
+    const { makes } = open([], () => OK({}));
+    const line = makes.erpCurve([{ x: 0 }, { x: 40 }, { x: 100 }]);
+    line.step(-1); assert.equal(line.at, 2);
+    line.step(1); assert.equal(line.at, 2);
+    line.step(-1); assert.equal(line.at, 1);
+    line.look({ clientX: 30, currentTarget: { getBoundingClientRect: () => ({ left: 0, width: 200 }) } }); assert.equal(line.at, 0);
+});
