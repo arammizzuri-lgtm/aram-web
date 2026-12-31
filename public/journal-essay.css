@@ -56,6 +56,7 @@
 @keyframes jaDay { 0% { transform: translate(-11px, -8px); } 50% { transform: translate(0, -5px); } 100% { transform: translate(11px, -8px); } }
 
 .ja-terms, .ja-build { margin-top: 36px; border-top: 1px solid var(--line); }
+.ja-terms + p, .ja-build + p { margin-top: 32px; }
 .ja-terms > div, .ja-build > div { display: grid; grid-template-columns: 150px 1fr; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .ja-terms dt, .ja-build dt { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-text); padding-top: 4px; }
 [dir="rtl"] .ja-terms dt, [dir="rtl"] .ja-build dt { letter-spacing: 0; font-size: 15px; padding-top: 2px; }

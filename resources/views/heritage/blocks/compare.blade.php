@@ -29,7 +29,7 @@
         </div>
         <p class="lm-fig__cap">
             @if (filled($caption))<span class="lm-fig__text"{{ text_dir($caption) }}>{{ $caption }}</span>@endif
-            <span class="lm-credit">{{ bival('landmarks_before') }}: {{ $before['credit'] ?? '' }} · {{ bival('landmarks_after') }}: {{ $after['credit'] ?? '' }}</span>
+            <span class="lm-credit">@foreach (['before' => $before, 'after' => $after] as $k => $im)@if ($k === 'after') · @endif{{ bival('landmarks_'.$k) }}: @if (preg_match('#^https?://#i', $im['source'] ?? ''))<a href="{{ $im['source'] }}" target="_blank" rel="noopener">{{ $im['credit'] ?? '' }}</a>@else{{ $im['credit'] ?? '' }}@endif @endforeach</span>
         </p>
     </section>
 @elseif ($one)

@@ -170,14 +170,14 @@ class JournalEssaysTest extends TestCase
         $feed = simplexml_load_string($res->getContent());
         $this->assertNotFalse($feed);
         $titles = array_map(fn ($e) => (string) $e->title, iterator_to_array($feed->entry, false));
-        $this->assertSame(['Which is cheaper: electricity from Runaki and the generator, or making it from the sun?', "Why Kurdistan's power problem will not be solved without insulation", 'Roof slab cast', 'The courtyard house across Kurdistan: Erbil, Sulaimani, Amed and Amedi', 'Staying cool without machines: the old house in section',
+        $this->assertSame(['What did other cities do with their old bazaars? The city centre Erbil could have', 'Which is cheaper: electricity from Runaki and the generator, or making it from the sun?', "Why Kurdistan's power problem will not be solved without insulation", 'Roof slab cast', 'The courtyard house across Kurdistan: Erbil, Sulaimani, Amed and Amedi', 'Staying cool without machines: the old house in section',
             'Building with earth', 'The Qaysari: Erbil’s covered bazaar, in plan and section', 'The houses of the Citadel, in plan, section and elevation'], $titles);   // the draft left out
-        $this->assertSame('The last pour & the first rain.', (string) $feed->entry[2]->summary);
-        $this->assertSame('2026-12-12T00:00:00+00:00', (string) $feed->updated);
+        $this->assertSame('The last pour & the first rain.', (string) $feed->entry[3]->summary);
+        $this->assertSame('2026-12-30T00:00:00+00:00', (string) $feed->updated);
 
         $ar = simplexml_load_string($this->get('/ar/journal/feed')->assertOk()->getContent());
-        $this->assertSame(url('/ar/journal/qaysari-bazaar'), (string) $ar->entry[6]->link['href']);
-        $this->assertSame('القيصرية: سوق أربيل المسقوف، مسقطًا ومقطعًا', (string) $ar->entry[6]->title);
+        $this->assertSame(url('/ar/journal/qaysari-bazaar'), (string) $ar->entry[7]->link['href']);
+        $this->assertSame('القيصرية: سوق أربيل المسقوف، مسقطًا ومقطعًا', (string) $ar->entry[7]->title);
 
         $this->assertFalse(Essay::slugIsFree('feed'));
     }
@@ -374,5 +374,37 @@ class JournalEssaysTest extends TestCase
             ->assertSee('Down and up: the serdab and the roof');
         $this->get('/ar/journal/staying-cool-without-machines')->assertSee('سرداب');
         $this->get('/sitemap.xml')->assertOk()->assertSee(url('/ku/journal/staying-cool-without-machines'), false);
+    }
+
+    public function test_the_essay_on_erbil_bazaar_has_its_photographs_with_their_credits_and_its_sources(): void
+    {
+        $essay = Essay::where('slug', 'erbil-bazaar-other-cities')->sole();
+        $this->assertTrue($essay->is_published);
+
+        // every photograph is in the repository with its smaller sizes, and says whose it is and where it is from
+        foreach ($essay->images() as $img) {
+            $file = storage_path('app/public/'.$img['file']);
+            $this->assertFileExists($file);
+            foreach (['sm', 'md'] as $size) {
+                $this->assertFileExists(storage_path('app/public/'.\App\Support\HeritageImage::variantRel($img['file'], $size)));
+            }
+            // a picture of an idea is made with AI and says so; every photograph names its author and where it is from
+            if (str_ends_with($img['file'], '-idea.webp')) {
+                $this->assertStringContainsString('AI', $img['credit'] ?? $img['caption_en'], $img['file']);
+            } else {
+                $this->assertNotEmpty($img['credit'], $img['file']);
+                $this->assertStringStartsWith('https://', $img['source'], $img['file']);
+            }
+        }
+
+        foreach (['' => 'What did other cities do with their old bazaars?', '/ku' => 'شارەکانی تر چییان لە بازاڕە کۆنەکانیان کرد؟', '/ar' => 'ماذا فعلت المدن الأخرى بأسواقها القديمة؟'] as $lang => $title) {
+            $html = $this->get($lang.'/journal/erbil-bazaar-other-cities')->assertOk()->assertSee($title)
+                ->assertSee('https://doi.org/10.1186/s43238-026-00344-x', false)->getContent();
+            // five places today and as they could be, the photographer of each linked under its slider
+            $this->assertSame(5, substr_count($html, 'class="lm-cmp__range"'), $lang);
+            $this->assertStringContainsString('<a href="https://commons.wikimedia.org/wiki/File:Erbil_downtown.jpg" target="_blank" rel="noopener">Hardscarf', $html, $lang);
+            // the shop names in the vault are only examples, and the page says so
+            $this->assertStringContainsString(['' => 'None of them was asked', '/ku' => 'پرسیار لە هیچیان نەکراوە', '/ar' => 'لم تُسأل أي منها'][$lang], $html);
+        }
     }
 }

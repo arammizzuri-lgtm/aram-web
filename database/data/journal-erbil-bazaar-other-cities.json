@@ -1,0 +1,863 @@
+{
+ "slug": "erbil-bazaar-other-cities",
+ "date": "2026-12-30",
+ "is_published": 1,
+ "title_en": "What did other cities do with their old bazaars? The city centre Erbil could have",
+ "title_ku": "شارەکانی تر چییان لە بازاڕە کۆنەکانیان کرد؟ ئەو ناوەندەی شار کە هەولێر دەتوانێت هەیبێت",
+ "title_ar": "ماذا فعلت المدن الأخرى بأسواقها القديمة؟ مركز المدينة الذي يمكن لأربيل أن تملكه",
+ "summary_en": "Almost every traveller who comes to Erbil walks through the bazaar below the Citadel. It is the heart of the city. Yet it has almost no shop for a good souvenir made in Kurdistan, and almost no well-known brand, from here or from abroad.\n\nOther cities had old bazaars like ours. What did they do with them, and what could Erbil do?",
+ "summary_ku": "نزیکەی هەموو گەشتیارێک کە دێتە هەولێر، بە بازاڕەکەی ژێر قەڵادا دەڕوات. ئەوێ دڵی شارە. بەڵام نزیکەی هیچ دوکانێکی تێدا نییە بۆ یادگارییەکی باش کە لە کوردستان دروست کرابێت، و نزیکەی هیچ براندێکی ناسراویشی تێدا نییە، نە هی خۆمان و نە هی دەرەوە.\n\nشارەکانی تریش بازاڕی کۆنیان هەبوو وەک ئەوەی ئێمە. ئەوان چییان لێ کردن، و هەولێر دەتوانێت چی بکات؟",
+ "summary_ar": "يمرّ كل مسافر تقريباً يأتي إلى أربيل بالسوق الواقع تحت القلعة، فهو قلب المدينة. ومع ذلك يكاد يخلو من متجر لتذكار جيد مصنوع في كوردستان، ومن علامة تجارية معروفة، محلية كانت أو من الخارج.\n\nكانت لمدن أخرى أسواق قديمة مثل سوقنا. ماذا فعلت بها، وماذا يمكن لأربيل أن تفعل؟",
+ "image": "heritage/journal-erbil-bazaar/01-main-square.webp",
+ "image_credit": "Ask Gudmundsen, CC BY-SA 3.0",
+ "image_source": "https://commons.wikimedia.org/wiki/File:Erbil_mail_square.JPG",
+ "extras": {
+  "about": "Erbil Bazaar, below Erbil Citadel, Kurdistan Region of Iraq",
+  "byline_en": "ARAM MIZURI RESEARCH",
+  "byline_ku": "لێکۆڵینەوەی ئارام مزووری",
+  "byline_ar": "أبحاث آرام مزوري",
+  "link_url": "/journal/qaysari-bazaar",
+  "link_en": "The Qaysari Bazaar: its plans and drawings",
+  "link_ku": "بازاڕی قەیسەری: نەخشە و هێڵکارییەکانی",
+  "link_ar": "سوق القيصرية: مخططاته ورسومه"
+ },
+ "sections": [
+  {
+   "type": "count",
+   "data": {
+    "items": [
+     {
+      "label_en": "Visitors to Erbil in 2025",
+      "label_ku": "میوانانی هەولێر لە ٢٠٢٥دا",
+      "label_ar": "زوار أربيل في ٢٠٢٥",
+      "value": "3,400,000"
+     },
+     {
+      "label_en": "Qaysari shops repaired after the fire",
+      "label_ku": "دوکانی قەیسەری کە دوای ئاگرەکە چاک کرانەوە",
+      "label_ar": "متجراً في القيصرية رُمّمت بعد الحريق",
+      "value": "270"
+     },
+     {
+      "label_en": "Old markets we looked at",
+      "label_ku": "بازاڕی کۆن کە سەیرمان کردن",
+      "label_ar": "أسواق قديمة درسناها",
+      "value": "5"
+     }
+    ]
+   }
+  },
+  {
+   "type": "explainer",
+   "data": {
+    "heading_en": "In one minute",
+    "heading_ku": "لە یەک خولەکدا",
+    "heading_ar": "في دقيقة",
+    "scenes": [
+     {
+      "value": "3.4",
+      "unit_en": "million visitors",
+      "unit_ku": "ملیۆن میوان",
+      "unit_ar": "مليون زائر",
+      "text_en": "More than 3.4 million people visited Erbil in 2025. The Citadel and the bazaar at its feet are the best-known place in the city.",
+      "text_ku": "لە ٢٠٢٥دا زیاتر لە ٣٫٤ ملیۆن کەس سەردانی هەولێریان کرد. قەڵا و بازاڕەکەی بەردەمی ناسراوترین شوێنی شارەکەن.",
+      "text_ar": "زار أربيل أكثر من ٣٫٤ مليون شخص في ٢٠٢٥. والقلعة والسوق عند قدميها أشهر مكان في المدينة."
+     },
+     {
+      "value": "$36",
+      "unit_en": "for each visitor",
+      "unit_ku": "بۆ هەر میوانێک",
+      "unit_ar": "لكل زائر",
+      "text_en": "In Türkiye, tourists spent 2.28 billion dollars on souvenirs in 2025. That is about 36 dollars for each visitor.",
+      "text_ku": "لە تورکیا، گەشتیاران لە ٢٠٢٥دا ٢٫٢٨ ملیار دۆلاریان لە دیاری و یادگاری خەرج کرد. واتە نزیکەی ٣٦ دۆلار بۆ هەر میوانێک.",
+      "text_ar": "في تركيا أنفق السياح ٢٫٢٨ مليار دولار على التذكارات في ٢٠٢٥، أي نحو ٣٦ دولاراً لكل زائر."
+     },
+     {
+      "value": "$12",
+      "unit_en": "million a year",
+      "unit_ku": "ملیۆن لە ساڵێکدا",
+      "unit_ar": "مليوناً في السنة",
+      "text_en": "If each visitor to Erbil spent only a tenth of that, it would be about 12 million dollars a year.",
+      "text_ku": "ئەگەر هەر میوانێکی هەولێر تەنها یەک لە دەی ئەوە خەرج بکات، دەبێتە نزیکەی ١٢ ملیۆن دۆلار لە ساڵێکدا.",
+      "text_ar": "لو أنفق كل زائر لأربيل عُشر ذلك فقط، لبلغ المبلغ نحو ١٢ مليون دولار في السنة.",
+      "bars": [
+       {
+        "label_en": "Souvenirs in Erbil, each year (our calculation)",
+        "label_ku": "یادگاری لە هەولێر، هەموو ساڵێک (ژماردنی ئێمە)",
+        "label_ar": "التذكارات في أربيل، كل سنة (حسابنا)",
+        "v": 12.2,
+        "show": "$12M"
+       },
+       {
+        "label_en": "Repairing the Qaysari after the fire, once",
+        "label_ku": "چاککردنەوەی قەیسەری دوای ئاگرەکە، یەک جار",
+        "label_ar": "ترميم القيصرية بعد الحريق، مرة واحدة",
+        "v": 3.6,
+        "show": "$3.6M"
+       }
+      ]
+     },
+     {
+      "value": "1",
+      "unit_en": "lane to begin with",
+      "unit_ku": "کۆڵان بۆ دەستپێکردن",
+      "unit_ar": "زقاق للبداية",
+      "text_en": "It does not have to start big. One repaired lane, with its shopkeepers still in it, can show everyone what is possible.",
+      "text_ku": "پێویست ناکات بە گەورەیی دەست پێ بکات. یەک کۆڵانی چاککراو، کە دوکاندارەکانی هێشتا تێیدا بن، دەتوانێت بە هەمووان نیشان بدات چی دەکرێت.",
+      "text_ar": "لا يلزم أن تكون البداية كبيرة. زقاق واحد مرمَّم، يبقى أصحاب متاجره فيه، يكفي ليرى الجميع ما هو ممكن."
+     }
+    ]
+   }
+  },
+  {
+   "type": "chapter",
+   "data": {
+    "style": "text",
+    "heading_en": "The best place in the city, and little to take home",
+    "heading_ku": "باشترین شوێنی شار، و کەم شت بۆ بردنەوە",
+    "heading_ar": "أفضل مكان في المدينة، والقليل لتحمله معك",
+    "parts": [
+     {
+      "type": "paragraphs",
+      "data": {
+       "text_en": "Erbil Bazaar lies at the foot of the Citadel, a World Heritage Site, in the exact centre of the city. It has tea houses, gold, spices, honey, cheese and tailors. No other place in Erbil shows a traveller so much of Kurdistan in one hour.\n\nAccording to the governor, more than 3.4 million people visited Erbil in 2025. They walk through the bazaar, drink tea and take photos. Then many of them leave with nothing in their hands, because much of what is on the shelves comes from China or Türkiye and can be bought anywhere. A seller of handmade wooden things in the Qaysari says that only a handful of shops still do this work, and that visitors look for his pieces because they cannot find them elsewhere.\n\nBrands are missing too. In the old bazaar we find almost none: not our own good Kurdish names, not regional ones, not international ones. They have gone to the malls. In most developed cities it is the other way round: the old centre is full of good shops, and of souvenirs of that city and that country.",
+       "text_ku": "بازاڕی هەولێر لە بەردەمی قەڵادایە، کە شوێنێکی میراتی جیهانییە، ڕێک لە ناوەڕاستی شاردا. چایخانە و زێڕ و بەهارات و هەنگوین و پەنیر و بەرگدرووی تێدایە. هیچ شوێنێکی تری هەولێر لە یەک کاتژمێردا ئەوەندەی کوردستان نیشانی گەشتیار نادات.\n\nبەپێی قسەی پارێزگار، لە ٢٠٢٥دا زیاتر لە ٣٫٤ ملیۆن کەس سەردانی هەولێریان کردووە. بە بازاڕەکەدا دەگەڕێن، چا دەخۆنەوە و وێنە دەگرن. دواتر زۆریان بە دەستی بەتاڵ دەڕۆنەوە، چونکە زۆر لەوەی لەسەر ڕەفەکانە لە چین یان تورکیاوە هاتووە و لە هەموو شوێنێک دەکڕدرێت. فرۆشیارێکی کەلوپەلی داری دەستکرد لە قەیسەری دەڵێت تەنها چەند دوکانێکی کەم ماون ئەم کارە بکەن، و میوانان بەدوای کارەکانیدا دەگەڕێن چونکە لە شوێنی تر دەستیان ناکەوێت.\n\nبراندەکانیش دیار نین. لە بازاڕە کۆنەکەدا نزیکەی هیچیان نابینین: نە ناوە باشە کوردییەکانی خۆمان، نە هی ناوچەکە، نە هی جیهانی. هەموویان چوونەتە مۆڵەکان. لە زۆربەی شارە پێشکەوتووەکاندا بە پێچەوانەوەیە: ناوەندی کۆنی شار پڕە لە دوکانی باش، و لە یادگاریی ئەو شارە و ئەو وڵاتە.",
+       "text_ar": "يقع سوق أربيل عند سفح القلعة، وهي موقع للتراث العالمي، في مركز المدينة تماماً. فيه المقاهي والذهب والتوابل والعسل والجبن والخياطون. ولا مكان آخر في أربيل يُري المسافر هذا القدر من كوردستان في ساعة واحدة.\n\nبحسب المحافظ، زار أربيل أكثر من ٣٫٤ مليون شخص في ٢٠٢٥. يتجولون في السوق ويشربون الشاي ويلتقطون الصور، ثم يغادر كثير منهم بأيدٍ فارغة، لأن كثيراً مما على الرفوف يأتي من الصين أو تركيا ويمكن شراؤه في أي مكان. ويقول بائع مصنوعات خشبية يدوية في القيصرية إن عدداً قليلاً من المتاجر ما زال يقوم بهذا العمل، وإن الزوار يبحثون عن قطعه لأنهم لا يجدونها في مكان آخر.\n\nوالعلامات التجارية غائبة أيضاً. لا نكاد نجد منها شيئاً في السوق القديم: لا أسماءنا الكوردية الجيدة، ولا الإقليمية، ولا العالمية. لقد ذهبت كلها إلى المولات. أما في معظم المدن المتقدمة فالأمر معكوس: المركز القديم مليء بالمتاجر الجيدة وبتذكارات تلك المدينة وذلك البلد."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "gallery",
+   "data": {
+    "layout": "pairs",
+    "heading_en": "What is already good, and must stay",
+    "heading_ku": "ئەوەی ئێستا باشە و دەبێت بمێنێتەوە",
+    "heading_ar": "ما هو جيد أصلاً ويجب أن يبقى",
+    "text_en": "The bazaar is alive. It does not need to become a museum or a mall.",
+    "text_ku": "بازاڕەکە زیندووە. پێویست ناکات ببێتە مۆزەخانە یان مۆڵ.",
+    "text_ar": "السوق حيّ، ولا يحتاج أن يصبح متحفاً أو مولاً.",
+    "images": [
+     {
+      "file": "heritage/journal-erbil-bazaar/02-qaysari-vault.webp",
+      "w": 1800,
+      "h": 1197,
+      "credit": "Levi Clancy, CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Erbil_Bazaar_with_Kurdistan_flag_(landscape).jpg",
+      "caption_en": "Daylight under the brick vault of the bazaar",
+      "caption_ku": "ڕووناکیی ڕۆژ لە ژێر تاقی خشتینی بازاڕەکە",
+      "caption_ar": "ضوء النهار تحت القبو الآجري للسوق"
+     },
+     {
+      "file": "heritage/journal-erbil-bazaar/03-tea-house.webp",
+      "w": 1200,
+      "h": 1800,
+      "credit": "Adam Jones, CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Bazaar_Tea_Shop_-_Erbil_-_Iraq.jpg",
+      "caption_en": "A tea house in the bazaar, its walls full of old photographs",
+      "caption_ku": "چایخانەیەک لە بازاڕەکە، دیوارەکانی پڕن لە وێنەی کۆن",
+      "caption_ar": "مقهى في السوق، جدرانه مليئة بالصور القديمة"
+     }
+    ]
+   }
+  },
+  {
+   "type": "chapter",
+   "data": {
+    "style": "text",
+    "heading_en": "Some of it is waiting for us",
+    "heading_ku": "بەشێکی چاوەڕێی ئێمەیە",
+    "heading_ar": "جزء منه ينتظرنا",
+    "parts": [
+     {
+      "type": "paragraphs",
+      "data": {
+       "text_en": "In the Eastern Qaysari, the old lane of the tailors, the brick vault fell in the 1970s. Since then sheets of metal have covered the lane. The upper floor stands empty, and metal shutters have replaced the wooden doors. A study published in December 2026 proposes to repair this building, open the upper floor again, and keep the tailors at work below.\n\nWe also know that Erbil can do such work. A fire in May 2024 damaged about 270 shops of the Qaysari. The government set aside 5.3 billion dinars, had bricks made like the old ones, and gave the shops back to their owners in less than a year.",
+       "text_ku": "لە قەیسەریی ڕۆژهەڵات، کۆڵانی کۆنی بەرگدرووەکان، تاقە خشتینەکە لە حەفتاکانی سەدەی ڕابردوودا داڕما. لەو کاتەوە پلێتی کانزا کۆڵانەکەی داپۆشیوە. نهۆمی سەرەوە چۆڵە، و دەرگای کانزایی شوێنی دەرگا دارینەکانی گرتۆتەوە. لێکۆڵینەوەیەک کە لە کانوونی یەکەمی ٢٠٢٦دا بڵاو بووەتەوە پێشنیار دەکات ئەم بینایە چاک بکرێتەوە، نهۆمی سەرەوە دووبارە بکرێتەوە، و بەرگدرووەکان لە خوارەوە لەسەر کارەکەیان بمێننەوە.\n\nهەروەها دەزانین هەولێر دەتوانێت کاری لەم شێوەیە بکات. ئاگرێک لە ئایاری ٢٠٢٤دا زیانی بە نزیکەی ٢٧٠ دوکانی قەیسەری گەیاند. حکومەت ٥٫٣ ملیار دیناری بۆ تەرخان کرد، خشتی وەک خشتە کۆنەکان دروست کرا، و لە کەمتر لە ساڵێکدا دوکانەکان درانەوە بە خاوەنەکانیان.",
+       "text_ar": "في القيصرية الشرقية، زقاق الخياطين القديم، انهار القبو الآجري في سبعينيات القرن الماضي. ومنذ ذلك الحين تغطي الزقاقَ صفائح معدنية. الطابق العلوي فارغ، وحلّت الأبواب المعدنية محل الأبواب الخشبية. وتقترح دراسة نُشرت في كانون الأول ٢٠٢٦ ترميم هذا المبنى وفتح طابقه العلوي من جديد مع بقاء الخياطين يعملون في الأسفل.\n\nونعرف أيضاً أن أربيل قادرة على مثل هذا العمل. فقد ألحق حريق في أيار ٢٠٢٤ الضرر بنحو ٢٧٠ متجراً في القيصرية. خصصت الحكومة ٥٫٣ مليار دينار، وصُنع آجرّ يشبه القديم، وأُعيدت المتاجر إلى أصحابها في أقل من سنة."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "chapter",
+   "data": {
+    "style": "text",
+    "heading_en": "Five cities, five old markets",
+    "heading_ku": "پێنج شار، پێنج بازاڕی کۆن",
+    "heading_ar": "خمس مدن وخمسة أسواق قديمة",
+    "parts": [
+     {
+      "type": "paragraphs",
+      "data": {
+       "text_en": "We looked at five cities that had an old market in the centre, neglected or badly changed. Each one repaired it and kept its character. Each one did it in its own way.",
+       "text_ku": "سەیری پێنج شارمان کرد کە بازاڕێکی کۆنیان لە ناوەنددا هەبوو، پشتگوێخراو یان بە خراپی گۆڕدراو. هەریەکەیان چاکی کردەوە و کەسایەتییەکەی پاراست. هەریەکەیان بە ڕێگای خۆی.",
+       "text_ar": "درسنا خمس مدن كان في مركزها سوق قديم مهمل أو مشوَّه بالتغييرات. كل واحدة منها رمّمت سوقها وحافظت على طابعه، وكل واحدة فعلت ذلك بطريقتها."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "gallery",
+   "data": {
+    "layout": "pairs",
+    "heading_en": "Doha: the old market came back",
+    "heading_ku": "دۆحە: بازاڕە کۆنەکە گەڕایەوە",
+    "heading_ar": "الدوحة: عاد السوق القديم",
+    "text_en": "By 2004 Souq Waqif was hidden behind new fronts and metal roofs. The architects studied old photographs, asked old people who remembered the market, and took the modern additions away. Roofs of wood, bamboo and clay came back. About three quarters of it has its original form again, says its designer; some parts are newly built. Carpenters and food sellers still work there beside the cafés.",
+    "text_ku": "تا ٢٠٠٤ سوق واقف لە پشت ڕووکاری نوێ و سەقفی کانزاییەوە شاردرابووەوە. تەلارسازەکان وێنە کۆنەکانیان خوێندەوە، پرسیاریان لەو پیرانە کرد کە بازاڕەکەیان لەبیر بوو، و زیادکراوە نوێیەکانیان لابرد. سەقفی دار و بامبوو و قوڕ گەڕایەوە. دیزاینەرەکەی دەڵێت نزیکەی سێ چارەکی شێوەی ڕەسەنی خۆی وەرگرتۆتەوە؛ هەندێک بەشیشی نوێ دروست کراون. دارتاش و خۆراکفرۆش هێشتا لە تەنیشت کافێکانەوە کار دەکەن.",
+    "text_ar": "حتى عام ٢٠٠٤ كان سوق واقف مختفياً خلف واجهات جديدة وسقوف معدنية. درس المعماريون الصور القديمة، وسألوا كبار السن الذين يتذكرون السوق، وأزالوا الإضافات الحديثة. وعادت سقوف الخشب والخيزران والطين. ويقول مصممه إن نحو ثلاثة أرباعه استعاد شكله الأصلي، وبعض أجزائه بُني حديثاً. وما زال النجارون وباعة الأغذية يعملون هناك إلى جانب المقاهي.",
+    "images": [
+     {
+      "file": "heritage/journal-erbil-bazaar/10-doha-square.webp",
+      "w": 1800,
+      "h": 1013,
+      "credit": "A.Savin, Free Art License",
+      "source": "https://commons.wikimedia.org/wiki/File:Qatar_Souq_Waqif_in_Doha_asv2024-10_img03.jpg",
+      "caption_en": "Souq Waqif: a square for people, not for cars",
+      "caption_ku": "سوق واقف: گۆڕەپانێک بۆ مرۆڤ، نەک بۆ ئۆتۆمبێل",
+      "caption_ar": "سوق واقف: ساحة للناس لا للسيارات"
+     },
+     {
+      "file": "heritage/journal-erbil-bazaar/11-doha-lane.webp",
+      "w": 1800,
+      "h": 1125,
+      "credit": "A.Savin, Free Art License",
+      "source": "https://commons.wikimedia.org/wiki/File:Qatar_Souq_Waqif_in_Doha_asv2024-10_img08.jpg",
+      "caption_en": "A working lane of the same market: dates, food, carpentry and tools",
+      "caption_ku": "کۆڵانێکی کار لە هەمان بازاڕ: خورما، خۆراک، دارتاشی و کەرەستە",
+      "caption_ar": "زقاق عمل في السوق نفسه: تمور وأغذية ونجارة وعُدد"
+     }
+    ]
+   }
+  },
+  {
+   "type": "gallery",
+   "data": {
+    "layout": "pairs",
+    "heading_en": "Istanbul: known names and crafts under one roof",
+    "heading_ku": "ئیستانبوڵ: ناوی ناسراو و کاری دەستی لە ژێر یەک سەقفدا",
+    "heading_ar": "إسطنبول: أسماء معروفة وحِرف تحت سقف واحد",
+    "text_en": "The Grand Bazaar has about 2,550 shops. Watches, gold and known names stand beside ceramics, carpets and lamps, under the same painted vaults. When its roof and pipes were repaired, the work was done in parts, on Sundays and in the evenings, and the bazaar did not close for a single day. One board brings the shopkeepers, the governor’s office and the municipality together. In 2022 it had about 40 million visits.",
+    "text_ku": "بازاڕی گەورە نزیکەی ٢٬٥٥٠ دوکانی هەیە. کاتژمێر و زێڕ و ناوی ناسراو لە تەنیشت سیرامیک و فەرش و چرا وەستاون، لە ژێر هەمان تاقی نەخشێنراودا. کاتێک سەقف و بۆرییەکانی چاک کرانەوە، کارەکە بەش بەش کرا، ڕۆژانی یەکشەممە و ئێواران، و بازاڕەکە تەنانەت یەک ڕۆژیش دانەخرا. یەک دەستە دوکانداران و نووسینگەی پارێزگار و شارەوانی کۆدەکاتەوە. لە ٢٠٢٢دا نزیکەی ٤٠ ملیۆن سەردانی هەبوو.",
+    "text_ar": "في البازار الكبير نحو ٢٬٥٥٠ متجراً. الساعات والذهب والأسماء المعروفة تقف إلى جانب الخزف والسجاد والمصابيح تحت الأقبية المزخرفة نفسها. وحين رُمّم سقفه وأنابيبه جرى العمل على أجزاء، أيام الأحد وفي المساء، ولم يُغلق السوق يوماً واحداً. ويجمع مجلس واحد أصحابَ المتاجر ومكتب الوالي والبلدية. وفي ٢٠٢٢ بلغت زياراته نحو ٤٠ مليوناً.",
+    "images": [
+     {
+      "file": "heritage/journal-erbil-bazaar/12-istanbul-street.webp",
+      "w": 1800,
+      "h": 1200,
+      "credit": "Maksym Kozlenko, CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2013-01-02_Grand_Bazaar,_Istanbul.jpg",
+      "caption_en": "Watch and jewellery shops in the Grand Bazaar",
+      "caption_ku": "دوکانی کاتژمێر و زێڕ لە بازاڕی گەورە",
+      "caption_ar": "متاجر الساعات والمجوهرات في البازار الكبير"
+     },
+     {
+      "file": "heritage/journal-erbil-bazaar/13-istanbul-ceramics.webp",
+      "w": 1800,
+      "h": 1200,
+      "credit": "Maksym Kozlenko, CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2013-01-02_Grand_Bazaar,_Istanbul_05.jpg",
+      "caption_en": "Ceramics and lamps, a souvenir that says Istanbul",
+      "caption_ku": "سیرامیک و چرا، یادگارییەک کە ناوی ئیستانبوڵ دەڵێت",
+      "caption_ar": "خزف ومصابيح، تذكار يقول: إسطنبول"
+     }
+    ]
+   }
+  },
+  {
+   "type": "gallery",
+   "data": {
+    "layout": "pairs",
+    "heading_en": "Tabriz: they saw it work, then they paid",
+    "heading_ku": "تەورێز: بینییان سەرکەوتووە، پاشان پارەیان دا",
+    "heading_ar": "تبريز: رأوا نجاحه فدفعوا",
+    "text_en": "The brick bazaar of Tabriz was crumbling. The government first repaired one part and paid 85% of the cost. When the shopkeepers saw the result they joined in, and later paid up to 90% themselves. Today it is a World Heritage Site with 5.5 km of covered lanes, and it is still the bazaar where the city shops.",
+    "text_ku": "بازاڕە خشتینەکەی تەورێز خەریک بوو دادەڕما. حکومەت سەرەتا یەک بەشی چاک کردەوە و ٨٥%ی تێچووەکەی دا. کاتێک دوکانداران ئەنجامەکەیان بینی بەشدارییان کرد، و دواتر تا ٩٠% خۆیان دایان. ئەمڕۆ شوێنێکی میراتی جیهانییە بە ٥٫٥ کیلۆمەتر کۆڵانی داپۆشراو، و هێشتا ئەو بازاڕەیە کە خەڵکی شار لێی دەکڕن.",
+    "text_ar": "كان بازار تبريز الآجري يتداعى. رمّمت الحكومة أولاً جزءاً واحداً ودفعت ٨٥% من الكلفة. وحين رأى أصحاب المتاجر النتيجة شاركوا، ثم صاروا يدفعون بأنفسهم حتى ٩٠%. وهو اليوم موقع للتراث العالمي فيه ٥٫٥ كيلومتر من الأزقة المسقوفة، وما زال السوق الذي تتسوق فيه المدينة.",
+    "images": [
+     {
+      "file": "heritage/journal-erbil-bazaar/14-tabriz-hall.webp",
+      "w": 1620,
+      "h": 1080,
+      "credit": "Bamdadxxx, CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Bazaar01.jpg",
+      "caption_en": "A brick hall of the bazaar of Tabriz",
+      "caption_ku": "هۆڵێکی خشتینی بازاڕی تەورێز",
+      "caption_ar": "قاعة آجرية في بازار تبريز"
+     },
+     {
+      "file": "heritage/journal-erbil-bazaar/15-tabriz-carpet.webp",
+      "w": 1800,
+      "h": 1200,
+      "credit": "Mehrdadvahed, CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Bazar_of_Tabriz.jpg",
+      "caption_en": "A carpet under the light of the old roof",
+      "caption_ku": "فەرشێک لە ژێر ڕووناکیی سەقفە کۆنەکەدا",
+      "caption_ar": "سجادة تحت ضوء السقف القديم"
+     }
+    ]
+   }
+  },
+  {
+   "type": "gallery",
+   "data": {
+    "layout": "pairs",
+    "heading_en": "Gaziantep: you watch your souvenir being made",
+    "heading_ku": "عەنتاب: دەبینیت یادگارییەکەت چۆن دروست دەکرێت",
+    "heading_ar": "غازي عنتاب: ترى تذكارك وهو يُصنع",
+    "text_en": "In the coppersmiths’ bazaar the masters work in open shops. You see the tray being hammered, and then you buy it. Repairs keep the old streets in use, and the craft still passes from the master to the apprentice.",
+    "text_ku": "لە بازاڕی مسگەران، وەستاکان لە دوکانی کراوەدا کار دەکەن. دەبینیت سینییەکە چۆن چەکوش دەکرێت، پاشان دەیکڕیت. چاککردنەوە شەقامە کۆنەکانی زیندوو هێشتۆتەوە، و پیشەکە هێشتا لە وەستاوە بۆ شاگرد دەگوازرێتەوە.",
+    "text_ar": "في سوق النحاسين يعمل المعلمون في متاجر مفتوحة. ترى الصينية وهي تُطرق ثم تشتريها. أبقى الترميم الشوارع القديمة مستعملة، وما زالت الحرفة تنتقل من المعلم إلى الصانع.",
+    "images": [
+     {
+      "file": "heritage/journal-erbil-bazaar/16-gaziantep-master.webp",
+      "w": 1800,
+      "h": 1200,
+      "credit": "Erhanaydin6428, CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Gaziantep_bakircilar_carsisi_usta.jpg",
+      "caption_en": "A master at work in the coppersmiths’ bazaar",
+      "caption_ku": "وەستایەک لەسەر کار لە بازاڕی مسگەران",
+      "caption_ar": "معلم يعمل في سوق النحاسين"
+     },
+     {
+      "file": "heritage/journal-erbil-bazaar/17-gaziantep-bedesten.webp",
+      "w": 1800,
+      "h": 1344,
+      "credit": "Emin Başar Özdemir, CC BY 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Zincirli_Bedesten_Gaziantep_T%C3%9CRK%C4%B0YE_-_panoramio.jpg",
+      "caption_en": "The Zincirli Bedesten, an old covered market full of copper and gifts",
+      "caption_ku": "زینجیرلی بەدەستەن، بازاڕێکی داپۆشراوی کۆن، پڕ لە مس و دیاری",
+      "caption_ar": "بدستان زنجيرلي، سوق مسقوف قديم مليء بالنحاس والهدايا"
+     }
+    ]
+   }
+  },
+  {
+   "type": "gallery",
+   "data": {
+    "layout": "pairs",
+    "heading_en": "London: saved, repaired, and run by clear rules",
+    "heading_ku": "لەندەن: ڕزگارکرا، چاککرایەوە، و بە یاسای ڕوون بەڕێوە دەبرێت",
+    "heading_ar": "لندن: أُنقذ ورُمّم ويُدار بقواعد واضحة",
+    "text_en": "Around 1970 there were plans to clear much of the old area of Covent Garden market for wide roads and a conference centre. People protested, and in 1973 the old buildings were protected. The market hall opened again in 1980 with 40 small shops, chosen from about 1,000 that asked. Every sign had to follow one design, and the shops had to stay open until eight in the evening.",
+    "text_ku": "لە دەوروبەری ١٩٧٠دا پلان هەبوو بەشێکی زۆری ناوچە کۆنەکەی بازاڕی کۆڤێنت گاردن بڕووخێنرێت بۆ شەقامی پان و هۆڵێکی کۆنفرانس. خەڵک ناڕەزاییان دەربڕی، و لە ١٩٧٣دا بینا کۆنەکان پارێزران. هۆڵی بازاڕەکە لە ١٩٨٠دا کرایەوە بە ٤٠ دوکانی بچووک، کە لە نزیکەی ١٬٠٠٠ داواکار هەڵبژێردران. هەموو تابلۆیەک دەبوو یەک دیزاینی هەبێت، و دوکانەکان دەبوو تا هەشتی ئێوارە کراوە بن.",
+    "text_ar": "حوالي عام ١٩٧٠ كانت هناك خطط لإزالة جزء كبير من المنطقة القديمة حول سوق كوفنت غاردن لشق طرق واسعة وبناء مركز مؤتمرات. احتج الناس، وفي ١٩٧٣ حُميت المباني القديمة. وافتُتحت قاعة السوق من جديد عام ١٩٨٠ بأربعين متجراً صغيراً اختيرت من نحو ١٬٠٠٠ طلب. كان على كل لافتة أن تتبع تصميماً واحداً، وعلى المتاجر أن تبقى مفتوحة حتى الثامنة مساءً.",
+    "images": [
+     {
+      "file": "heritage/journal-erbil-bazaar/18-london-hall.webp",
+      "w": 1800,
+      "h": 1158,
+      "credit": "Diliff, CC BY 2.5",
+      "source": "https://commons.wikimedia.org/wiki/File:Covent_Garden_Interior_May_2006.jpg",
+      "caption_en": "Cafés and shops under the old iron and glass roof",
+      "caption_ku": "کافێ و دوکان لە ژێر سەقفە کۆنەکەی ئاسن و شووشەدا",
+      "caption_ar": "مقاهٍ ومتاجر تحت السقف القديم من الحديد والزجاج"
+     },
+     {
+      "file": "heritage/journal-erbil-bazaar/19-london-stalls.webp",
+      "w": 1800,
+      "h": 1200,
+      "credit": "MrsEllacott, CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Covent_Garden_Interior_Shot.jpg",
+      "caption_en": "Small stalls for prints and gifts in the middle of the hall",
+      "caption_ku": "مێزی بچووک بۆ وێنە و دیاری لە ناوەڕاستی هۆڵەکەدا",
+      "caption_ar": "أكشاك صغيرة للرسوم والهدايا في وسط القاعة"
+     }
+    ]
+   }
+  },
+  {
+   "type": "chapter",
+   "data": {
+    "style": "text",
+    "heading_en": "What they have in common",
+    "heading_ku": "خاڵە هاوبەشەکانیان",
+    "heading_ar": "ما الذي يجمعها",
+    "parts": [
+     {
+      "type": "list",
+      "data": {
+       "style": "build",
+       "items": [
+        {
+         "term_en": "Repair",
+         "term_ku": "چاککردنەوە",
+         "term_ar": "الترميم",
+         "text_en": "The old walls, vaults and lanes stay. What is new is light and can be taken out again.",
+         "text_ku": "دیوار و تاق و کۆڵانە کۆنەکان دەمێننەوە. ئەوەی نوێیە سووکە و دەتوانرێت لاببرێت.",
+         "text_ar": "تبقى الجدران والأقبية والأزقة القديمة. والجديد خفيف يمكن رفعه لاحقاً."
+        },
+        {
+         "term_en": "The people stay",
+         "term_ku": "خەڵکەکە دەمێننەوە",
+         "term_ar": "الناس يبقون",
+         "text_en": "The shopkeepers are part of the plan. In Tabriz they even paid for most of it.",
+         "text_ku": "دوکانداران بەشێکن لە پلانەکە. لە تەورێز تەنانەت زۆربەی پارەکەیان خۆیان دا.",
+         "text_ar": "أصحاب المتاجر جزء من الخطة. وفي تبريز دفعوا معظم كلفتها."
+        },
+        {
+         "term_en": "One team",
+         "term_ku": "یەک تیم",
+         "term_ar": "فريق واحد",
+         "text_en": "One group decides and answers for the whole bazaar.",
+         "text_ku": "یەک دەستە بڕیار دەدات و بەرپرسە لە هەموو بازاڕەکە.",
+         "text_ar": "جهة واحدة تقرر وتتحمل المسؤولية عن السوق كله."
+        },
+        {
+         "term_en": "One look",
+         "term_ku": "یەک شێوە",
+         "term_ar": "مظهر واحد",
+         "text_en": "Signs, doors and lights follow one simple rule.",
+         "text_ku": "تابلۆ و دەرگا و ڕووناکی پەیڕەوی یەک یاسای سادە دەکەن.",
+         "text_ar": "اللافتات والأبواب والإضاءة تتبع قاعدة بسيطة واحدة."
+        },
+        {
+         "term_en": "Room for both",
+         "term_ku": "جێگا بۆ هەردووکیان",
+         "term_ar": "مكان للاثنين",
+         "text_en": "Crafts, known brands and everyday shops stand side by side.",
+         "text_ku": "کاری دەستی و براندی ناسراو و دوکانی ڕۆژانە لە تەنیشت یەکن.",
+         "text_ar": "الحِرف والعلامات المعروفة والمتاجر اليومية جنباً إلى جنب."
+        }
+       ]
+      }
+     },
+     {
+      "type": "paragraphs",
+      "data": {
+       "text_en": "There is also a warning. The San Miguel market in Madrid is a success with tourists, but experts criticise it for putting them before the everyday market. In London, local people protested on the opening day because they felt pushed out. So in Erbil the tailors, the gold sellers and the tea houses must come first. Visitors come to see them.",
+       "text_ku": "ئاگادارکردنەوەیەکیش هەیە. بازاڕی سان میگێل لە مەدرید لای گەشتیاران سەرکەوتووە، بەڵام شارەزایان ڕەخنەی لێ دەگرن کە گەشتیارانی خستۆتە پێش بازاڕی ڕۆژانەوە. لە لەندەن، خەڵکی ناوچەکە لە ڕۆژی کردنەوەدا ناڕەزاییان دەربڕی، چونکە هەستیان دەکرد وەلا دەنرێن. بۆیە لە هەولێر دەبێت بەرگدروو و زێڕنگر و چایخانەکان لە پێشەوە بن. میوانان بۆ بینینی ئەوان دێن.",
+       "text_ar": "وهناك تحذير أيضاً. سوق سان ميغيل في مدريد ناجح لدى السياح، لكن الخبراء ينتقدونه لأنه قدّمهم على السوق اليومي. وفي لندن احتج السكان المحليون يوم الافتتاح لأنهم شعروا بأنهم يُبعَدون. لذلك يجب أن يأتي الخياطون وباعة الذهب والمقاهي أولاً في أربيل. فالزوار يأتون ليروهم."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "chapter",
+   "data": {
+    "style": "text",
+    "heading_en": "What Erbil Bazaar could look like",
+    "heading_ku": "بازاڕی هەولێر دەتوانێت چۆن دەربکەوێت",
+    "heading_ar": "كيف يمكن أن يبدو سوق أربيل",
+    "parts": [
+     {
+      "type": "paragraphs",
+      "data": {
+       "text_en": "These are real places in Erbil, in photographs from 2014 to today, and as they could be. The pictures of the future were made with AI from the photographs. They are ideas, not finished designs. In all of them the Citadel and the old bazaar keep their shape. Move the line to compare.",
+       "text_ku": "ئەمانە شوێنی ڕاستەقینەی هەولێرن، لە وێنەی ٢٠١٤ تا ئەمڕۆدا، و وەک ئەوەی دەتوانن ببن. وێنەکانی داهاتوو بە زیرەکیی دەستکرد لە وێنە فۆتۆگرافییەکانەوە دروست کراون. بیرۆکەن، نەک دیزاینی تەواوکراو. لە هەموویاندا قەڵا و بازاڕە کۆنەکە شێوەی خۆیان دەپارێزن. هێڵەکە بجوڵێنە بۆ بەراوردکردن.",
+       "text_ar": "هذه أماكن حقيقية في أربيل، في صور من ٢٠١٤ حتى اليوم، وكما يمكن أن تكون. صُنعت صور المستقبل بالذكاء الاصطناعي انطلاقاً من الصور الفوتوغرافية. إنها أفكار لا تصاميم نهائية. وفيها كلها تحتفظ القلعة والسوق القديم بشكلهما. حرّك الخط للمقارنة."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "compare",
+   "data": {
+    "label_before_en": "2022",
+    "label_before_ku": "٢٠٢٢",
+    "label_before_ar": "٢٠٢٢",
+    "label_after_en": "An idea",
+    "label_after_ku": "بیرۆکەیەک",
+    "label_after_ar": "فكرة",
+    "caption_en": "The shop street below the Citadel: no cars, no hanging wires, and one simple front for every shop.",
+    "caption_ku": "شەقامی دوکانەکانی ژێر قەڵا: بێ ئۆتۆمبێل، بێ وایەری هەڵواسراو، و یەک ڕووکاری سادە بۆ هەموو دوکانێک.",
+    "caption_ar": "شارع المتاجر تحت القلعة: بلا سيارات ولا أسلاك معلقة، وواجهة بسيطة واحدة لكل متجر.",
+    "before": {
+     "file": "heritage/journal-erbil-bazaar/20-street-today.webp",
+     "w": 1800,
+     "h": 1202,
+     "credit": "Osama Shukir Muhammed Amin, CC BY-SA 4.0 (plates and phone numbers blurred)",
+     "source": "https://commons.wikimedia.org/wiki/File:148._Part_of_the_wall_of_Erbil_Citadel,_Hawler,_Erbil_Governorate,_Iraq.jpg"
+    },
+    "after": {
+     "file": "heritage/journal-erbil-bazaar/20-street-idea.webp",
+     "w": 1800,
+     "h": 1202,
+     "credit": "AI picture by Aram Mizuri, made from this photo, CC BY-SA 4.0"
+    }
+   }
+  },
+  {
+   "type": "compare",
+   "data": {
+    "label_before_en": "2016",
+    "label_before_ku": "٢٠١٦",
+    "label_before_ar": "٢٠١٦",
+    "label_after_en": "An idea",
+    "label_after_ku": "بیرۆکەیەک",
+    "label_after_ar": "فكرة",
+    "caption_en": "The arcade below the Citadel at night: warm light on the brick, and tables where the cars were.",
+    "caption_ku": "ڕیزە تاقەکەی ژێر قەڵا بە شەو: ڕووناکیی گەرم لەسەر خشت، و مێز لە شوێنی ئۆتۆمبێلەکان.",
+    "caption_ar": "الرواق تحت القلعة ليلاً: ضوء دافئ على الآجر، وطاولات مكان السيارات.",
+    "before": {
+     "file": "heritage/journal-erbil-bazaar/21-arcade-today.webp",
+     "w": 1800,
+     "h": 1013,
+     "credit": "Hardscarf, CC BY-SA 4.0 (plates blurred)",
+     "source": "https://commons.wikimedia.org/wiki/File:Erbil_downtown.jpg"
+    },
+    "after": {
+     "file": "heritage/journal-erbil-bazaar/21-arcade-idea.webp",
+     "w": 1800,
+     "h": 1013,
+     "credit": "AI picture by Aram Mizuri, made from this photo, CC BY-SA 4.0"
+    }
+   }
+  },
+  {
+   "type": "compare",
+   "data": {
+    "label_before_en": "Today",
+    "label_before_ku": "ئەمڕۆ",
+    "label_before_ar": "اليوم",
+    "label_after_en": "An idea",
+    "label_after_ku": "بیرۆکەیەک",
+    "label_after_ar": "فكرة",
+    "caption_en": "The tailors’ lane in the Eastern Qaysari: a brick vault again, wooden doors, and the tailors’ cloth still in its place.",
+    "caption_ku": "کۆڵانی بەرگدرووەکان لە قەیسەریی ڕۆژهەڵات: دووبارە تاقی خشتین، دەرگای دارین، و قوماشی بەرگدرووەکان هێشتا لە شوێنی خۆیەتی.",
+    "caption_ar": "زقاق الخياطين في القيصرية الشرقية: قبو آجري من جديد، وأبواب خشبية، وأقمشة الخياطين ما زالت في مكانها.",
+    "before": {
+     "file": "heritage/journal-erbil-bazaar/22-lane-today.webp",
+     "w": 1800,
+     "h": 1008,
+     "credit": "R. F. S. Aldosky, Built Heritage (2026), CC BY 4.0 (cropped)",
+     "source": "https://doi.org/10.1186/s43238-026-00344-x"
+    },
+    "after": {
+     "file": "heritage/journal-erbil-bazaar/22-lane-idea.webp",
+     "w": 1800,
+     "h": 1008,
+     "credit": "AI picture by Aram Mizuri, made from this photo, CC BY 4.0"
+    }
+   }
+  },
+  {
+   "type": "compare",
+   "data": {
+    "label_before_en": "2014",
+    "label_before_ku": "٢٠١٤",
+    "label_before_ar": "٢٠١٤",
+    "label_after_en": "An idea",
+    "label_after_ku": "بیرۆکەیەک",
+    "label_after_ar": "فكرة",
+    "caption_en": "The main square: trees and people where the cars were, and neat craft stalls along the arcade.",
+    "caption_ku": "گۆڕەپانی سەرەکی: دار و خەڵک لە شوێنی ئۆتۆمبێلەکان، و مێزی ڕێکوپێکی کاری دەستی بە درێژایی تاقەکان.",
+    "caption_ar": "الساحة الرئيسية: أشجار وناس مكان السيارات، وأكشاك حِرف مرتبة على طول الرواق.",
+    "before": {
+     "file": "heritage/journal-erbil-bazaar/01-main-square.webp",
+     "w": 1800,
+     "h": 1013,
+     "credit": "Ask Gudmundsen, CC BY-SA 3.0",
+     "source": "https://commons.wikimedia.org/wiki/File:Erbil_mail_square.JPG"
+    },
+    "after": {
+     "file": "heritage/journal-erbil-bazaar/23-square-idea.webp",
+     "w": 1800,
+     "h": 1013,
+     "credit": "AI picture by Aram Mizuri, made from this photo, CC BY-SA 3.0"
+    }
+   }
+  },
+  {
+   "type": "image",
+   "data": {
+    "layout": "wide",
+    "file": "heritage/journal-erbil-bazaar/24-shop-idea.webp",
+    "w": 1800,
+    "h": 1200,
+    "caption_en": "An idea for a small “Made in Kurdistan” shop in the old bazaar: copper, kilims, klash shoes, silver, honey, sumac and a clay model of the Citadel. Not a photograph: made with AI by Aram Mizuri, after a photo by Levi Clancy, CC BY-SA 4.0.",
+    "caption_ku": "بیرۆکەیەک بۆ دوکانێکی بچووکی «دروستکراوی کوردستان» لە بازاڕە کۆنەکەدا: مس، بەڕە، کڵاش، زیو، هەنگوین، سماق و مۆدێلێکی قوڕینی قەڵا. وێنەی فۆتۆگرافی نییە: ئارام مزووری بە زیرەکیی دەستکرد دروستی کردووە، لەسەر بنەمای وێنەیەکی Levi Clancy, CC BY-SA 4.0.",
+    "caption_ar": "فكرة لمتجر صغير «صُنع في كوردستان» في السوق القديم: نحاس وبُسط وأحذية كلاش وفضة وعسل وسماق ومجسم طيني للقلعة. ليست صورة فوتوغرافية: صنعها آرام مزوري بالذكاء الاصطناعي انطلاقاً من صورة لـ Levi Clancy, CC BY-SA 4.0."
+   }
+  },
+  {
+   "type": "chapter",
+   "data": {
+    "style": "text",
+    "heading_en": "And the international brands?",
+    "heading_ku": "ئەی براندە جیهانییەکان؟",
+    "heading_ar": "وماذا عن العلامات العالمية؟",
+    "parts": [
+     {
+      "type": "paragraphs",
+      "data": {
+       "text_en": "They can come too, if they follow the bazaar. Here we imagined some names that everyone knows, in the high vault of the Qaysari. They stay inside the brick arches, all with the same metal letters. And in the middle of the lane, Kurdish kilims, copper and klash shoes have the best place.\n\nThe brands are only examples. None of them was asked, and none of them is part of this article.",
+       "text_ku": "ئەوانیش دەتوانن بێن، ئەگەر پەیڕەوی بازاڕەکە بکەن. لێرەدا هەندێک ناومان هێناوەتە پێش چاو کە هەموو کەس دەیانناسێت، لە تاقە بەرزەکەی قەیسەریدا. ئەوان لەناو تاقە خشتینەکاندا دەمێننەوە، هەموویان بە هەمان پیتی کانزایی. و لە ناوەڕاستی ڕێڕەوەکەدا، بەڕە و مس و کڵاشی کوردی باشترین شوێنیان هەیە.\n\nبراندەکان تەنها نموونەن. پرسیار لە هیچیان نەکراوە، و هیچیان بەشێک نین لەم بابەتە.",
+       "text_ar": "يمكنها أن تأتي أيضاً، إذا اتبعت السوق. تخيلنا هنا بعض الأسماء التي يعرفها الجميع، في القبو العالي للقيصرية. تبقى داخل الأقواس الآجرية، وكلها بالحروف المعدنية نفسها. وفي وسط الممر، للبُسط والنحاس وأحذية الكلاش الكوردية أفضل مكان.\n\nالعلامات مجرد أمثلة. لم تُسأل أي منها، ولا صلة لأي منها بهذا المقال."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "compare",
+   "data": {
+    "label_before_en": "2020",
+    "label_before_ku": "٢٠٢٠",
+    "label_before_ar": "٢٠٢٠",
+    "label_after_en": "An idea",
+    "label_after_ku": "بیرۆکەیەک",
+    "label_after_ar": "فكرة",
+    "caption_en": "The high vault of the Qaysari: known brands in the brick arches, Kurdish crafts in the middle.",
+    "caption_ku": "تاقە بەرزەکەی قەیسەری: براندە ناسراوەکان لە تاقە خشتینەکاندا، کاری دەستیی کوردی لە ناوەڕاستدا.",
+    "caption_ar": "القبو العالي للقيصرية: علامات معروفة في الأقواس الآجرية، وحِرف كوردية في الوسط.",
+    "before": {
+     "file": "heritage/journal-erbil-bazaar/27-vault-today.webp",
+     "w": 1800,
+     "h": 1200,
+     "credit": "Sarchia Khursheed, CC BY-SA 4.0 (cropped)",
+     "source": "https://commons.wikimedia.org/wiki/File:Erbil_Qaisari_Bazaar.jpg"
+    },
+    "after": {
+     "file": "heritage/journal-erbil-bazaar/27-vault-idea.webp",
+     "w": 1800,
+     "h": 1200,
+     "credit": "AI picture by Aram Mizuri, made from this photo, CC BY-SA 4.0"
+    }
+   }
+  },
+  {
+   "type": "chapter",
+   "data": {
+    "style": "text",
+    "heading_en": "What could change, in numbers",
+    "heading_ku": "چی دەگۆڕێت، بە ژمارە",
+    "heading_ar": "ما الذي قد يتغير، بالأرقام",
+    "parts": [
+     {
+      "type": "paragraphs",
+      "data": {
+       "text_en": "Nobody has measured what good souvenir shops would bring to Erbil. So we looked at a neighbour. In 2025 almost 64 million people visited Türkiye, and tourists spent 2.28 billion dollars there on souvenirs alone. That is about 36 dollars for each visitor.\n\nMany visitors to Erbil stay only a short time and spend less. So we counted only a tenth of it: 3.60 dollars for each visitor. That alone would be about 12 million dollars a year, more than three times what it cost to repair the Qaysari after the fire. This is our own simple calculation, not a forecast. But this money would go to weavers, shoemakers, coppersmiths, beekeepers and shopkeepers here, not to a factory far away.",
+       "text_ku": "کەس نەیپێواوە دوکانی باشی یادگاری چی بۆ هەولێر دەهێنێت. بۆیە سەیری دراوسێیەکمان کرد. لە ٢٠٢٥دا نزیکەی ٦٤ ملیۆن کەس سەردانی تورکیایان کرد، و گەشتیاران لەوێ تەنها لە دیاری و یادگاری ٢٫٢٨ ملیار دۆلاریان خەرج کرد. واتە نزیکەی ٣٦ دۆلار بۆ هەر میوانێک.\n\nزۆرێک لە میوانانی هەولێر ماوەیەکی کورت دەمێننەوە و کەمتر خەرج دەکەن. بۆیە تەنها یەک لە دەی ئەوەمان ژمارد: ٣٫٦٠ دۆلار بۆ هەر میوانێک. تەنها ئەوە دەبێتە نزیکەی ١٢ ملیۆن دۆلار لە ساڵێکدا، زیاتر لە سێ هێندەی تێچووی چاککردنەوەی قەیسەری دوای ئاگرەکە. ئەمە ژماردنێکی سادەی خۆمانە، نەک پێشبینی. بەڵام ئەم پارەیە بۆ جۆڵا و کڵاشچن و مسگەر و هەنگەوان و دوکانداری ئێرە دەچێت، نەک بۆ کارگەیەکی دوور.",
+       "text_ar": "لم يقس أحد ما قد تجلبه متاجر التذكارات الجيدة لأربيل. لذلك نظرنا إلى بلد جار. في ٢٠٢٥ زار تركيا نحو ٦٤ مليون شخص، وأنفق السياح فيها ٢٫٢٨ مليار دولار على التذكارات وحدها، أي نحو ٣٦ دولاراً لكل زائر.\n\nكثير من زوار أربيل يقيمون مدة قصيرة وينفقون أقل. لذلك حسبنا العُشر فقط: ٣٫٦٠ دولار لكل زائر. هذا وحده يبلغ نحو ١٢ مليون دولار في السنة، أي أكثر من ثلاثة أضعاف كلفة ترميم القيصرية بعد الحريق. هذا حساب بسيط منا وليس توقعاً. لكن هذا المال سيذهب إلى النساجين وصانعي الأحذية والنحاسين والنحالين وأصحاب المتاجر هنا، لا إلى مصنع بعيد."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "stats",
+   "data": {
+    "layout": "band",
+    "items": [
+     {
+      "value": "$36",
+      "unit_en": "a visitor",
+      "unit_ku": "بۆ هەر میوانێک",
+      "unit_ar": "لكل زائر",
+      "label_en": "spent on souvenirs in Türkiye, 2025",
+      "label_ku": "لە یادگاری خەرج کرا لە تورکیا، ٢٠٢٥",
+      "label_ar": "أُنفقت على التذكارات في تركيا، ٢٠٢٥",
+      "note_en": "TurkStat figures",
+      "note_ku": "ژمارەکانی دەزگای ئاماری تورکیا",
+      "note_ar": "أرقام معهد الإحصاء التركي"
+     },
+     {
+      "value": "$3.60",
+      "unit_en": "a visitor",
+      "unit_ku": "بۆ هەر میوانێک",
+      "unit_ar": "لكل زائر",
+      "label_en": "what we counted for Erbil",
+      "label_ku": "ئەوەی بۆ هەولێر ژماردمان",
+      "label_ar": "ما حسبناه لأربيل",
+      "note_en": "a tenth of it",
+      "note_ku": "یەک لە دەی",
+      "note_ar": "عُشر ذلك"
+     },
+     {
+      "value": "$12",
+      "unit_en": "million a year",
+      "unit_ku": "ملیۆن لە ساڵێکدا",
+      "unit_ar": "مليوناً في السنة",
+      "label_en": "for makers and shops in Erbil",
+      "label_ku": "بۆ وەستا و دوکانەکانی هەولێر",
+      "label_ar": "لصنّاع أربيل ومتاجرها",
+      "note_en": "our calculation",
+      "note_ku": "ژماردنی ئێمە",
+      "note_ar": "حسابنا"
+     }
+    ]
+   }
+  },
+  {
+   "type": "chapter",
+   "data": {
+    "style": "text",
+    "heading_en": "Our suggestion to the Government and Erbil Municipality",
+    "heading_ku": "پێشنیاری ئێمە بۆ حکومەت و شارەوانیی هەولێر",
+    "heading_ar": "اقتراحنا للحكومة وبلدية أربيل",
+    "parts": [
+     {
+      "type": "paragraphs",
+      "data": {
+       "text_en": "With respect, we ask the Kurdistan Regional Government and Erbil Municipality to consider seven steps. None of them needs an old wall to come down.",
+       "text_ku": "بە ڕێزەوە، داوا لە حکومەتی هەرێمی کوردستان و شارەوانیی هەولێر دەکەین بیر لە حەوت هەنگاو بکەنەوە. هیچیان پێویستی بە ڕووخاندنی دیوارێکی کۆن نییە.",
+       "text_ar": "باحترام، ندعو حكومة إقليم كوردستان وبلدية أربيل إلى النظر في سبع خطوات. لا تحتاج أي منها إلى هدم جدار قديم."
+      }
+     },
+     {
+      "type": "list",
+      "data": {
+       "style": "build",
+       "items": [
+        {
+         "term_en": "1. One lane first",
+         "term_ku": "١. سەرەتا یەک کۆڵان",
+         "term_ar": "١. زقاق واحد أولاً",
+         "text_en": "Repair one lane, for example the tailors’ lane in the Eastern Qaysari, and let everyone see the result. Tabriz began like this.",
+         "text_ku": "یەک کۆڵان چاک بکرێتەوە، بۆ نموونە کۆڵانی بەرگدرووەکان لە قەیسەریی ڕۆژهەڵات، و با هەمووان ئەنجامەکە ببینن. تەورێز بەم شێوەیە دەستی پێ کرد.",
+         "text_ar": "ترميم زقاق واحد، مثل زقاق الخياطين في القيصرية الشرقية، ليرى الجميع النتيجة. هكذا بدأت تبريز."
+        },
+        {
+         "term_en": "2. Nobody loses a shop",
+         "term_ku": "٢. کەس دوکانی لەدەست نادات",
+         "term_ar": "٢. لا أحد يخسر متجره",
+         "text_en": "The people who work there now stay, at a fair rent, with help while the work goes on.",
+         "text_ku": "ئەوانەی ئێستا لەوێ کار دەکەن دەمێننەوە، بە کرێیەکی دادپەروەرانە، و لە کاتی کارەکەدا یارمەتی دەدرێن.",
+         "text_ar": "يبقى من يعملون هناك اليوم، بإيجار عادل، مع مساعدتهم أثناء العمل."
+        },
+        {
+         "term_en": "3. Made in Kurdistan",
+         "term_ku": "٣. دروستکراوی کوردستان",
+         "term_ar": "٣. صُنع في كوردستان",
+         "text_en": "Keep about 20 small shops at a low rent for people who make things here: kilims, klash shoes, copper, silver, honey, sumac, books and toys. One small mark shows that a thing is really made in Kurdistan.",
+         "text_ku": "نزیکەی ٢٠ دوکانی بچووک بە کرێی کەم بۆ ئەوانە دابنرێت کە لێرە شت دروست دەکەن: بەڕە، کڵاش، مس، زیو، هەنگوین، سماق، کتێب و یاری. نیشانەیەکی بچووک نیشان بدات کە شتەکە بە ڕاستی لە کوردستان دروست کراوە.",
+         "text_ar": "تخصيص نحو ٢٠ متجراً صغيراً بإيجار منخفض لمن يصنعون هنا: البُسط وأحذية الكلاش والنحاس والفضة والعسل والسماق والكتب والألعاب. وعلامة صغيرة تبيّن أن القطعة صُنعت فعلاً في كوردستان."
+        },
+        {
+         "term_en": "4. Invite the brands",
+         "term_ku": "٤. بانگهێشتی براندەکان",
+         "term_ar": "٤. دعوة العلامات",
+         "text_en": "Our own Kurdish brands first, then regional and international ones, in the empty rooms and in the newer buildings around. They follow the rules of the bazaar, not the other way round.",
+         "text_ku": "سەرەتا براندە کوردییەکانی خۆمان، پاشان هی ناوچەکە و جیهان، لە ژوورە چۆڵەکان و بینا نوێیەکانی دەوروبەردا. ئەوان پەیڕەوی یاسای بازاڕەکە دەکەن، نەک بە پێچەوانەوە.",
+         "text_ar": "علاماتنا الكوردية أولاً، ثم الإقليمية والعالمية، في الغرف الفارغة والمباني الأحدث المحيطة. هي تتبع قواعد السوق، لا العكس."
+        },
+        {
+         "term_en": "5. One rule for fronts",
+         "term_ku": "٥. یەک یاسا بۆ ڕووکار",
+         "term_ar": "٥. قاعدة واحدة للواجهات",
+         "text_en": "One short guide for signs, doors, canopies, lights and cables, with drawings that every shopkeeper can understand.",
+         "text_ku": "ڕێنماییەکی کورت بۆ تابلۆ و دەرگا و سێبەر و ڕووناکی و وایەر، بە هێڵکارییەک کە هەموو دوکاندارێک تێی بگات.",
+         "text_ar": "دليل قصير للافتات والأبواب والمظلات والإضاءة والأسلاك، برسوم يفهمها كل صاحب متجر."
+        },
+        {
+         "term_en": "6. Streets for people",
+         "term_ku": "٦. شەقام بۆ خەڵک",
+         "term_ar": "٦. شوارع للناس",
+         "text_en": "Keep cars out of the streets beside the Citadel, first in the evenings and on Fridays. Add shade, seats, toilets, clear signs and warm light.",
+         "text_ku": "ئۆتۆمبێل لە شەقامەکانی تەنیشت قەڵا دوور بخرێتەوە، سەرەتا ئێواران و ڕۆژانی هەینی. سێبەر، دانیشتن، تەوالێت، تابلۆی ڕوون و ڕووناکیی گەرم زیاد بکرێن.",
+         "text_ar": "إبعاد السيارات عن الشوارع المحاذية للقلعة، في المساء وأيام الجمعة أولاً. وإضافة الظل والمقاعد ودورات المياه والعلامات الواضحة والضوء الدافئ."
+        },
+        {
+         "term_en": "7. One team that counts",
+         "term_ku": "٧. یەک تیم کە دەژمێرێت",
+         "term_ar": "٧. فريق واحد يحسب",
+         "text_en": "The municipality, the governor’s office, the people who look after the Citadel, the tourism board and the shopkeepers in one team. Each year it tells the public how many people came, what they bought and which shops are empty.",
+         "text_ku": "شارەوانی، نووسینگەی پارێزگار، ئەوانەی چاودێریی قەڵا دەکەن، دەستەی گەشتیاری و دوکانداران لە یەک تیمدا. هەموو ساڵێک بە خەڵک بڵێت چەند کەس هاتن، چییان کڕی و کام دوکان چۆڵە.",
+         "text_ar": "البلدية ومكتب المحافظ والقائمون على القلعة وهيئة السياحة وأصحاب المتاجر في فريق واحد. وفي كل سنة يخبر الناس كم زائراً جاء وماذا اشترى وأي المتاجر فارغ."
+        }
+       ]
+      }
+     },
+     {
+      "type": "paragraphs",
+      "data": {
+       "text_en": "Good brands and good souvenir shops are more than decoration. They show a visitor a developed city that is proud of itself and open to the world. They give young people work, and they give our crafts a reason to live. And they make the bazaar more beautiful for the people of Erbil, who use it every day.",
+       "text_ku": "براندی باش و دوکانی باشی یادگاری تەنها بۆ جوانی نین. شارێکی پێشکەوتوو نیشانی میوان دەدەن، کە شانازی بە خۆیەوە دەکات و بە ڕووی جیهاندا کراوەیە. کار دەدەنە گەنجان، و هۆیەک دەدەنە پیشە دەستییەکانمان بۆ ژیان. و بازاڕەکە جوانتر دەکەن بۆ خەڵکی هەولێر، کە هەموو ڕۆژێک بەکاری دەهێنن.",
+       "text_ar": "العلامات الجيدة ومتاجر التذكارات الجيدة أكثر من زينة. إنها تُري الزائر مدينة متقدمة، فخورة بنفسها ومنفتحة على العالم. وتمنح الشباب عملاً، وتمنح حِرفنا سبباً لتعيش. وتجعل السوق أجمل لأهل أربيل الذين يستعملونه كل يوم."
+      }
+     },
+     {
+      "type": "quote",
+      "data": {
+       "text_en": "A visitor should leave Erbil with something made in Kurdistan, from a bazaar we are proud to show. The walls are already there. The people are already there. We only have to begin.",
+       "text_ku": "میوان دەبێت هەولێر بەجێ بهێڵێت و شتێکی دروستکراوی کوردستانی پێ بێت، لە بازاڕێکەوە کە شانازی دەکەین نیشانی بدەین. دیوارەکان ئێستا هەن. خەڵکەکە ئێستا هەن. تەنها دەبێت دەست پێ بکەین.",
+       "text_ar": "ينبغي أن يغادر الزائر أربيل ومعه شيء صُنع في كوردستان، من سوق نفخر بأن نُريه إياه. الجدران موجودة. والناس موجودون. علينا فقط أن نبدأ.",
+       "cite_en": "Aram Mizuri · Architect",
+       "cite_ku": "ئارام مزووری · تەلارساز",
+       "cite_ar": "آرام مزوري · معماري"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "chapter",
+   "data": {
+    "style": "sources",
+    "heading_en": "Sources",
+    "heading_ku": "سەرچاوەکان",
+    "heading_ar": "المصادر",
+    "parts": [
+     {
+      "type": "refs",
+      "data": {
+       "items": [
+        {
+         "text": "Kurdistan24 (1 January 2026), ‘Record 3.4 Million Tourists in 2025 Signal Erbil’s Rise as a Regional Hub’. [kurdistan24.net](https://www.kurdistan24.net/en/story/884656)"
+        },
+        {
+         "text": "Shafaq News (31 December 2025), ‘Erbil records 3.4M+ visitors in 2025’. The same agency has also reported a lower figure for the year, 1.5 million; we use the governor’s. [shafaq.com](https://shafaq.com/en/Kurdistan/Erbil-records-1-5M-visitors-in-2025)"
+        },
+        {
+         "text": "UNESCO World Heritage Centre, ‘Erbil Citadel’. [whc.unesco.org](https://whc.unesco.org/en/list/1437/)"
+        },
+        {
+         "text": "Shafaq News, ‘Erbil’s wooden legacy: Tradition vs. mass production’. [shafaq.com](https://shafaq.com/en/Kurdistan/Erbil-s-wooden-legacy-Tradition-vs-mass-production)"
+        },
+        {
+         "text": "R. F. S. Aldosky (December 2026), ‘Requalification of an Ottoman commercial building in Erbil Bazaar District: the case of the Eastern Qaisariya’, *Built Heritage* 10, open access, CC BY 4.0. Also for the San Miguel market in Madrid. [doi.org](https://doi.org/10.1186/s43238-026-00344-x)"
+        },
+        {
+         "text": "Rudaw (19 March 2025), ‘Erbil bazaar shops returned to owners after renovations complete’. [rudaw.net](https://www.rudaw.net/english/categories/kurdistan/858868/erbil-bazaar-shops-returned-to-owners-after-renovations-complete)"
+        },
+        {
+         "text": "M. Khayyat, I. Abdollah, H. Al-Baldawi and Z. Husham (2026), ‘Post-Disaster Restoration of Erbil’s Qaysariya Bazaar’, *REAL CORP 2026*: 5.3 billion dinars, about 3.6 million dollars, and bricks made like the old ones. [doi.org](https://doi.org/10.48494/REALCORP2026.1081)"
+        },
+        {
+         "text": "Aga Khan Award for Architecture, ‘Souk Waqif’, Doha. [the.akdn](https://the.akdn/en/how-we-work/our-agencies/aga-khan-trust-culture/akaa/souk-waqif)"
+        },
+        {
+         "text": "Zawya / The Peninsula (3 June 2009), ‘Extensive research behind Souq Waqif’s new face’: about 75 per cent in original form. [zawya.com](https://www.zawya.com/en/business/extensive-research-behind-souq-waqifs-new-face-2398700)"
+        },
+        {
+         "text": "Daily Sabah (23 May 2019), ‘Restoration of Istanbul’s historic Grand Bazaar now complete’: the board, the repairs, and no day of closing. [dailysabah.com](https://www.dailysabah.com/istanbul/2019/05/23/restoration-of-istanbuls-historic-grand-bazaar-now-complete)"
+        },
+        {
+         "text": "Anadolu Agency (2026), ‘Istanbul’s Grand Bazaar draws hundreds of thousands of visitors each day’: about 2,550 shops. [aa.com.tr](https://www.aa.com.tr/en/world/istanbuls-grand-bazaar-draws-hundreds-of-thousands-of-visitors-each-day/3968937)"
+        },
+        {
+         "text": "Go Türkiye, ‘Istanbul’s Grand Bazaar hosts almost 40 million visitors in 2022’. [goturkiye.com](https://goturkiye.com/branding/press-releases/istanbuls-grand-bazaar-hosts-almost-40-million-visitors-in-2022)"
+        },
+        {
+         "text": "Aga Khan Award for Architecture (2013), ‘Rehabilitation of Tabriz Bazaar’: 85% paid by the government at first, up to 90% by the bazaar later. [the.akdn](https://the.akdn/en/how-we-work/our-agencies/aga-khan-trust-culture/akaa/rehabilitation-tabriz-bazaar)"
+        },
+        {
+         "text": "KÜRE Ansiklopedi, ‘Gaziantep Bakırcılar Çarşısı’. [kureansiklopedi.com](https://kureansiklopedi.com/tr/detay/gaziantep-bakircilar-carsisi-36a93)"
+        },
+        {
+         "text": "Covent Garden Area Trust, ‘History of Covent Garden’: the plans to redevelop the area. [coventgardenareatrust.org.uk](https://coventgardenareatrust.org.uk/about-us/history-of-covent-garden/). The protection of 1973: [Wikipedia, ‘Covent Garden’](https://en.wikipedia.org/wiki/Covent_Garden)"
+        },
+        {
+         "text": "The Christian Science Monitor (1 July 1980), ‘London’s Covent Garden has its face lifted’: 40 shops from some 1,000 applicants, the rules for signs and hours, and the protest. [csmonitor.com](https://www.csmonitor.com/1980/0701/070139.html)"
+        },
+        {
+         "text": "Sabah / Anadolu Agency (9 February 2026), from TurkStat data: tourists spent 2,284 million dollars on souvenirs in 2025; almost 64 million visitors. [sabah.com.tr](https://www.sabah.com.tr/ekonomi/turistler-hediyelik-esyaya-rekor-harcadi-228-milyar-dolar-7520596)"
+        },
+        {
+         "text": "Our calculation: 2,284 million dollars ÷ 63.9 million visitors ≈ 36 dollars; a tenth of it × 3.4 million visitors ≈ 12 million dollars a year."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
